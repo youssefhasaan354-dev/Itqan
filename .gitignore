@@ -1,0 +1,34 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Next.js & Build
+.next/
+out/
+build/
+dist/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# Environment & Secrets (NEVER commit secrets)
+.env
+.env.*
+!.env.example
+
+# Testing & Logs
+playwright-report/
+test-results/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+
+# Supabase local temp
+supabase/.branches
+supabase/.temp

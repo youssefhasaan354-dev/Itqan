@@ -1,0 +1,462 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[];
+
+export type Database = {
+  __InternalSupabase: {
+    PostgrestVersion: "12";
+  };
+  public: {
+    Tables: {
+      roles: {
+        Row: {
+          id: string;
+          slug: string;
+          name_ar: string;
+          name_en: string;
+          description: string | null;
+          is_system: boolean;
+          created_at: string;
+          updated_at: string;
+          deleted_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          slug: string;
+          name_ar: string;
+          name_en: string;
+          description?: string | null;
+          is_system?: boolean;
+          created_at?: string;
+          updated_at?: string;
+          deleted_at?: string | null;
+        };
+        Update: {
+          slug?: string;
+          name_ar?: string;
+          name_en?: string;
+          description?: string | null;
+          is_system?: boolean;
+          updated_at?: string;
+          deleted_at?: string | null;
+        };
+        Relationships: [];
+      };
+      permissions: {
+        Row: {
+          id: string;
+          key: string;
+          module: string;
+          label_ar: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          key: string;
+          module: string;
+          label_ar: string;
+          created_at?: string;
+        };
+        Update: {
+          key?: string;
+          module?: string;
+          label_ar?: string;
+        };
+        Relationships: [];
+      };
+      role_permissions: {
+        Row: {
+          role_id: string;
+          permission_id: string;
+        };
+        Insert: {
+          role_id: string;
+          permission_id: string;
+        };
+        Update: {
+          role_id?: string;
+          permission_id?: string;
+        };
+        Relationships: [];
+      };
+      profiles: {
+        Row: {
+          id: string;
+          full_name: string;
+          avatar_media_id: string | null;
+          bio_ar: string | null;
+          role_id: string;
+          is_teacher: boolean;
+          teacher_title_ar: string | null;
+          teacher_specialties: string[];
+          is_suspended: boolean;
+          daily_goal_minutes: number;
+          streak_count: number;
+          last_active_date: string | null;
+          preferred_locale: string;
+          preferred_reciter_id: string | null;
+          created_at: string;
+          updated_at: string;
+          deleted_at: string | null;
+        };
+        Insert: {
+          id: string;
+          full_name?: string;
+          avatar_media_id?: string | null;
+          bio_ar?: string | null;
+          role_id: string;
+          is_teacher?: boolean;
+          teacher_title_ar?: string | null;
+          teacher_specialties?: string[];
+          is_suspended?: boolean;
+          daily_goal_minutes?: number;
+          streak_count?: number;
+          last_active_date?: string | null;
+          preferred_locale?: string;
+          preferred_reciter_id?: string | null;
+        };
+        Update: {
+          full_name?: string;
+          avatar_media_id?: string | null;
+          bio_ar?: string | null;
+          role_id?: string;
+          is_teacher?: boolean;
+          teacher_title_ar?: string | null;
+          teacher_specialties?: string[];
+          is_suspended?: boolean;
+          daily_goal_minutes?: number;
+          streak_count?: number;
+          last_active_date?: string | null;
+          preferred_locale?: string;
+          preferred_reciter_id?: string | null;
+          deleted_at?: string | null;
+        };
+        Relationships: [];
+      };
+      site_settings: {
+        Row: {
+          id: number;
+          platform_name_ar: string;
+          platform_name_en: string;
+          tagline_ar: string;
+          logo_light_media_id: string | null;
+          logo_dark_media_id: string | null;
+          favicon_media_id: string | null;
+          color_preset: string;
+          social_links: Json;
+          contact_email: string | null;
+          contact_phone: string | null;
+          smtp_config: Json;
+          payment_provider: "paymob" | "stripe" | "free";
+          payment_config_status: Json;
+          feature_toggles: Json;
+          maintenance_mode: boolean;
+          default_locale: string;
+          numeral_style: "western" | "arabic_indic";
+          updated_by: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          id?: number;
+          platform_name_ar?: string;
+          platform_name_en?: string;
+          tagline_ar?: string;
+          logo_light_media_id?: string | null;
+          logo_dark_media_id?: string | null;
+          favicon_media_id?: string | null;
+          color_preset?: string;
+          social_links?: Json;
+          contact_email?: string | null;
+          contact_phone?: string | null;
+          smtp_config?: Json;
+          payment_provider?: "paymob" | "stripe" | "free";
+          payment_config_status?: Json;
+          feature_toggles?: Json;
+          maintenance_mode?: boolean;
+          default_locale?: string;
+          numeral_style?: "western" | "arabic_indic";
+          updated_by?: string | null;
+        };
+        Update: {
+          platform_name_ar?: string;
+          platform_name_en?: string;
+          tagline_ar?: string;
+          logo_light_media_id?: string | null;
+          logo_dark_media_id?: string | null;
+          favicon_media_id?: string | null;
+          color_preset?: string;
+          social_links?: Json;
+          contact_email?: string | null;
+          contact_phone?: string | null;
+          smtp_config?: Json;
+          payment_provider?: "paymob" | "stripe" | "free";
+          payment_config_status?: Json;
+          feature_toggles?: Json;
+          maintenance_mode?: boolean;
+          default_locale?: string;
+          numeral_style?: "western" | "arabic_indic";
+          updated_by?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      surahs: {
+        Row: {
+          number: number;
+          name_ar: string;
+          name_uthmani: string;
+          name_en: string;
+          revelation_place: "makkah" | "madinah";
+          ayah_count: number;
+          bismillah_pre: boolean;
+          page_start: number;
+          page_end: number;
+        };
+        Insert: {
+          number: number;
+          name_ar: string;
+          name_uthmani: string;
+          name_en: string;
+          revelation_place: "makkah" | "madinah";
+          ayah_count: number;
+          bismillah_pre: boolean;
+          page_start: number;
+          page_end: number;
+        };
+        Update: {
+          name_ar?: string;
+          name_uthmani?: string;
+          name_en?: string;
+          revelation_place?: "makkah" | "madinah";
+          ayah_count?: number;
+          bismillah_pre?: boolean;
+          page_start?: number;
+          page_end?: number;
+        };
+        Relationships: [];
+      };
+      ayahs: {
+        Row: {
+          id: number;
+          surah_number: number;
+          ayah_number: number;
+          verse_key: string;
+          text_uthmani: string;
+          text_uthmani_tajweed: string;
+          text_imlaei_simple: string;
+          juz: number;
+          hizb: number;
+          rub_el_hizb: number;
+          page: number;
+          sajdah: string | null;
+          words_meta: Json | null;
+        };
+        Insert: {
+          id: number;
+          surah_number: number;
+          ayah_number: number;
+          verse_key: string;
+          text_uthmani: string;
+          text_uthmani_tajweed: string;
+          text_imlaei_simple: string;
+          juz: number;
+          hizb: number;
+          rub_el_hizb: number;
+          page: number;
+          sajdah?: string | null;
+          words_meta?: Json | null;
+        };
+        Update: {
+          text_uthmani?: string;
+          text_uthmani_tajweed?: string;
+          text_imlaei_simple?: string;
+          juz?: number;
+          hizb?: number;
+          rub_el_hizb?: number;
+          page?: number;
+          sajdah?: string | null;
+          words_meta?: Json | null;
+        };
+        Relationships: [];
+      };
+      reciters: {
+        Row: {
+          id: string;
+          slug: string;
+          name_ar: string;
+          style_ar: string;
+          source_provider: string;
+          source_id: string;
+          audio_base_url: string;
+          supports_word_sync: boolean;
+          is_active: boolean;
+          sort_order: number;
+        };
+        Insert: {
+          id?: string;
+          slug: string;
+          name_ar: string;
+          style_ar: string;
+          source_provider: string;
+          source_id: string;
+          audio_base_url: string;
+          supports_word_sync?: boolean;
+          is_active?: boolean;
+          sort_order?: number;
+        };
+        Update: {
+          slug?: string;
+          name_ar?: string;
+          style_ar?: string;
+          source_provider?: string;
+          source_id?: string;
+          audio_base_url?: string;
+          supports_word_sync?: boolean;
+          is_active?: boolean;
+          sort_order?: number;
+        };
+        Relationships: [];
+      };
+      ayah_audio: {
+        Row: {
+          id: string;
+          reciter_id: string;
+          ayah_id: number;
+          audio_url: string;
+          duration_ms: number | null;
+          segments: Json | null;
+        };
+        Insert: {
+          id?: string;
+          reciter_id: string;
+          ayah_id: number;
+          audio_url: string;
+          duration_ms?: number | null;
+          segments?: Json | null;
+        };
+        Update: {
+          audio_url?: string;
+          duration_ms?: number | null;
+          segments?: Json | null;
+        };
+        Relationships: [];
+      };
+      tracks: {
+        Row: {
+          id: string;
+          slug: string;
+          title_ar: string;
+          subtitle_ar: string | null;
+          description_ar: string | null;
+          icon_name: string;
+          accent_token: string;
+          sort_order: number;
+          status: "draft" | "published" | "scheduled";
+          is_demo: boolean;
+          created_at: string;
+          updated_at: string;
+          deleted_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          slug: string;
+          title_ar: string;
+          subtitle_ar?: string | null;
+          description_ar?: string | null;
+          icon_name?: string;
+          accent_token?: string;
+          sort_order?: number;
+          status?: "draft" | "published" | "scheduled";
+          is_demo?: boolean;
+        };
+        Update: {
+          slug?: string;
+          title_ar?: string;
+          subtitle_ar?: string | null;
+          description_ar?: string | null;
+          icon_name?: string;
+          accent_token?: string;
+          sort_order?: number;
+          status?: "draft" | "published" | "scheduled";
+          is_demo?: boolean;
+          deleted_at?: string | null;
+        };
+        Relationships: [];
+      };
+      audit_log: {
+        Row: {
+          id: string;
+          actor_id: string | null;
+          impersonator_id: string | null;
+          action: string;
+          entity_type: string;
+          entity_id: string | null;
+          before_data: Json | null;
+          after_data: Json | null;
+          ip_hash: string | null;
+          user_agent: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          actor_id?: string | null;
+          impersonator_id?: string | null;
+          action: string;
+          entity_type: string;
+          entity_id?: string | null;
+          before_data?: Json | null;
+          after_data?: Json | null;
+          ip_hash?: string | null;
+          user_agent?: string | null;
+        };
+        Update: Record<string, never>;
+        Relationships: [];
+      };
+    };
+    Views: {
+      public_site_settings_view: {
+        Row: {
+          platform_name_ar: string;
+          platform_name_en: string;
+          tagline_ar: string;
+          logo_light_media_id: string | null;
+          logo_dark_media_id: string | null;
+          favicon_media_id: string | null;
+          color_preset: string;
+          social_links: Json;
+          contact_email: string | null;
+          contact_phone: string | null;
+          feature_toggles: Json;
+          maintenance_mode: boolean;
+          default_locale: string;
+          numeral_style: "western" | "arabic_indic";
+        };
+        Relationships: [];
+      };
+    };
+    Functions: {
+      auth_has_permission: {
+        Args: { p_perm_key: string };
+        Returns: boolean;
+      };
+      auth_is_role: {
+        Args: { p_role_slug: string };
+        Returns: boolean;
+      };
+      check_rate_limit: {
+        Args: {
+          p_bucket_key: string;
+          p_limit: number;
+          p_window_seconds: number;
+        };
+        Returns: Array<{ allowed: boolean; remaining: number }>;
+      };
+    };
+    Enums: Record<string, never>;
+    CompositeTypes: Record<string, never>;
+  };
+};

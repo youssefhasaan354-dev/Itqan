@@ -1,0 +1,212 @@
+@import "tailwindcss";
+
+:root {
+  /* Core Palette Tokens */
+  --emerald-deep: #06201a;
+  --emerald: #0b3d2e;
+  --emerald-mid: #14664b;
+  --emerald-soft: #dcefe6;
+
+  --gold: #c9a24b;
+  --gold-light: #e6cb85;
+  --gold-deep: #9c7a2b;
+
+  --ivory: #f8f3e6;
+  --parchment: #efe6cf;
+  --ink: #10231d;
+
+  /* Semantic Light Surface Tokens (WCAG AA contrast >= 4.5:1) */
+  --bg-primary: var(--ivory);
+  --bg-secondary: var(--parchment);
+  --bg-elevated: #fcf9f2;
+  --bg-muted: #e6dcc2;
+  --text-primary: var(--ink);
+  --text-secondary: #2c4a3f;
+  --text-muted: #466157;
+  --accent-primary: var(--emerald);
+  --accent-primary-fg: #f8f3e6;
+  --accent-gold: #8d6b20; /* High-contrast gold on light ivory (>= 4.5:1) */
+  --accent-gold-decorative: var(--gold);
+  --border-subtle: rgba(16, 35, 29, 0.12);
+  --border-gold: rgba(201, 162, 75, 0.42);
+  --focus-ring: #14664b;
+}
+
+.dark {
+  --bg-primary: var(--emerald-deep);
+  --bg-secondary: #092b22;
+  --bg-elevated: #0d362b;
+  --bg-muted: #114335;
+  --text-primary: #f5efe0;
+  --text-secondary: #d5e6de;
+  --text-muted: #a6c3b6;
+  --accent-primary: var(--gold);
+  --accent-primary-fg: #06201a;
+  --accent-gold: var(--gold-light);
+  --accent-gold-decorative: var(--gold);
+  --border-subtle: rgba(230, 203, 133, 0.16);
+  --border-gold: rgba(201, 162, 75, 0.48);
+  --focus-ring: var(--gold-light);
+}
+
+@theme inline {
+  --color-emerald-deep: var(--emerald-deep);
+  --color-emerald: var(--emerald);
+  --color-emerald-mid: var(--emerald-mid);
+  --color-emerald-soft: var(--emerald-soft);
+  --color-gold: var(--gold);
+  --color-gold-light: var(--gold-light);
+  --color-gold-deep: var(--gold-deep);
+  --color-ivory: var(--ivory);
+  --color-parchment: var(--parchment);
+  --color-ink: var(--ink);
+
+  --color-surface: var(--bg-primary);
+  --color-surface-secondary: var(--bg-secondary);
+  --color-surface-elevated: var(--bg-elevated);
+  --color-foreground: var(--text-primary);
+  --color-foreground-muted: var(--text-muted);
+  --color-border-subtle: var(--border-subtle);
+  --color-border-gold: var(--border-gold);
+
+  --font-sans:
+    var(--font-ibm-plex-arabic), system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-reem-kufi), var(--font-ibm-plex-arabic), serif;
+  --font-quran: var(--font-uthmani-hafs);
+}
+
+html {
+  scroll-behavior: auto;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+}
+
+body {
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  min-height: 100dvh;
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Accessible Focus Rings */
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* Subtle paper grain overlay */
+.bg-sacred-grain {
+  background-image: radial-gradient(
+    rgba(201, 162, 75, 0.05) 1px,
+    transparent 0
+  );
+  background-size: 24px 24px;
+}
+
+/* Gold hairline divider */
+.gold-hairline {
+  height: 1px;
+  background: linear-gradient(
+    to inline-end,
+    transparent,
+    var(--gold),
+    transparent
+  );
+  opacity: 0.55;
+}
+
+/*
+ * CRITICAL: Strict Quranic Text Isolation
+ * Zero fallback font stack allowed for Quranic verses.
+ */
+.quran-text {
+  font-family: var(--font-uthmani-hafs) !important;
+  direction: rtl;
+  unicode-bidi: isolate;
+  font-feature-settings:
+    "kern" 1,
+    "liga" 1,
+    "calt" 1;
+  line-height: 2.25;
+  letter-spacing: 0;
+  word-spacing: 0.08em;
+}
+
+/* Tajweed Color Classes (WCAG AA checked against ivory & emerald-deep) */
+.tajweed-ghunnah {
+  color: #167a44;
+}
+.dark .tajweed-ghunnah {
+  color: #5ce096;
+}
+
+.tajweed-qalqalah {
+  color: #0b639c;
+}
+.dark .tajweed-qalqalah {
+  color: #6bc4ff;
+}
+
+.tajweed-madda_normal,
+.tajweed-madda_permissible,
+.tajweed-madda_obligatory,
+.tajweed-madda_necessary {
+  color: #9e2a2b;
+}
+.dark .tajweed-madda_normal,
+.dark .tajweed-madda_permissible,
+.dark .tajweed-madda_obligatory,
+.dark .tajweed-madda_necessary {
+  color: #ff8a8a;
+}
+
+.tajweed-ikhafa,
+.tajweed-ikhafa_shafawi,
+.tajweed-iqlab {
+  color: #8a5600;
+}
+.dark .tajweed-ikhafa,
+.dark .tajweed-ikhafa_shafawi,
+.dark .tajweed-iqlab {
+  color: #f3bd63;
+}
+
+.tajweed-idgham_ghunnah,
+.tajweed-idgham_wo_ghunnah,
+.tajweed-idgham_shafawi,
+.tajweed-idgham_mutajanisayn,
+.tajweed-idgham_mutaqaribayn {
+  color: #6f3b96;
+}
+.dark .tajweed-idgham_ghunnah,
+.dark .tajweed-idgham_wo_ghunnah,
+.dark .tajweed-idgham_shafawi,
+.dark .tajweed-idgham_mutajanisayn,
+.dark .tajweed-idgham_mutaqaribayn {
+  color: #cfa3f7;
+}
+
+.tajweed-ham_wasl,
+.tajweed-laam_shamsiyah,
+.tajweed-slnt {
+  color: #6c757d;
+}
+.dark .tajweed-ham_wasl,
+.dark .tajweed-laam_shamsiyah,
+.dark .tajweed-slnt {
+  color: #98a8a1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

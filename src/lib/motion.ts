@@ -1,0 +1,72 @@
+import type { Transition, Variants } from "framer-motion";
+
+export const SACRED_EASE = [0.22, 1, 0.36, 1] as const;
+export const GOLD_SWEEP_EASE = [0.65, 0, 0.35, 1] as const;
+export const GSAP_SACRED_EASE = "power3.out";
+
+export const MOTION_DURATION = {
+  micro: 0.18,
+  standard: 0.42,
+  editorial: 0.75,
+  ambient: 48,
+} as const;
+
+export const SACRED_TRANSITION: Transition = {
+  duration: MOTION_DURATION.standard,
+  ease: SACRED_EASE,
+};
+
+export const EDITORIAL_TRANSITION: Transition = {
+  duration: MOTION_DURATION.editorial,
+  ease: SACRED_EASE,
+};
+
+/**
+ * GPU-composited reveal variants (`transform` + `opacity` only).
+ * Never animates layout properties (`width`, `height`, `margin`, `padding`).
+ */
+export const fadeUpVariant: Variants = {
+  hidden: {
+    opacity: 0,
+    y: 16,
+  },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: SACRED_TRANSITION,
+  },
+};
+
+export const fadeInVariant: Variants = {
+  hidden: {
+    opacity: 0,
+  },
+  visible: {
+    opacity: 1,
+    transition: { duration: MOTION_DURATION.standard, ease: SACRED_EASE },
+  },
+};
+
+export const staggerContainerVariant: Variants = {
+  hidden: {},
+  visible: {
+    transition: {
+      staggerChildren: 0.06,
+      delayChildren: 0.05,
+    },
+  },
+};
+
+export function prefersReducedMotion(): boolean {
+  if (typeof window === "undefined") return false;
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+export function isLowPowerDevice(): boolean {
+  if (typeof window === "undefined") return false;
+  const coarse = window.matchMedia("(pointer: coarse)").matches;
+  const lowCores =
+    typeof navigator.hardwareConcurrency === "number" &&
+    navigator.hardwareConcurrency <= 4;
+  return coarse || lowCores;
+}
