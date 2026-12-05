@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, master]
   pull_request:
-    branches: [main]
+    branches: [main, master]
 
 jobs:
   verify:
@@ -24,6 +24,9 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Secret & .env guard
+        run: pnpm check:secrets
+
       - name: Typecheck
         run: pnpm typecheck
 
@@ -39,5 +42,24 @@ jobs:
       - name: Verify Quran manifest (offline CI gate)
         run: pnpm verify-quran -- --offline
 
-      - name: Build production bundle
-        run: pnpm build
+      - name: Build production bundle & check client bundle for secrets
+        run: |
+          pnpm build
+          if grep -rnE "SUPABASE_SERVICE_ROLE_KEY|sb_secret_" .next/static; then
+            echo "ERROR: Server secret pattern leaked into .next/static!"
+            exit 1
+          fi
+
+      - name: Start local Supabase & run RLS security suite
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Run Supabase RLS suite (fails if any policy fails)
+        run: |
+          supabase start
+          eval "$(supabase status -o env)"
+          export TEST_SUPABASE_URL="$API_URL"
+          export TEST_SUPABASE_ANON_KEY="$ANON_KEY"
+          export TEST_SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY"
+          pnpm test:rls

@@ -6,69 +6,65 @@
 
 - Node.js >= 22
 - `pnpm` (v10+)
-- مشروع Supabase للتطوير (أو Docker مع Supabase CLI لتشغيل اختبارات RLS محلياً)
+- مشروع Supabase للتطوير (أو Docker مع Supabase CLI للتشغيل المحلي)
 
-## الإعداد الأولي (Setup)
+## دليل التشغيل الأول (First Run Guide)
 
-1. انسخ ملف المتغيرات البيئية:
+1. **تفعيل خطاف فحص الأسرار قبل الحفظ (Pre-commit Secret Guard):**
+   ```bash
+   git config core.hooksPath .githooks
+   ```
+2. **نسخ ملف البيئة (`.env.local`) — لا يُرفع إلى Git أبداً:**
    ```bash
    cp .env.example .env.local
    ```
-2. أضف مفاتيح مشروع Supabase للتطوير داخل `.env.local` فقط (لا ترفع هذا الملف إلى Git أبداً):
+   أضف مفاتيح مشروع Supabase للتطوير داخل `.env.local` (يدعم كلًا من صيغة `sb_publishable_` / `sb_secret_` الجديدة وصيغة JWT التقليدية):
    - `NEXT_PUBLIC_SUPABASE_URL`
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
    - `SUPABASE_SERVICE_ROLE_KEY`
-3. ثبّت الحزم:
+3. **تثبيت الحزم:**
    ```bash
    pnpm install
    ```
-
-## تطبيق ترحيلات قاعدة البيانات (Supabase Migrations)
-
-لتطبيق المخطط الكامل وسياسات الحماية (RLS) على مشروع Supabase جديد:
-
-```bash
-npx supabase link --project-ref <PROJECT_REF>
-npx supabase db push
-```
-
-أو للتطوير المحلي عبر Docker:
-
-```bash
-npx supabase start
-npx supabase db reset
-```
-
-## استيراد القرآن الكريم والتحقق منه
-
-> لا يُكتب أي نص قرآني يدوياً في الكود. يُجلب النص من Quran.com API v4 ويُطابق مع AlQuran Cloud عند الاستيراد، ثم يُحفظ في قاعدة البيانات مع ملف البصمة `data/quran-manifest.json`.
-
-1. استيراد البيانات وبناء ملف التحقق ومراجعة التقرير البشري:
+4. **ربط مشروع Supabase وتطبيق الترحيلات (`0001`..`0010`):**
    ```bash
-   pnpm import-quran
+   npx supabase link --project-ref <PROJECT_REF>
+   npx supabase db push --remote
    ```
-2. التحقق الصارم من سلامة قاعدة البيانات والملف المرجعي (114 سورة / 6236 آية / 604 صفحة / 30 جزء):
+   _(أو للتطوير المحلي عبر Docker: `npx supabase start` ثم `npx supabase db reset`)_
+5. **استيراد القرآن الكريم والتحقق منه:**
+   > لا يُكتب أي نص قرآني يدوياً في الكود. يُجلب النص من Quran.com API v4 ويُطابق مع AlQuran Cloud عند الاستيراد، ثم يُحفظ في قاعدة البيانات مع ملف البصمة `data/quran-manifest.json`.
    ```bash
-   pnpm verify-quran
+   pnpm import-quran    # استيراد + مطابقة المصدرين + طباعة تقرير المراجعة البشرية
+   pnpm verify-quran    # فحص القاعدة الحية والملف المرجعي (114 / 6236 / 604 / 30)
    ```
-3. للتحقق دون اتصال في بيئات CI:
+   وللتحقق دون اتصال في بيئات CI:
    ```bash
    pnpm verify-quran -- --offline
    ```
+6. **تشغيل فحوصات الجودة والأمان:**
+   ```bash
+   pnpm check:secrets   # التأكد من خلو الملفات المتتبعة من أي مفاتيح أو أسرار
+   pnpm typecheck       # فحص TypeScript الصارم
+   pnpm lint            # فحص ESLint
+   pnpm test            # اختبارات الوحدة (Vitest)
+   pnpm test:rls        # اختبارات عزل الصلاحيات (RLS) — تفشل إذا غابت مفاتيح الاتصال
+   pnpm build           # بناء نسخة الإنتاج
+   ```
+7. **تشغيل التطبيق محلياً:**
+   ```bash
+   pnpm dev
+   ```
 
-## أوامر التطوير والفحص
+## تراخيص الخطوط
 
-```bash
-pnpm dev           # تشغيل خادم التطوير
-pnpm typecheck     # فحص TypeScript الصارم
-pnpm lint          # فحص ESLint
-pnpm test          # اختبارات الوحدة (Vitest)
-pnpm test:rls      # اختبارات عزل الصلاحيات RLS
-pnpm build         # بناء نسخة الإنتاج
-```
+تُحفظ تراخيص الخطوط المستضافة محلياً في مجلد [`licenses/`](./licenses):
+
+- `public/fonts/uthmanic-hafs.woff2`: خط مجمع الملك فهد لطباعة المصحف الشريف (`KFGQPC Uthmanic Script HAFS v1.8`)، غير معدل، موزع وفق شروط ترخيص المجمع.
+- خطوط الواجهة العربية (`IBM Plex Sans Arabic` و`Reem Kufi`): مرخصة بموجب `SIL OFL 1.1`.
 
 ## النشر على Vercel + Supabase
 
-1. أنشئ مشروع Supabase منفصل للإنتاج وطبق عليه الترحيلات عبر `npx supabase db push`.
+1. أنشئ مشروع Supabase منفصل للإنتاج وطبق عليه الترحيلات عبر `npx supabase db push --remote`.
 2. شغّل `pnpm import-quran` و`pnpm verify-quran` موجهَين لقاعدة الإنتاج وراجع تقرير العينة يدوياً.
 3. أضف متغيرات البيئة في إعدادات مشروع Vercel (مع تفعيل مزود SMTP مخصص وبوابة Paymob عند الإطلاق).

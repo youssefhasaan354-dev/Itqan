@@ -1,13 +1,13 @@
 /**
  * Database RLS Security Integration Tests
  *
- * Designed to run against local Docker Supabase (`supabase start`) or a dedicated
- * test Supabase project with migrations applied.
+ * Runs against the linked Supabase dev project or local Docker Supabase.
+ * NEVER skips when env vars are missing — fails loudly by design.
  *
  * Run: pnpm test:rls
  */
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const SUPABASE_URL =
   process.env.TEST_SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -18,63 +18,552 @@ const SERVICE_KEY =
   process.env.TEST_SUPABASE_SERVICE_ROLE_KEY ??
   process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-const hasLiveTestDb = Boolean(SUPABASE_URL && ANON_KEY && SERVICE_KEY);
+if (!SUPABASE_URL || !ANON_KEY || !SERVICE_KEY) {
+  throw new Error(
+    "RLS TEST FAILURE: Missing NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, or SUPABASE_SERVICE_ROLE_KEY (or TEST_SUPABASE_* overrides)."
+  );
+}
 
-describe.skipIf(!hasLiveTestDb)("Supabase RLS Security Policies", () => {
-  it("prevents anon and authenticated users from mutating Quran tables", async () => {
-    const anonClient: SupabaseClient = createClient(SUPABASE_URL!, ANON_KEY!);
+const URL_VAL = SUPABASE_URL;
+const ANON_VAL = ANON_KEY;
+const SERVICE_VAL = SERVICE_KEY;
 
-    const { error: insertErr } = await anonClient.from("surahs").insert({
-      number: 115,
-      name_ar: "تجربة",
-      name_uthmani: "تجربة",
-      name_en: "Test",
-      revelation_place: "makkah",
-      ayah_count: 1,
-      bismillah_pre: true,
-      page_start: 1,
-      page_end: 1,
+const runTag = `rls_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+const TEST_PASSWORD = `RlsTest!${Date.now()}Aa1`;
+
+interface CreatedUser {
+  id: string;
+  email: string;
+  client: SupabaseClient;
+}
+
+function makeClient(): SupabaseClient {
+  return createClient(URL_VAL, ANON_VAL, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+}
+
+const adminService: SupabaseClient = createClient(URL_VAL, SERVICE_VAL, {
+  auth: { autoRefreshToken: false, persistSession: false },
+});
+
+let studentA: CreatedUser;
+let studentB: CreatedUser;
+let teacherA: CreatedUser;
+let teacherB: CreatedUser;
+let adminUser: CreatedUser;
+let superAdminUser: CreatedUser;
+
+let roleIds: Record<string, string> = {};
+let trackId = "";
+let courseAId = "";
+let courseBId = "";
+let moduleBId = "";
+let lessonBPaidId = "";
+let orderBId = "";
+let mediaAssetPaidId = "";
+let paidStoragePath = "";
+let recitationStoragePath = "";
+let auditTestId = "";
+
+async function createAndSignInUser(
+  label: string,
+  roleSlug: "student" | "teacher" | "admin" | "super_admin",
+  isTeacher = false
+): Promise<CreatedUser> {
+  const email = `${runTag}_${label}@example.invalid`;
+  const { data: created, error: createErr } =
+    await adminService.auth.admin.createUser({
+      email,
+      password: TEST_PASSWORD,
+      email_confirm: true,
+      user_metadata: { full_name: `RLS ${label}` },
     });
 
-    expect(insertErr).not.toBeNull();
+  if (createErr || !created.user) {
+    throw new Error(`Failed creating user ${label}: ${createErr?.message}`);
+  }
+
+  const targetRoleId = roleIds[roleSlug];
+  if (!targetRoleId) {
+    throw new Error(`Role slug ${roleSlug} not found in roles table`);
+  }
+
+  const { error: profErr } = await adminService
+    .from("profiles")
+    .update({
+      role_id: targetRoleId,
+      is_teacher: isTeacher,
+      full_name: `RLS ${label}`,
+    })
+    .eq("id", created.user.id);
+
+  if (profErr) {
+    throw new Error(`Failed updating profile ${label}: ${profErr.message}`);
+  }
+
+  const client = makeClient();
+  const { error: signErr } = await client.auth.signInWithPassword({
+    email,
+    password: TEST_PASSWORD,
   });
 
-  it("blocks anon access to raw site_settings (smtp_config) and audit_log", async () => {
-    const anonClient: SupabaseClient = createClient(SUPABASE_URL!, ANON_KEY!);
+  if (signErr) {
+    throw new Error(`Failed signing in ${label}: ${signErr.message}`);
+  }
 
+  return { id: created.user.id, email, client };
+}
+
+beforeAll(async () => {
+  const { data: rolesData, error: rolesErr } = await adminService
+    .from("roles")
+    .select("id, slug");
+
+  if (rolesErr || !rolesData) {
+    throw new Error(`Failed loading roles: ${rolesErr?.message}`);
+  }
+
+  roleIds = Object.fromEntries(rolesData.map((r) => [r.slug, r.id]));
+
+  studentA = await createAndSignInUser("student_a", "student");
+  studentB = await createAndSignInUser("student_b", "student");
+  teacherA = await createAndSignInUser("teacher_a", "teacher", true);
+  teacherB = await createAndSignInUser("teacher_b", "teacher", true);
+  adminUser = await createAndSignInUser("admin", "admin");
+  superAdminUser = await createAndSignInUser("super_admin", "super_admin");
+
+  // Seed throwaway track, courses, module, paid lesson, enrollment, progress, order, private media
+  const { data: track, error: trackErr } = await adminService
+    .from("tracks")
+    .insert({
+      slug: `${runTag}-track`,
+      title_ar: "مسار اختبار RLS",
+      status: "published",
+      is_demo: true,
+    })
+    .select("id")
+    .single();
+  if (trackErr || !track) throw trackErr;
+  trackId = track.id;
+
+  const { data: courses, error: courseErr } = await adminService
+    .from("courses")
+    .insert([
+      {
+        track_id: trackId,
+        teacher_id: teacherA.id,
+        slug: `${runTag}-course-a`,
+        title_ar: "دورة المعلم أ",
+        status: "published",
+        is_free: false,
+        price_cents: 10000,
+      },
+      {
+        track_id: trackId,
+        teacher_id: teacherB.id,
+        slug: `${runTag}-course-b`,
+        title_ar: "دورة المعلم ب",
+        status: "published",
+        is_free: false,
+        price_cents: 20000,
+      },
+    ])
+    .select("id, slug");
+  if (courseErr || !courses || courses.length < 2) throw courseErr;
+  courseAId = courses.find((c) => c.slug.endsWith("-course-a"))!.id;
+  courseBId = courses.find((c) => c.slug.endsWith("-course-b"))!.id;
+
+  const { data: modB, error: modErr } = await adminService
+    .from("modules")
+    .insert({ course_id: courseBId, title_ar: "وحدة ب", sort_order: 1 })
+    .select("id")
+    .single();
+  if (modErr || !modB) throw modErr;
+  moduleBId = modB.id;
+
+  const { data: lesB, error: lesErr } = await adminService
+    .from("lessons")
+    .insert({
+      module_id: moduleBId,
+      course_id: courseBId,
+      title_ar: "درس مدفوع ب",
+      lesson_type: "video",
+      content_html: "<p>محتوى مدفوع خاص</p>",
+      is_free_preview: false,
+      status: "published",
+      sort_order: 1,
+    })
+    .select("id")
+    .single();
+  if (lesErr || !lesB) throw lesErr;
+  lessonBPaidId = lesB.id;
+
+  // Enroll studentB in courseB (studentA is NOT enrolled in courseB)
+  const { error: enrErr } = await adminService.from("enrollments").insert({
+    user_id: studentB.id,
+    course_id: courseBId,
+    source: "manual_grant",
+    status: "active",
+  });
+  if (enrErr) throw enrErr;
+
+  const { error: progErr } = await adminService.from("progress").insert({
+    user_id: studentB.id,
+    course_id: courseBId,
+    lesson_id: lessonBPaidId,
+    watched_seconds: 120,
+    completed: false,
+  });
+  if (progErr) throw progErr;
+
+  const { data: ordB, error: ordErr } = await adminService
+    .from("orders")
+    .insert({
+      order_number: `ORD-${runTag}`,
+      user_id: studentB.id,
+      course_id: courseBId,
+      subtotal_cents: 20000,
+      discount_cents: 0,
+      total_cents: 20000,
+      status: "paid",
+    })
+    .select("id")
+    .single();
+  if (ordErr || !ordB) throw ordErr;
+  orderBId = ordB.id;
+
+  // Private storage assets
+  paidStoragePath = `${runTag}/paid-lesson.txt`;
+  recitationStoragePath = `${studentB.id}/${runTag}-recit.txt`;
+
+  await adminService.storage
+    .from("lesson-media")
+    .upload(paidStoragePath, Buffer.from("paid-content"), {
+      contentType: "text/plain",
+      upsert: true,
+    });
+
+  await adminService.storage
+    .from("recitations")
+    .upload(recitationStoragePath, Buffer.from("recitation-audio"), {
+      contentType: "text/plain",
+      upsert: true,
+    });
+
+  const { data: mediaRow, error: mediaErr } = await adminService
+    .from("media_assets")
+    .insert({
+      bucket: "lesson-media",
+      storage_path: paidStoragePath,
+      file_name: "paid-lesson.txt",
+      mime_type: "text/plain",
+      size_bytes: 12,
+      uploaded_by: teacherB.id,
+    })
+    .select("id")
+    .single();
+  if (mediaErr || !mediaRow) throw mediaErr;
+  mediaAssetPaidId = mediaRow.id;
+});
+
+afterAll(async () => {
+  // Clean up storage objects, DB records, and throwaway auth users
+  if (paidStoragePath) {
+    await adminService.storage.from("lesson-media").remove([paidStoragePath]);
+  }
+  if (recitationStoragePath) {
+    await adminService.storage
+      .from("recitations")
+      .remove([recitationStoragePath]);
+  }
+  if (mediaAssetPaidId) {
+    await adminService.from("media_assets").delete().eq("id", mediaAssetPaidId);
+  }
+  if (orderBId) {
+    await adminService.from("orders").delete().eq("id", orderBId);
+  }
+  if (courseAId) {
+    await adminService.from("courses").delete().eq("id", courseAId);
+  }
+  if (courseBId) {
+    await adminService.from("courses").delete().eq("id", courseBId);
+  }
+  if (trackId) {
+    await adminService.from("tracks").delete().eq("id", trackId);
+  }
+
+  const userIds = [
+    studentA?.id,
+    studentB?.id,
+    teacherA?.id,
+    teacherB?.id,
+    adminUser?.id,
+    superAdminUser?.id,
+  ].filter((id): id is string => Boolean(id));
+
+  for (const uid of userIds) {
+    await adminService.auth.admin.deleteUser(uid);
+  }
+});
+
+describe("Supabase RLS Security Suite", () => {
+  it("prevents student A from reading student B profile, progress, and orders", async () => {
+    const { data: profB } = await studentA.client
+      .from("profiles")
+      .select("id, full_name")
+      .eq("id", studentB.id);
+    expect(profB ?? []).toHaveLength(0);
+
+    const { data: progB } = await studentA.client
+      .from("progress")
+      .select("id, watched_seconds")
+      .eq("user_id", studentB.id);
+    expect(progB ?? []).toHaveLength(0);
+
+    const { data: ordB } = await studentA.client
+      .from("orders")
+      .select("id, total_cents")
+      .eq("user_id", studentB.id);
+    expect(ordB ?? []).toHaveLength(0);
+  });
+
+  it("prevents unenrolled student A from reading paid lessons, media_assets, and private storage buckets", async () => {
+    const { data: paidLesson } = await studentA.client
+      .from("lessons")
+      .select("id, content_html")
+      .eq("id", lessonBPaidId);
+    expect(paidLesson ?? []).toHaveLength(0);
+
+    // Enrolled student B CAN read the paid lesson
+    const { data: enrolledLesson } = await studentB.client
+      .from("lessons")
+      .select("id, content_html")
+      .eq("id", lessonBPaidId);
+    expect(enrolledLesson).toHaveLength(1);
+
+    const { data: paidMedia } = await studentA.client
+      .from("media_assets")
+      .select("id, storage_path")
+      .eq("id", mediaAssetPaidId);
+    expect(paidMedia ?? []).toHaveLength(0);
+
+    const { data: dlPaid, error: dlPaidErr } = await studentA.client.storage
+      .from("lesson-media")
+      .download(paidStoragePath);
+    expect(dlPaid).toBeNull();
+    expect(dlPaidErr).not.toBeNull();
+
+    const { data: signPaid, error: signPaidErr } = await studentA.client.storage
+      .from("lesson-media")
+      .createSignedUrl(paidStoragePath, 60);
+    expect(signPaid).toBeNull();
+    expect(signPaidErr).not.toBeNull();
+
+    const { data: dlRecit, error: dlRecitErr } = await studentA.client.storage
+      .from("recitations")
+      .download(recitationStoragePath);
+    expect(dlRecit).toBeNull();
+    expect(dlRecitErr).not.toBeNull();
+  });
+
+  it("prevents teacher A from editing or deleting teacher B courses, modules, or lessons", async () => {
+    const { data: updCourse } = await teacherA.client
+      .from("courses")
+      .update({ title_ar: "اختراق" })
+      .eq("id", courseBId)
+      .select("id");
+    expect(updCourse ?? []).toHaveLength(0);
+
+    const { data: delCourse } = await teacherA.client
+      .from("courses")
+      .delete()
+      .eq("id", courseBId)
+      .select("id");
+    expect(delCourse ?? []).toHaveLength(0);
+
+    const { data: updLesson } = await teacherA.client
+      .from("lessons")
+      .update({ title_ar: "اختراق درس" })
+      .eq("id", lessonBPaidId)
+      .select("id");
+    expect(updLesson ?? []).toHaveLength(0);
+  });
+
+  it("blocks anon and every authenticated role (including admin and super_admin) from writing Quran tables", async () => {
+    const anonClient = makeClient();
+    const actors: Array<{ name: string; client: SupabaseClient }> = [
+      { name: "anon", client: anonClient },
+      { name: "student", client: studentA.client },
+      { name: "teacher", client: teacherA.client },
+      { name: "admin", client: adminUser.client },
+      { name: "super_admin", client: superAdminUser.client },
+    ];
+
+    for (const actor of actors) {
+      const { error: surahIns } = await actor.client.from("surahs").insert({
+        number: 115,
+        name_ar: "اختبار",
+        name_uthmani: "اختبار",
+        name_en: "Test",
+        revelation_place: "makkah",
+        ayah_count: 1,
+        bismillah_pre: true,
+        page_start: 1,
+        page_end: 1,
+      });
+      expect(surahIns, `${actor.name} insert surahs`).not.toBeNull();
+
+      const { data: surahUpd } = await actor.client
+        .from("surahs")
+        .update({ name_ar: "معدل" })
+        .eq("number", 1)
+        .select("number");
+      expect(surahUpd ?? [], `${actor.name} update surahs`).toHaveLength(0);
+
+      const { data: ayahUpd } = await actor.client
+        .from("ayahs")
+        .update({ text_uthmani: "تعديل" })
+        .eq("id", 1)
+        .select("id");
+      expect(ayahUpd ?? [], `${actor.name} update ayahs`).toHaveLength(0);
+
+      const { error: recIns } = await actor.client.from("reciters").insert({
+        slug: `${runTag}-${actor.name}`,
+        name_ar: "قارئ اختبار",
+        style_ar: "مرتل",
+        source_provider: "everyayah",
+        source_id: "test",
+        audio_base_url: "https://example.invalid",
+      });
+      expect(recIns, `${actor.name} insert reciters`).not.toBeNull();
+
+      const { data: audioDelData } = await actor.client
+        .from("ayah_audio")
+        .delete()
+        .neq("id", "00000000-0000-0000-0000-000000000000")
+        .select("id");
+      expect(
+        audioDelData ?? [],
+        `${actor.name} delete ayah_audio`
+      ).toHaveLength(0);
+
+      const { data: audioUpd } = await actor.client
+        .from("ayah_audio")
+        .update({ audio_url: "https://evil.invalid" })
+        .neq("id", "00000000-0000-0000-0000-000000000000")
+        .select("id");
+      expect(audioUpd ?? [], `${actor.name} update ayah_audio`).toHaveLength(0);
+    }
+  });
+
+  it("allows only super_admin to impersonate and blocks role self-escalation by any user", async () => {
+    const anonClient = makeClient();
+
+    const { data: anonImp } = await anonClient.rpc("auth_has_permission", {
+      p_perm_key: "users.impersonate",
+    });
+    expect(anonImp).toBe(false);
+
+    const { data: stuImp } = await studentA.client.rpc("auth_has_permission", {
+      p_perm_key: "users.impersonate",
+    });
+    expect(stuImp).toBe(false);
+
+    const { data: teaImp } = await teacherA.client.rpc("auth_has_permission", {
+      p_perm_key: "users.impersonate",
+    });
+    expect(teaImp).toBe(false);
+
+    const { data: admImp } = await adminUser.client.rpc("auth_has_permission", {
+      p_perm_key: "users.impersonate",
+    });
+    expect(admImp).toBe(false);
+
+    const { data: supImp } = await superAdminUser.client.rpc(
+      "auth_has_permission",
+      {
+        p_perm_key: "users.impersonate",
+      }
+    );
+    expect(supImp).toBe(true);
+
+    // Student cannot escalate own role_id or is_teacher
+    const { error: stuEsc } = await studentA.client
+      .from("profiles")
+      .update({ role_id: roleIds["super_admin"] })
+      .eq("id", studentA.id);
+    expect(stuEsc).not.toBeNull();
+
+    // Admin CANNOT escalate themselves (or promote another user) to super_admin!
+    const { error: admEsc } = await adminUser.client
+      .from("profiles")
+      .update({ role_id: roleIds["super_admin"] })
+      .eq("id", adminUser.id);
+    expect(admEsc).not.toBeNull();
+
+    const { error: admPromoteErr } = await adminUser.client
+      .from("profiles")
+      .update({ role_id: roleIds["super_admin"] })
+      .eq("id", studentA.id);
+    expect(admPromoteErr).not.toBeNull();
+  });
+
+  it("blocks anon from site_settings and makes audit_log immutable for all roles including service_role", async () => {
+    const anonClient = makeClient();
     const { data: settingsData } = await anonClient
       .from("site_settings")
       .select("smtp_config");
     expect(settingsData ?? []).toHaveLength(0);
 
-    const { data: auditData } = await anonClient.from("audit_log").select("id");
-    expect(auditData ?? []).toHaveLength(0);
-  });
-
-  it("blocks service-role audit_log update/delete via immutability trigger", async () => {
-    const adminClient: SupabaseClient = createClient(
-      SUPABASE_URL!,
-      SERVICE_KEY!
-    );
-
-    const { data: inserted, error: insertErr } = await adminClient
+    const { data: inserted, error: insertErr } = await adminService
       .from("audit_log")
       .insert({
         action: "rls_test",
         entity_type: "system",
-        entity_id: "rls-check",
+        entity_id: runTag,
       })
       .select("id")
       .single();
 
     expect(insertErr).toBeNull();
     expect(inserted?.id).toBeTruthy();
+    auditTestId = inserted!.id;
 
-    const { error: deleteErr } = await adminClient
+    // Even service_role cannot update or delete audit_log
+    const { error: updErr } = await adminService
+      .from("audit_log")
+      .update({ action: "tampered" })
+      .eq("id", auditTestId);
+    expect(updErr).not.toBeNull();
+
+    const { error: delErr } = await adminService
       .from("audit_log")
       .delete()
-      .eq("id", inserted!.id);
+      .eq("id", auditTestId);
+    expect(delErr).not.toBeNull();
 
-    expect(deleteErr).not.toBeNull();
+    // Super admin cannot delete or update audit_log (0 rows affected + row remains intact)
+    const { data: supDelRows } = await superAdminUser.client
+      .from("audit_log")
+      .delete()
+      .eq("id", auditTestId)
+      .select("id");
+    expect(supDelRows ?? []).toHaveLength(0);
+
+    const { data: supUpdRows } = await superAdminUser.client
+      .from("audit_log")
+      .update({ action: "tampered_by_super" })
+      .eq("id", auditTestId)
+      .select("id");
+    expect(supUpdRows ?? []).toHaveLength(0);
+
+    // Confirm row is still intact with original action
+    const { data: intact } = await adminService
+      .from("audit_log")
+      .select("id, action")
+      .eq("id", auditTestId)
+      .single();
+    expect(intact?.action).toBe("rls_test");
   });
 });

@@ -1,0 +1,28 @@
+KFGQPC Uthmanic Script HAFS — License & Provenance Notice
+===========================================================
+
+File in repository:
+  public/fonts/uthmanic-hafs.woff2
+
+Upstream Origin:
+  - Font: KFGQPC Uthmanic Script HAFS, Version 1.8 (UthmanicHafs1Ver18)
+  - Author / Rights Holder: King Fahd Glorious Quran Printing Complex (KFGQPC),
+    Al-Madinah Al-Munawwarah, Kingdom of Saudi Arabia (https://fonts.qurancomplex.gov.sa)
+  - Web WOFF2 Asset Retrieved From:
+    https://cdn.jsdelivr.net/gh/quran/quran.com-frontend-next@master/public/fonts/quran/hafs/uthmanic_hafs/UthmanicHafs1Ver18.woff2
+    (Quran.com open-source frontend assets; WOFF2 web-compressed delivery of KFGQPC v1.8)
+
+License Terms (KFGQPC Font License):
+  1. Ownership: The font software and glyph artwork remain the exclusive property
+     of the King Fahd Glorious Quran Printing Complex (KFGQPC).
+  2. Permitted Use: Permission is granted free of charge to use, copy, and
+     distribute the unmodified font software for personal, educational,
+     religious, web, and software applications displaying the Holy Quran.
+  3. Restrictions:
+     - The font software must NOT be modified, altered, or redistributed in a
+       modified form without explicit written authorization from KFGQPC.
+     - The font software must NOT be sold or commercially resold as a standalone
+       font product.
+     - Reverse engineering, decompiling, or disassembling the font software is
+       prohibited.
+  4. Warranty: Provided "AS IS" without warranty of any kind.

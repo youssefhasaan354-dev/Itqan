@@ -37,16 +37,21 @@ describe("Quran normalization and checksums", () => {
     const cloud = normalizeForCrossSourceComparison("الْحَمْدُ لِلَّهِ رَبِّ الْعَـٰلَمِينَ");
     expect(qcom).toBe(cloud);
 
-    const maddaQcom = normalizeForCrossSourceComparison("وَبِالْآخِرَةِ");
-    const maddaCloud = normalizeForCrossSourceComparison("وَبِالْءَاخِرَةِ");
+    const maddaQcom = normalizeForCrossSourceComparison("وَبِٱلْـَٔاخِرَةِ");
+    const maddaCloud = normalizeForCrossSourceComparison("وَبِٱلْءَاخِرَةِ");
     expect(maddaQcom).toBe(maddaCloud);
-
-    expect(normalizeForCrossSourceComparison("بَعْدَ مَا سَمِعَهُۥ")).toBe(
-      normalizeForCrossSourceComparison("بَعْدَمَا سَمِعَهُۥ")
+    // Hamza must be preserved (not erased to ا)
+    expect(maddaQcom).toContain("ءا");
+    expect(normalizeForCrossSourceComparison("سَا")).not.toBe(
+      normalizeForCrossSourceComparison("سَءَا")
     );
 
-    expect(normalizeForCrossSourceComparison("يَـٰصَـٰحِبَىِ")).toBe(
-      normalizeForCrossSourceComparison("يٰصىحبى")
+    expect(normalizeForCrossSourceComparison("بَعْدَ مَا سَمِعَهُۥ", "2:181")).toBe(
+      normalizeForCrossSourceComparison("بَعْدَمَا سَمِعَهُۥ", "2:181")
+    );
+
+    expect(normalizeForCrossSourceComparison("يَـٰصَـٰحِبَىِ", "12:39")).toBe(
+      normalizeForCrossSourceComparison("يٰصىحبى", "12:39")
     );
   });
 

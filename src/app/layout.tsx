@@ -71,6 +71,7 @@ const uthmaniHafs = localFont({
   ],
   variable: "--font-uthmani-hafs",
   display: "swap",
+  adjustFontFallback: false,
   fallback: [],
 });
 

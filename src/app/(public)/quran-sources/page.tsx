@@ -1,5 +1,10 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { formatDigits } from "@/lib/numerals";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { getSiteConfig } from "@/lib/supabase/site-settings";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "مصادر النص القرآني والتلاوات",
@@ -7,8 +12,46 @@ export const metadata: Metadata = {
     "توثيق مصادر النص القرآني العثماني والتجويد والتلاوات الصوتية المعتمدة في المنصة.",
 };
 
+interface SampleAyah {
+  verse_key: string;
+  ayah_number: number;
+  text_uthmani: string;
+  page: number;
+}
+
 export default async function QuranSourcesPage() {
   const t = await getTranslations("quranSources");
+  const siteConfig = await getSiteConfig();
+
+  let fatihaAyahs: SampleAyah[] = [];
+  let kursiAyah: SampleAyah | null = null;
+
+  try {
+    const supabase = await createSupabaseServerClient();
+    if (supabase) {
+      const { data } = await supabase
+        .from("ayahs")
+        .select("verse_key, ayah_number, text_uthmani, page")
+        .in("verse_key", [
+          "1:1",
+          "1:2",
+          "1:3",
+          "1:4",
+          "1:5",
+          "1:6",
+          "1:7",
+          "2:255",
+        ])
+        .order("id", { ascending: true });
+
+      if (data) {
+        fatihaAyahs = data.filter((a) => a.verse_key.startsWith("1:"));
+        kursiAyah = data.find((a) => a.verse_key === "2:255") ?? null;
+      }
+    }
+  } catch {
+    // Gracefully fall back if DB is not connected during offline/CI builds
+  }
 
   return (
     <section className="mx-auto max-w-4xl px-4 py-16 sm:px-6 lg:px-8">
@@ -94,6 +137,60 @@ export default async function QuranSourcesPage() {
             {t("fontBody")}
           </p>
         </article>
+
+        {fatihaAyahs.length === 7 && (
+          <article
+            id="mushaf-sample-fatiha"
+            className="scroll-mt-24 rounded-3xl border border-[var(--border-gold)] bg-[var(--bg-elevated)] p-6 sm:p-8"
+          >
+            <div className="mb-4 flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
+              <h2 className="font-display text-lg font-bold text-[var(--accent-gold)]">
+                عينة التحقق البصري — سورة الفاتحة (من قاعدة البيانات)
+              </h2>
+              <span className="text-xs text-[var(--text-muted)]">
+                صفحة {formatDigits(1, siteConfig.numeralStyle)}
+              </span>
+            </div>
+            <p className="quran-text text-center text-2xl text-[var(--text-primary)] sm:text-3xl">
+              {fatihaAyahs.map((ayah) => (
+                <span key={ayah.verse_key} className="inline">
+                  {ayah.text_uthmani}{" "}
+                  <span
+                    className="mx-1 inline-block text-[var(--accent-gold)]"
+                    aria-label={`آية ${ayah.ayah_number}`}
+                  >
+                    {formatDigits(ayah.ayah_number, "arabic_indic")}
+                  </span>{" "}
+                </span>
+              ))}
+            </p>
+          </article>
+        )}
+
+        {kursiAyah && (
+          <article
+            id="mushaf-sample-kursi"
+            className="scroll-mt-24 rounded-3xl border border-[var(--border-gold)] bg-[var(--bg-elevated)] p-6 sm:p-8"
+          >
+            <div className="mb-4 flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
+              <h2 className="font-display text-lg font-bold text-[var(--accent-gold)]">
+                عينة التحقق البصري — آية الكرسي (٢:٢٥٥)
+              </h2>
+              <span className="text-xs text-[var(--text-muted)]">
+                صفحة {formatDigits(kursiAyah.page, siteConfig.numeralStyle)}
+              </span>
+            </div>
+            <p className="quran-text text-justify text-2xl text-[var(--text-primary)] sm:text-3xl">
+              {kursiAyah.text_uthmani}{" "}
+              <span
+                className="mx-1 inline-block text-[var(--accent-gold)]"
+                aria-label={`آية ${kursiAyah.ayah_number}`}
+              >
+                {formatDigits(kursiAyah.ayah_number, "arabic_indic")}
+              </span>
+            </p>
+          </article>
+        )}
       </div>
     </section>
   );

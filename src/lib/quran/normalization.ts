@@ -37,27 +37,40 @@ export function normalizeUthmaniForChecksum(text: string): string {
     .trim();
 }
 
-export function normalizeForCrossSourceComparison(text: string): string {
-  return (
-    text
-      .normalize("NFC")
-      .replace(BIDI_AND_ZERO_WIDTH_RE, "")
-      .replace(AYAH_END_NUMBER_RE, "")
-      .replace(ARABIC_DIACRITICS_AND_WAQF_RE, "")
-      // Unify Alef Wasla (ٱ U+0671) and Hamza Alef variants to bare Alef for cross-source consonantal check
-      .replace(/[\u0671\u0622\u0623\u0625]/g, "\u0627")
-      // Unify standalone Hamza + Alef (ءا) used by AlQuran Cloud with Alef Madda/floating hamza (آ/ا) used by Quran.com
-      .replace(/\u0621\u0627/g, "\u0627")
-      // Unify Yeh / Farsi Yeh variants when encoded differently across editions
-      .replace(/[\u06CC]/g, "\u064A")
-      // Explicit Uthmani Rasm encoding equivalences between Quran.com v4 & AlQuran Cloud:
-      // 1) "بعد ما" (2:181, 8:6, 13:37) encoded joined as "بعدما" in AlQuran Cloud
-      .replace(/بعد ما/g, "بعدما")
-      // 2) "يَـٰصَـٰحِبَىِ" (12:39, 12:41) where AlQuran Cloud uses a medial ى seat before dagger alef
-      .replace(/يصىحبى/g, "يصحبى")
-      .replace(/\s+/g, " ")
-      .trim()
-  );
+export function normalizeForCrossSourceComparison(
+  text: string,
+  verseKey?: string
+): string {
+  let normalized = text
+    // Map tatweel + combining hamza-above (ـٔ U+0640 U+0654) to standalone hamza (ء U+0621)
+    // BEFORE NFC normalization so NFC canonical reordering of vowel + U+0654 cannot split it.
+    // This preserves hamza on both Quran.com and AlQuran Cloud without erasing ءا -> ا.
+    .replace(/\u0640\u0654/g, "\u0621")
+    .normalize("NFC")
+    .replace(BIDI_AND_ZERO_WIDTH_RE, "")
+    .replace(AYAH_END_NUMBER_RE, "")
+    .replace(ARABIC_DIACRITICS_AND_WAQF_RE, "")
+    // Unify Alef Wasla (ٱ U+0671) and Hamza Alef variants to bare Alef for cross-source consonantal check
+    .replace(/[\u0671\u0622\u0623\u0625]/g, "\u0627")
+    // Unify Yeh / Farsi Yeh variants when encoded differently across editions
+    .replace(/[\u06CC]/g, "\u064A");
+
+  // Explicit Uthmani Rasm encoding equivalences scoped strictly to the exact 5 verified ayahs:
+  // 1) "بعد ما" vs "بعدما" in 2:181, 8:6, 13:37
+  if (
+    !verseKey ||
+    verseKey === "2:181" ||
+    verseKey === "8:6" ||
+    verseKey === "13:37"
+  ) {
+    normalized = normalized.replace(/بعد ما/g, "بعدما");
+  }
+  // 2) "يَـٰصَـٰحِبَىِ" vs "يٰصىحبى" in 12:39, 12:41
+  if (!verseKey || verseKey === "12:39" || verseKey === "12:41") {
+    normalized = normalized.replace(/يصىحبى/g, "يصحبى");
+  }
+
+  return normalized.replace(/\s+/g, " ").trim();
 }
 
 export function sha256Hex(value: string): string {

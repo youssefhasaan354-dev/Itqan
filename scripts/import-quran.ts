@@ -287,9 +287,12 @@ async function main() {
         throw new Error(`Missing text data for verse ${verse.verse_key}`);
       }
 
-      const normPrimary = normalizeForCrossSourceComparison(textUthmani);
+      const normPrimary = normalizeForCrossSourceComparison(
+        textUthmani,
+        verse.verse_key
+      );
       const normCross = stripPrependedBasmalah(
-        normalizeForCrossSourceComparison(crossText),
+        normalizeForCrossSourceComparison(crossText, verse.verse_key),
         chapter.id,
         verse.verse_number
       );

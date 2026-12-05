@@ -12,8 +12,9 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:rls": "vitest run tests/rls",
+    "test:rls": "vitest run --config vitest.rls.config.ts",
     "test:e2e": "playwright test",
+    "check:secrets": "tsx scripts/check-secrets.ts",
     "import-quran": "tsx scripts/import-quran.ts",
     "verify-quran": "tsx scripts/verify-quran.ts",
     "seed:demo": "tsx scripts/seed-demo.ts"
@@ -33,6 +34,7 @@
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "react-hook-form": "^7.55.0",
+    "server-only": "^0.0.1",
     "tailwind-merge": "^3.2.0",
     "zod": "^3.24.2"
   },

@@ -1,0 +1,12 @@
+SIL Open Font License (OFL) — IBM Plex Sans Arabic & Reem Kufi
+================================================================
+
+Files in repository:
+  - public/fonts/ibm-plex-sans-arabic-*.woff2 (IBM Plex Sans Arabic, SIL OFL 1.1)
+    Source: https://github.com/IBM/plex via @fontsource/ibm-plex-sans-arabic
+  - public/fonts/reem-kufi-*.woff2 (Reem Kufi, SIL OFL 1.1)
+    Source: https://github.com/aliftype/reem-kufi via @fontsource/reem-kufi
+
+Both typefaces are licensed under the SIL Open Font License, Version 1.1
+(https://openfontlicense.org), permitting free embedding, self-hosting, and
+distribution with attribution.
