@@ -157,6 +157,7 @@ export type Database = {
           maintenance_mode: boolean;
           default_locale: string;
           numeral_style: "western" | "arabic_indic";
+          project_environment: "development" | "staging" | "production";
           updated_by: string | null;
           updated_at: string;
         };
@@ -179,6 +180,7 @@ export type Database = {
           maintenance_mode?: boolean;
           default_locale?: string;
           numeral_style?: "western" | "arabic_indic";
+          project_environment?: "development" | "staging" | "production";
           updated_by?: string | null;
         };
         Update: {
@@ -199,8 +201,57 @@ export type Database = {
           maintenance_mode?: boolean;
           default_locale?: string;
           numeral_style?: "western" | "arabic_indic";
+          project_environment?: "development" | "staging" | "production";
           updated_by?: string | null;
           updated_at?: string;
+        };
+        Relationships: [];
+      };
+      media_assets: {
+        Row: {
+          id: string;
+          bucket: string;
+          storage_path: string;
+          file_name: string;
+          mime_type: string;
+          size_bytes: number;
+          width: number | null;
+          height: number | null;
+          duration_seconds: number | null;
+          folder_path: string;
+          tags: string[];
+          alt_text_ar: string | null;
+          uploaded_by: string | null;
+          created_at: string;
+          updated_at: string;
+          deleted_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          bucket: string;
+          storage_path: string;
+          file_name: string;
+          mime_type: string;
+          size_bytes: number;
+          width?: number | null;
+          height?: number | null;
+          duration_seconds?: number | null;
+          folder_path?: string;
+          tags?: string[];
+          alt_text_ar?: string | null;
+          uploaded_by?: string | null;
+          deleted_at?: string | null;
+        };
+        Update: {
+          bucket?: string;
+          storage_path?: string;
+          file_name?: string;
+          mime_type?: string;
+          size_bytes?: number;
+          folder_path?: string;
+          tags?: string[];
+          alt_text_ar?: string | null;
+          deleted_at?: string | null;
         };
         Relationships: [];
       };
@@ -434,6 +485,9 @@ export type Database = {
           maintenance_mode: boolean;
           default_locale: string;
           numeral_style: "western" | "arabic_indic";
+          logo_light_path: string | null;
+          logo_dark_path: string | null;
+          favicon_path: string | null;
         };
         Relationships: [];
       };

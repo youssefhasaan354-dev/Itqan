@@ -10,8 +10,11 @@
  *   pnpm import-quran                  # Cross-check, write data/quran-manifest.json, upsert to Supabase
  *   pnpm import-quran -- --manifest-only  # Cross-check and generate manifest without DB writes
  */
+import dns from "node:dns";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
+
+dns.setDefaultResultOrder("ipv4first");
 import { createClient } from "@supabase/supabase-js";
 import {
   CANONICAL_AYAH_COUNT,
@@ -99,69 +102,73 @@ export interface QuranManifest {
   ayah_checksums: Record<string, string>;
 }
 
-interface ReciterSeed {
-  slug: string;
-  name_ar: string;
-  style_ar: string;
-  source_provider: "quran_com" | "everyayah";
-  source_id: string;
-  audio_base_url: string;
-  supports_word_sync: boolean;
-  sort_order: number;
+interface QuranComRecitation {
+  id: number;
+  reciter_name: string;
+  style: string | null;
+  translated_name?: {
+    name: string;
+    language_name: string;
+  };
 }
 
-const RECITERS_SEED: ReciterSeed[] = [
-  {
-    slug: "alafasy-murattal",
-    name_ar: "مشاري بن راشد العفاسي",
-    style_ar: "مرتل",
-    source_provider: "quran_com",
-    source_id: "7",
-    audio_base_url: "https://verses.quran.com/Alafasy/mp3",
-    supports_word_sync: true,
-    sort_order: 1,
-  },
-  {
-    slug: "husary-murattal",
-    name_ar: "محمود خليل الحصري",
-    style_ar: "مرتل",
-    source_provider: "quran_com",
-    source_id: "6",
-    audio_base_url: "https://verses.quran.com/Husary/mp3",
-    supports_word_sync: true,
-    sort_order: 2,
-  },
-  {
-    slug: "abdulbasit-murattal",
-    name_ar: "عبد الباسط عبد الصمد",
-    style_ar: "مرتل",
-    source_provider: "quran_com",
-    source_id: "2",
-    audio_base_url: "https://verses.quran.com/AbdulBaset/Murattal/mp3",
-    supports_word_sync: true,
-    sort_order: 3,
-  },
-  {
-    slug: "minshawi-mujawwad",
-    name_ar: "محمد صديق المنشاوي",
-    style_ar: "مجود",
-    source_provider: "everyayah",
-    source_id: "Minshawy_Mujawwad_192kbps",
-    audio_base_url: "https://everyayah.com/data/Minshawy_Mujawwad_192kbps",
-    supports_word_sync: false,
-    sort_order: 4,
-  },
-  {
-    slug: "ghamdi-murattal",
-    name_ar: "سعد الغامدي",
-    style_ar: "مرتل",
-    source_provider: "everyayah",
-    source_id: "Ghamadi_40kbps",
-    audio_base_url: "https://everyayah.com/data/Ghamadi_40kbps",
-    supports_word_sync: false,
-    sort_order: 5,
-  },
-];
+interface QuranComAudioFile {
+  verse_key: string;
+  url: string;
+  segments?: number[][];
+}
+
+function normalizeAudioUrl(rawUrl: string): string {
+  if (rawUrl.startsWith("//")) return `https:${rawUrl}`;
+  if (rawUrl.startsWith("http://") || rawUrl.startsWith("https://")) {
+    return rawUrl;
+  }
+  return `https://verses.quran.com/${rawUrl.replace(/^\/+/, "")}`;
+}
+
+function styleToArabic(style: string | null): string {
+  if (!style) return "مرتل";
+  const lower = style.toLowerCase();
+  if (lower === "mujawwad") return "مجود";
+  if (lower === "muallim") return "معلم";
+  return "مرتل";
+}
+
+async function fetchWithRetry<T>(url: string, retries = 3): Promise<T> {
+  for (let attempt = 1; attempt <= retries; attempt++) {
+    try {
+      return await fetchJson<T>(url);
+    } catch (err) {
+      if (attempt === retries) throw err;
+      await new Promise((r) => setTimeout(r, 800 * attempt));
+    }
+  }
+  throw new Error(`Unreachable retry error for ${url}`);
+}
+
+async function runPool<T, R>(
+  items: readonly T[],
+  concurrency: number,
+  worker: (item: T) => Promise<R>
+): Promise<R[]> {
+  const results: R[] = [];
+  let cursor = 0;
+
+  async function next() {
+    while (cursor < items.length) {
+      const idx = cursor++;
+      const item = items[idx];
+      if (item !== undefined) {
+        results[idx] = await worker(item);
+      }
+    }
+  }
+
+  await Promise.all(
+    Array.from({ length: Math.min(concurrency, items.length) }, () => next())
+  );
+  return results;
+}
 
 async function fetchJson<T>(url: string): Promise<T> {
   const res = await fetch(url, {
@@ -171,10 +178,6 @@ async function fetchJson<T>(url: string): Promise<T> {
     throw new Error(`HTTP ${res.status} fetching ${url}`);
   }
   return (await res.json()) as T;
-}
-
-function pad3(n: number): string {
-  return String(n).padStart(3, "0");
 }
 
 async function main() {
@@ -442,59 +445,109 @@ async function main() {
       if (error) throw error;
     }
 
-    console.log("Upserting reciters & ayah audio references...");
-    const { data: reciterRows, error: recErr } = await supabase
-      .from("reciters")
-      .upsert(RECITERS_SEED, { onConflict: "slug" })
-      .select(
-        "id, slug, source_provider, source_id, audio_base_url, supports_word_sync"
-      );
-    if (recErr || !reciterRows)
-      throw recErr ?? new Error("Reciter upsert failed");
+    console.log(
+      "Fetching reciters catalog dynamically from Quran.com API v4..."
+    );
+    const recCatalog = await fetchWithRetry<{
+      recitations: QuranComRecitation[];
+    }>("https://api.quran.com/api/v4/resources/recitations?language=ar");
 
-    for (const reciter of reciterRows) {
+    const surahNumbers = Array.from(
+      { length: CANONICAL_SURAH_COUNT },
+      (_, idx) => idx + 1
+    );
+
+    const reciterSummaryReport: Array<{
+      id: number;
+      slug: string;
+      name_ar: string;
+      style_ar: string;
+      segment_ayahs: number;
+      supports_word_sync: boolean;
+    }> = [];
+
+    for (let idx = 0; idx < recCatalog.recitations.length; idx++) {
+      const rec = recCatalog.recitations[idx];
+      if (!rec) continue;
+
       const segmentMap = new Map<
         string,
         { audioUrl: string; segments: number[][] | null }
       >();
 
-      if (reciter.source_provider === "quran_com") {
-        for (let surahNum = 1; surahNum <= CANONICAL_SURAH_COUNT; surahNum++) {
-          const recRes = await fetchJson<{
-            audio_files: Array<{
-              verse_key: string;
-              url: string;
-              segments?: number[][];
-            }>;
-          }>(
-            `https://api.quran.com/api/v4/recitations/${reciter.source_id}/by_chapter/${surahNum}?per_page=300`
-          );
+      const chapterBatches = await runPool(surahNumbers, 6, async (surahNum) =>
+        fetchWithRetry<{ audio_files: QuranComAudioFile[] }>(
+          `https://api.quran.com/api/v4/recitations/${rec.id}/by_chapter/${surahNum}?fields=segments&per_page=300`
+        )
+      );
 
-          for (const af of recRes.audio_files) {
-            const fullUrl = af.url.startsWith("http")
-              ? af.url
-              : `https://verses.quran.com/${af.url}`;
-            segmentMap.set(af.verse_key, {
-              audioUrl: fullUrl,
-              segments: af.segments ?? null,
-            });
+      let validSegmentAyahs = 0;
+      let sampleBaseUrl = "https://verses.quran.com";
+
+      for (const res of chapterBatches) {
+        for (const af of res.audio_files) {
+          const fullUrl = normalizeAudioUrl(af.url);
+          if (sampleBaseUrl === "https://verses.quran.com") {
+            const lastSlash = fullUrl.lastIndexOf("/");
+            if (lastSlash > 8) sampleBaseUrl = fullUrl.slice(0, lastSlash);
           }
+
+          const hasValidSegments =
+            Array.isArray(af.segments) &&
+            af.segments.length > 0 &&
+            af.segments.some((seg) => Array.isArray(seg) && seg.length >= 3);
+
+          if (hasValidSegments) validSegmentAyahs++;
+
+          segmentMap.set(af.verse_key, {
+            audioUrl: fullUrl,
+            segments: hasValidSegments ? (af.segments ?? null) : null,
+          });
         }
       }
 
-      const audioRows = allAyahRows.map((a) => {
-        const qcom = segmentMap.get(a.verse_key);
-        const fallbackUrl = `${reciter.audio_base_url}/${pad3(a.surah_number)}${pad3(a.ayah_number)}.mp3`;
-        return {
-          reciter_id: reciter.id,
-          ayah_id: a.id,
-          audio_url: qcom?.audioUrl ?? fallbackUrl,
-          duration_ms: null,
-          segments: reciter.supports_word_sync
-            ? (qcom?.segments ?? null)
-            : null,
-        };
-      });
+      // Derive supports_word_sync strictly from real API segment availability
+      const supportsWordSync = validSegmentAyahs === CANONICAL_AYAH_COUNT;
+      const slug = `qurancom-${rec.id}`;
+      const nameAr = rec.translated_name?.name || rec.reciter_name;
+      const styleAr = styleToArabic(rec.style);
+
+      const { data: upsertedReciter, error: recErr } = await supabase
+        .from("reciters")
+        .upsert(
+          {
+            slug,
+            name_ar: nameAr,
+            style_ar: styleAr,
+            source_provider: "quran_com",
+            source_id: String(rec.id),
+            audio_base_url: sampleBaseUrl,
+            supports_word_sync: supportsWordSync,
+            is_active: true,
+            sort_order: idx + 1,
+          },
+          { onConflict: "slug" }
+        )
+        .select("id")
+        .single();
+
+      if (recErr || !upsertedReciter) {
+        throw recErr ?? new Error(`Reciter upsert failed for ${slug}`);
+      }
+
+      const audioRows = allAyahRows
+        .map((a) => {
+          const qcom = segmentMap.get(a.verse_key);
+          if (!qcom) return null;
+          return {
+            reciter_id: upsertedReciter.id,
+            ayah_id: a.id,
+            audio_url: qcom.audioUrl,
+            duration_ms: null,
+            segments: supportsWordSync ? qcom.segments : null,
+          };
+        })
+        .filter((row): row is NonNullable<typeof row> => row !== null);
 
       for (let i = 0; i < audioRows.length; i += 500) {
         const batch = audioRows.slice(i, i + 500);
@@ -503,6 +556,30 @@ async function main() {
           .upsert(batch, { onConflict: "reciter_id,ayah_id" });
         if (error) throw error;
       }
+
+      reciterSummaryReport.push({
+        id: rec.id,
+        slug,
+        name_ar: nameAr,
+        style_ar: styleAr,
+        segment_ayahs: validSegmentAyahs,
+        supports_word_sync: supportsWordSync,
+      });
+    }
+
+    const activeSlugs = reciterSummaryReport.map((r) => r.slug);
+    if (activeSlugs.length > 0) {
+      await supabase
+        .from("reciters")
+        .delete()
+        .not("slug", "in", `(${activeSlugs.join(",")})`);
+    }
+
+    console.log("\n=== DERIVED RECITERS WORD-SYNC REPORT ===");
+    for (const r of reciterSummaryReport) {
+      console.log(
+        `${r.slug} | ${r.name_ar} (${r.style_ar}) | segments: ${r.segment_ayahs}/${CANONICAL_AYAH_COUNT} | supports_word_sync=${r.supports_word_sync}`
+      );
     }
     console.log("Database Quran import completed.");
   }

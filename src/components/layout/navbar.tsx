@@ -1,32 +1,31 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+import { BrandLogo } from "@/components/shared/brand-logo";
 import type { SiteConfig } from "@/config/site";
 import { ThemeToggle } from "./theme-toggle";
 
 interface NavbarProps {
   siteConfig: SiteConfig;
   isAuthenticated: boolean;
+  canAccessAdmin?: boolean;
 }
 
-export async function Navbar({ siteConfig, isAuthenticated }: NavbarProps) {
+export async function Navbar({
+  siteConfig,
+  isAuthenticated,
+  canAccessAdmin = false,
+}: NavbarProps) {
   const t = await getTranslations("nav");
+  const adminT = await getTranslations("admin");
 
   return (
     <header className="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[var(--bg-primary)]/90 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <Link
           href="/"
-          className="flex items-center gap-3 text-[var(--text-primary)] transition-opacity hover:opacity-85"
+          className="flex items-center transition-opacity hover:opacity-85"
         >
-          <span
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border-gold)] bg-[var(--emerald)] text-sm font-bold text-[var(--gold-light)]"
-            aria-hidden="true"
-          >
-            ۞
-          </span>
-          <span className="font-display text-xl font-bold tracking-tight">
-            {siteConfig.platformNameAr}
-          </span>
+          <BrandLogo siteConfig={siteConfig} />
         </Link>
 
         <nav
@@ -45,6 +44,14 @@ export async function Navbar({ siteConfig, isAuthenticated }: NavbarProps) {
           >
             {t("mushaf")}
           </Link>
+          {canAccessAdmin && (
+            <Link
+              href="/admin"
+              className="font-semibold text-[var(--accent-gold)] transition-opacity hover:opacity-85"
+            >
+              {adminT("title")}
+            </Link>
+          )}
         </nav>
 
         <div className="flex items-center gap-2 sm:gap-3">

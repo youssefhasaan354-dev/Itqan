@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+import { BrandLogo } from "@/components/shared/brand-logo";
 import { getVisibleSocialLinks, type SiteConfig } from "@/config/site";
 import { formatDigits } from "@/lib/numerals";
 
@@ -34,17 +35,7 @@ export async function Footer({ siteConfig }: FooterProps) {
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid gap-10 md:grid-cols-3">
           <div className="space-y-3">
-            <div className="flex items-center gap-2.5">
-              <span
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-gold)] bg-[var(--emerald)] text-xs text-[var(--gold-light)]"
-                aria-hidden="true"
-              >
-                ۞
-              </span>
-              <span className="font-display text-lg font-bold text-[var(--text-primary)]">
-                {siteConfig.platformNameAr}
-              </span>
-            </div>
+            <BrandLogo siteConfig={siteConfig} size="sm" />
             <p className="text-sm leading-relaxed text-[var(--text-muted)]">
               {siteConfig.taglineAr}
             </p>

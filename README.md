@@ -26,13 +26,18 @@
    ```bash
    pnpm install
    ```
-4. **ربط مشروع Supabase وتطبيق الترحيلات (`0001`..`0010`):**
+4. **ربط مشروع Supabase وتطبيق الترحيلات (`0001`..`0011`):**
    ```bash
    npx supabase link --project-ref <PROJECT_REF>
    npx supabase db push --remote
    ```
    _(أو للتطوير المحلي عبر Docker: `npx supabase start` ثم `npx supabase db reset`)_
-5. **استيراد القرآن الكريم والتحقق منه:**
+5. **تهيئة أول مشرف عام (Super Admin) — لمرة واحدة فقط:**
+   > لا يتم إنشاء حساب المشرف العام أبداً عبر التسجيل العام. يرفض السكربت العمل إذا وُجد مشرف عام نشط مسبقاً.
+   ```bash
+   pnpm bootstrap:admin -- --email admin@yourdomain.com --password "StrongPassword123!" --name "المشرف العام"
+   ```
+6. **استيراد القرآن الكريم والتحقق منه:**
    > لا يُكتب أي نص قرآني يدوياً في الكود. يُجلب النص من Quran.com API v4 ويُطابق مع AlQuran Cloud عند الاستيراد، ثم يُحفظ في قاعدة البيانات مع ملف البصمة `data/quran-manifest.json`.
    ```bash
    pnpm import-quran    # استيراد + مطابقة المصدرين + طباعة تقرير المراجعة البشرية
@@ -42,16 +47,17 @@
    ```bash
    pnpm verify-quran -- --offline
    ```
-6. **تشغيل فحوصات الجودة والأمان:**
+7. **تشغيل فحوصات الجودة والأمان:**
    ```bash
    pnpm check:secrets   # التأكد من خلو الملفات المتتبعة من أي مفاتيح أو أسرار
    pnpm typecheck       # فحص TypeScript الصارم
    pnpm lint            # فحص ESLint
    pnpm test            # اختبارات الوحدة (Vitest)
-   pnpm test:rls        # اختبارات عزل الصلاحيات (RLS) — تفشل إذا غابت مفاتيح الاتصال
+   # يتطلب تشغيل اختبارات RLS تفعيل ALLOW_TEST_USERS=true في بيئة غير إنتاجية فقط:
+   ALLOW_TEST_USERS=true pnpm test:rls
    pnpm build           # بناء نسخة الإنتاج
    ```
-7. **تشغيل التطبيق محلياً:**
+8. **تشغيل التطبيق محلياً:**
    ```bash
    pnpm dev
    ```

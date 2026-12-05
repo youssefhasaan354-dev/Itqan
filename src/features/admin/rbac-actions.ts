@@ -1,0 +1,503 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { getServerEnv } from "@/config/env";
+import {
+  createRoleSchema,
+  deleteRoleSchema,
+  impersonateUserSchema,
+  toggleSuspendUserSchema,
+  updateRolePermissionsSchema,
+  updateUserProfileAdminSchema,
+} from "@/features/admin/schemas";
+import { writeAuditLog } from "@/lib/audit";
+import {
+  IMPERSONATION_COOKIE_NAME,
+  IMPERSONATION_TTL_SECONDS,
+  signImpersonationToken,
+} from "@/lib/auth/impersonation";
+import {
+  assertActionPermission,
+  assertRealSuperAdminAction,
+} from "@/lib/auth/session";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+
+export type ActionResult<T = undefined> =
+  { ok: true; data: T; message: string } | { ok: false; error: string };
+
+export async function updateUserProfileAdminAction(
+  rawInput: unknown
+): Promise<ActionResult> {
+  const auth = await assertActionPermission("users.write");
+  if (!auth.ok) return { ok: false, error: auth.error };
+
+  const parsed = updateUserProfileAdminSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message ?? "بيانات المستخدم غير صالحة.",
+    };
+  }
+
+  const { userId, roleId, isTeacher, teacherTitleAr } = parsed.data;
+  const actor = auth.ctx.effectiveUser;
+
+  if (userId === actor.userId && roleId !== actor.roleId) {
+    return {
+      ok: false,
+      error: "لا يمكن تغيير دور حسابك الشخصي من هنا.",
+    };
+  }
+
+  const admin = createSupabaseAdminClient();
+
+  const { data: targetProfile, error: targetErr } = await admin
+    .from("profiles")
+    .select("id, full_name, role_id, is_teacher, teacher_title_ar")
+    .eq("id", userId)
+    .is("deleted_at", null)
+    .maybeSingle();
+
+  if (targetErr || !targetProfile) {
+    return { ok: false, error: "تعذر العثور على المستخدم المطلوب." };
+  }
+
+  const [{ data: targetCurrRole }, { data: nextRole }] = await Promise.all([
+    admin
+      .from("roles")
+      .select("id, slug")
+      .eq("id", targetProfile.role_id)
+      .single(),
+    admin
+      .from("roles")
+      .select("id, slug")
+      .eq("id", roleId)
+      .is("deleted_at", null)
+      .maybeSingle(),
+  ]);
+
+  if (!nextRole) {
+    return { ok: false, error: "الدور المختار غير موجود." };
+  }
+
+  const touchesSuperAdmin =
+    targetCurrRole?.slug === "super_admin" || nextRole.slug === "super_admin";
+  if (touchesSuperAdmin && auth.ctx.realUser.roleSlug !== "super_admin") {
+    return {
+      ok: false,
+      error: "تعيين أو تعديل دور المشرف العام مقصور على المشرف العام فقط.",
+    };
+  }
+
+  const { error: updateErr } = await admin
+    .from("profiles")
+    .update({
+      role_id: roleId,
+      is_teacher: isTeacher,
+      teacher_title_ar: isTeacher ? teacherTitleAr || null : null,
+    })
+    .eq("id", userId);
+
+  if (updateErr) {
+    return { ok: false, error: "تعذر حفظ تعديلات المستخدم." };
+  }
+
+  await writeAuditLog({
+    actorId: auth.ctx.realUser.userId,
+    impersonatorId: auth.ctx.isImpersonating ? auth.ctx.realUser.userId : null,
+    action: targetProfile.role_id !== roleId ? "role_change" : "update",
+    entityType: "profiles",
+    entityId: userId,
+    beforeData: targetProfile,
+    afterData: {
+      role_id: roleId,
+      role_slug: nextRole.slug,
+      is_teacher: isTeacher,
+      teacher_title_ar: isTeacher ? teacherTitleAr || null : null,
+    },
+  });
+
+  revalidatePath("/admin/users");
+  return {
+    ok: true,
+    data: undefined,
+    message: "تم تحديث بيانات المستخدم بنجاح.",
+  };
+}
+
+export async function toggleSuspendUserAction(
+  rawInput: unknown
+): Promise<ActionResult> {
+  const auth = await assertActionPermission("users.write");
+  if (!auth.ok) return { ok: false, error: auth.error };
+
+  const parsed = toggleSuspendUserSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return { ok: false, error: "طلب غير صالح." };
+  }
+
+  const { userId, suspend } = parsed.data;
+  if (
+    userId === auth.ctx.realUser.userId ||
+    userId === auth.ctx.effectiveUser.userId
+  ) {
+    return { ok: false, error: "لا يمكنك تعليق حسابك الحالي." };
+  }
+
+  const admin = createSupabaseAdminClient();
+  const { data: targetProfile } = await admin
+    .from("profiles")
+    .select("id, role_id, is_suspended")
+    .eq("id", userId)
+    .is("deleted_at", null)
+    .maybeSingle();
+
+  if (!targetProfile) {
+    return { ok: false, error: "المستخدم غير موجود." };
+  }
+
+  const { data: targetRole } = await admin
+    .from("roles")
+    .select("slug")
+    .eq("id", targetProfile.role_id)
+    .single();
+
+  if (
+    targetRole?.slug === "super_admin" &&
+    auth.ctx.realUser.roleSlug !== "super_admin"
+  ) {
+    return { ok: false, error: "لا تملك صلاحية تعليق المشرف العام." };
+  }
+
+  const { error } = await admin
+    .from("profiles")
+    .update({ is_suspended: suspend })
+    .eq("id", userId);
+
+  if (error) {
+    return { ok: false, error: "تعذر تحديث حالة التعليق." };
+  }
+
+  await writeAuditLog({
+    actorId: auth.ctx.realUser.userId,
+    impersonatorId: auth.ctx.isImpersonating ? auth.ctx.realUser.userId : null,
+    action: suspend ? "user_suspend" : "user_unsuspend",
+    entityType: "profiles",
+    entityId: userId,
+    beforeData: { is_suspended: targetProfile.is_suspended },
+    afterData: { is_suspended: suspend },
+  });
+
+  revalidatePath("/admin/users");
+  return {
+    ok: true,
+    data: undefined,
+    message: suspend ? "تم تعليق حساب المستخدم." : "تم إلغاء تعليق الحساب.",
+  };
+}
+
+export async function createRoleAction(
+  rawInput: unknown
+): Promise<ActionResult<{ id: string }>> {
+  const auth = await assertRealSuperAdminAction();
+  if (!auth.ok) return { ok: false, error: auth.error };
+
+  const parsed = createRoleSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message ?? "بيانات الدور غير صالحة.",
+    };
+  }
+
+  const admin = createSupabaseAdminClient();
+  const { data: role, error: insertErr } = await admin
+    .from("roles")
+    .insert({
+      slug: parsed.data.slug,
+      name_ar: parsed.data.nameAr,
+      name_en: parsed.data.nameEn,
+      description: parsed.data.description || null,
+      is_system: false,
+    })
+    .select("id, slug, name_ar, name_en")
+    .single();
+
+  if (insertErr || !role) {
+    return {
+      ok: false,
+      error: "تعذر إنشاء الدور (قد يكون المعرّف مستخدماً بالفعل).",
+    };
+  }
+
+  if (parsed.data.permissionIds.length > 0) {
+    const { error: permErr } = await admin.from("role_permissions").insert(
+      parsed.data.permissionIds.map((pid) => ({
+        role_id: role.id,
+        permission_id: pid,
+      }))
+    );
+    if (permErr) {
+      return { ok: false, error: "تم إنشاء الدور لكن تعذر ربط الصلاحيات." };
+    }
+  }
+
+  await writeAuditLog({
+    actorId: auth.ctx.realUser.userId,
+    action: "create",
+    entityType: "roles",
+    entityId: role.id,
+    afterData: {
+      slug: role.slug,
+      name_ar: role.name_ar,
+      permission_ids: parsed.data.permissionIds,
+    },
+  });
+
+  revalidatePath("/admin/users");
+  return {
+    ok: true,
+    data: { id: role.id },
+    message: "تم إنشاء الدور المخصص بنجاح.",
+  };
+}
+
+export async function updateRolePermissionsAction(
+  rawInput: unknown
+): Promise<ActionResult> {
+  const auth = await assertRealSuperAdminAction();
+  if (!auth.ok) return { ok: false, error: auth.error };
+
+  const parsed = updateRolePermissionsSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message ?? "بيانات الصلاحيات غير صالحة.",
+    };
+  }
+
+  const admin = createSupabaseAdminClient();
+  const { data: role } = await admin
+    .from("roles")
+    .select("id, slug, name_ar, name_en, is_system")
+    .eq("id", parsed.data.roleId)
+    .is("deleted_at", null)
+    .maybeSingle();
+
+  if (!role) {
+    return { ok: false, error: "الدور غير موجود." };
+  }
+
+  if (role.slug === "super_admin") {
+    return {
+      ok: false,
+      error: "صلاحيات المشرف العام ثابتة وكاملة ولا يمكن تقليصها.",
+    };
+  }
+
+  const { data: beforePerms } = await admin
+    .from("role_permissions")
+    .select("permission_id")
+    .eq("role_id", role.id);
+
+  await admin
+    .from("roles")
+    .update({
+      name_ar: parsed.data.nameAr,
+      name_en: parsed.data.nameEn,
+      description: parsed.data.description || null,
+    })
+    .eq("id", role.id);
+
+  await admin.from("role_permissions").delete().eq("role_id", role.id);
+
+  if (parsed.data.permissionIds.length > 0) {
+    const { error: insErr } = await admin.from("role_permissions").insert(
+      parsed.data.permissionIds.map((pid) => ({
+        role_id: role.id,
+        permission_id: pid,
+      }))
+    );
+    if (insErr) {
+      return { ok: false, error: "تعذر تحديث مصفوفة الصلاحيات." };
+    }
+  }
+
+  await writeAuditLog({
+    actorId: auth.ctx.realUser.userId,
+    action: "update",
+    entityType: "roles",
+    entityId: role.id,
+    beforeData: {
+      name_ar: role.name_ar,
+      permission_ids: (beforePerms ?? []).map((p) => p.permission_id),
+    },
+    afterData: {
+      name_ar: parsed.data.nameAr,
+      permission_ids: parsed.data.permissionIds,
+    },
+  });
+
+  revalidatePath("/admin/users");
+  return {
+    ok: true,
+    data: undefined,
+    message: "تم تحديث صلاحيات الدور بنجاح.",
+  };
+}
+
+export async function deleteRoleAction(
+  rawInput: unknown
+): Promise<ActionResult> {
+  const auth = await assertRealSuperAdminAction();
+  if (!auth.ok) return { ok: false, error: auth.error };
+
+  const parsed = deleteRoleSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return { ok: false, error: "معرّف الدور غير صالح." };
+  }
+
+  const admin = createSupabaseAdminClient();
+  const { data: role } = await admin
+    .from("roles")
+    .select("id, slug, name_ar, is_system")
+    .eq("id", parsed.data.roleId)
+    .is("deleted_at", null)
+    .maybeSingle();
+
+  if (!role) return { ok: false, error: "الدور غير موجود." };
+  if (role.is_system) {
+    return { ok: false, error: "لا يمكن حذف أدوار النظام الأساسية." };
+  }
+
+  const { count } = await admin
+    .from("profiles")
+    .select("id", { count: "exact", head: true })
+    .eq("role_id", role.id)
+    .is("deleted_at", null);
+
+  if ((count ?? 0) > 0) {
+    return {
+      ok: false,
+      error: "لا يمكن حذف دور مرتبط بمستخدمين نشطين. انقلهم لدور آخر أولاً.",
+    };
+  }
+
+  const { error } = await admin
+    .from("roles")
+    .update({ deleted_at: new Date().toISOString() })
+    .eq("id", role.id);
+
+  if (error) {
+    return { ok: false, error: "تعذر حذف الدور." };
+  }
+
+  await writeAuditLog({
+    actorId: auth.ctx.realUser.userId,
+    action: "soft_delete",
+    entityType: "roles",
+    entityId: role.id,
+    beforeData: role,
+  });
+
+  revalidatePath("/admin/users");
+  return { ok: true, data: undefined, message: "تم حذف الدور المخصص." };
+}
+
+export async function startImpersonationAction(
+  rawInput: unknown
+): Promise<ActionResult> {
+  const auth = await assertRealSuperAdminAction();
+  if (!auth.ok) return { ok: false, error: auth.error };
+
+  const parsed = impersonateUserSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return { ok: false, error: "معرّف المستخدم غير صالح." };
+  }
+
+  const { targetUserId } = parsed.data;
+  if (targetUserId === auth.ctx.realUser.userId) {
+    return { ok: false, error: "أنت تتصفح بحسابك بالفعل." };
+  }
+
+  const env = getServerEnv();
+  if (!env.SUPABASE_SERVICE_ROLE_KEY) {
+    return { ok: false, error: "مفتاح التوقيع الخادمي غير مهيأ." };
+  }
+
+  const admin = createSupabaseAdminClient();
+  const { data: targetProfile } = await admin
+    .from("profiles")
+    .select("id, full_name, role_id, is_suspended")
+    .eq("id", targetUserId)
+    .is("deleted_at", null)
+    .maybeSingle();
+
+  if (!targetProfile || targetProfile.is_suspended) {
+    return { ok: false, error: "لا يمكن انتحال حساب غير موجود أو معلّق." };
+  }
+
+  const { data: targetRole } = await admin
+    .from("roles")
+    .select("slug")
+    .eq("id", targetProfile.role_id)
+    .single();
+
+  if (targetRole?.slug === "super_admin") {
+    return { ok: false, error: "لا يُسمح بانتحال حساب مشرف عام آخر." };
+  }
+
+  const token = signImpersonationToken(
+    {
+      impersonatorId: auth.ctx.realUser.userId,
+      targetUserId,
+      exp: Math.floor(Date.now() / 1000) + IMPERSONATION_TTL_SECONDS,
+    },
+    env.SUPABASE_SERVICE_ROLE_KEY
+  );
+
+  const cookieStore = await cookies();
+  cookieStore.set(IMPERSONATION_COOKIE_NAME, token, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: IMPERSONATION_TTL_SECONDS,
+  });
+
+  await writeAuditLog({
+    actorId: targetUserId,
+    impersonatorId: auth.ctx.realUser.userId,
+    action: "impersonate_start",
+    entityType: "profiles",
+    entityId: targetUserId,
+    afterData: {
+      target_name: targetProfile.full_name,
+      target_role: targetRole?.slug ?? "unknown",
+    },
+  });
+
+  revalidatePath("/", "layout");
+  redirect("/dashboard");
+}
+
+export async function stopImpersonationAction(): Promise<void> {
+  const auth = await assertRealSuperAdminAction();
+  const cookieStore = await cookies();
+  cookieStore.delete(IMPERSONATION_COOKIE_NAME);
+
+  if (auth.ok && auth.ctx.isImpersonating) {
+    await writeAuditLog({
+      actorId: auth.ctx.effectiveUser.userId,
+      impersonatorId: auth.ctx.realUser.userId,
+      action: "impersonate_end",
+      entityType: "profiles",
+      entityId: auth.ctx.effectiveUser.userId,
+    });
+  }
+
+  revalidatePath("/", "layout");
+  redirect("/admin/users");
+}

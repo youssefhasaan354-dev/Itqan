@@ -4,11 +4,12 @@ import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { Footer } from "@/components/layout/footer";
+import { ImpersonationBanner } from "@/components/layout/impersonation-banner";
 import { Navbar } from "@/components/layout/navbar";
 import { MotionProvider } from "@/components/providers/motion-provider";
 import { QueryProvider } from "@/components/providers/query-provider";
 import { ThemeProvider } from "@/components/providers/theme-provider";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { canAccessAdminArea, getAuthSessionContext } from "@/lib/auth/session";
 import { getSiteConfig } from "@/lib/supabase/site-settings";
 import "./globals.css";
 
@@ -83,6 +84,12 @@ export async function generateMetadata(): Promise<Metadata> {
       template: `%s | ${siteConfig.platformNameAr}`,
     },
     description: siteConfig.taglineAr,
+    openGraph: {
+      title: siteConfig.platformNameAr,
+      description: siteConfig.taglineAr,
+      siteName: siteConfig.platformNameAr,
+    },
+    icons: siteConfig.faviconUrl ? { icon: siteConfig.faviconUrl } : undefined,
   };
 }
 
@@ -110,18 +117,11 @@ export default async function RootLayout({
   const tCommon = await getTranslations("common");
   const siteConfig = await getSiteConfig();
 
-  let isAuthenticated = false;
-  try {
-    const supabase = await createSupabaseServerClient();
-    if (supabase) {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      isAuthenticated = Boolean(user);
-    }
-  } catch {
-    isAuthenticated = false;
-  }
+  const authCtx = await getAuthSessionContext();
+  const isAuthenticated = Boolean(authCtx);
+  const canAccessAdmin = Boolean(
+    authCtx && canAccessAdminArea(authCtx.effectiveUser)
+  );
 
   return (
     <html
@@ -144,9 +144,17 @@ export default async function RootLayout({
           <ThemeProvider>
             <QueryProvider>
               <MotionProvider>
+                {authCtx?.isImpersonating && (
+                  <ImpersonationBanner
+                    targetName={authCtx.effectiveUser.fullName}
+                    targetEmail={authCtx.effectiveUser.email}
+                    targetRoleAr={authCtx.effectiveUser.roleNameAr}
+                  />
+                )}
                 <Navbar
                   siteConfig={siteConfig}
                   isAuthenticated={isAuthenticated}
+                  canAccessAdmin={canAccessAdmin}
                 />
                 <main id="main-content" className="flex-1">
                   {children}

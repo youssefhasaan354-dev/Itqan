@@ -59,6 +59,7 @@ jobs:
         run: |
           supabase start
           eval "$(supabase status -o env)"
+          export ALLOW_TEST_USERS=true
           export TEST_SUPABASE_URL="$API_URL"
           export TEST_SUPABASE_ANON_KEY="$ANON_KEY"
           export TEST_SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY"

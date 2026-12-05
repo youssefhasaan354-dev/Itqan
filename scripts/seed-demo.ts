@@ -4,20 +4,14 @@
  * demo data with a single action. Contains zero AI-invented religious claims.
  */
 import { createClient } from "@supabase/supabase-js";
+import { assertSafeTestDatabase } from "../src/lib/security/test-guard";
 import { loadLocalEnv } from "./env-loader";
 
 async function main() {
   loadLocalEnv();
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const { supabaseUrl, serviceKey } = await assertSafeTestDatabase();
 
-  if (!url || !serviceKey) {
-    throw new Error(
-      "Missing NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY in .env.local."
-    );
-  }
-
-  const supabase = createClient(url, serviceKey, {
+  const supabase = createClient(supabaseUrl, serviceKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
 

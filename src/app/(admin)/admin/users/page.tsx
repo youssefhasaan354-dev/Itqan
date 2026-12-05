@@ -1,0 +1,87 @@
+import {
+  UsersRolesClient,
+  type AdminPermissionRow,
+  type AdminRoleRow,
+  type AdminUserRow,
+} from "@/features/admin/users-roles-client";
+import { hasPermission, requireAdminPageAccess } from "@/lib/auth/session";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+
+export default async function AdminUsersPage() {
+  const ctx = await requireAdminPageAccess("users.read");
+  const admin = createSupabaseAdminClient();
+
+  const [profilesRes, authUsersRes, rolesRes, permsRes, rolePermsRes] =
+    await Promise.all([
+      admin
+        .from("profiles")
+        .select(
+          "id, full_name, role_id, is_teacher, teacher_title_ar, is_suspended, created_at"
+        )
+        .is("deleted_at", null)
+        .order("created_at", { ascending: false }),
+      admin.auth.admin.listUsers({ page: 1, perPage: 500 }),
+      admin
+        .from("roles")
+        .select("id, slug, name_ar, name_en, description, is_system")
+        .is("deleted_at", null)
+        .order("is_system", { ascending: false }),
+      admin
+        .from("permissions")
+        .select("id, key, module, label_ar")
+        .order("module", { ascending: true }),
+      admin.from("role_permissions").select("role_id, permission_id"),
+    ]);
+
+  const emailMap = new Map(
+    (authUsersRes.data?.users ?? []).map((u) => [u.id, u.email ?? ""])
+  );
+  const roleSlugMap = new Map((rolesRes.data ?? []).map((r) => [r.id, r.slug]));
+
+  const users: AdminUserRow[] = (profilesRes.data ?? []).map((p) => ({
+    id: p.id,
+    email: emailMap.get(p.id) ?? "",
+    fullName: p.full_name,
+    roleId: p.role_id,
+    roleSlug: roleSlugMap.get(p.role_id) ?? "student",
+    isTeacher: p.is_teacher,
+    teacherTitleAr: p.teacher_title_ar ?? "",
+    isSuspended: p.is_suspended,
+    createdAt: p.created_at,
+  }));
+
+  const rolePermMap = new Map<string, string[]>();
+  for (const rp of rolePermsRes.data ?? []) {
+    const arr = rolePermMap.get(rp.role_id) ?? [];
+    arr.push(rp.permission_id);
+    rolePermMap.set(rp.role_id, arr);
+  }
+
+  const roles: AdminRoleRow[] = (rolesRes.data ?? []).map((r) => ({
+    id: r.id,
+    slug: r.slug,
+    nameAr: r.name_ar,
+    nameEn: r.name_en,
+    description: r.description ?? "",
+    isSystem: r.is_system,
+    permissionIds: rolePermMap.get(r.id) ?? [],
+  }));
+
+  const permissions: AdminPermissionRow[] = (permsRes.data ?? []).map((p) => ({
+    id: p.id,
+    key: p.key,
+    module: p.module,
+    labelAr: p.label_ar,
+  }));
+
+  return (
+    <UsersRolesClient
+      users={users}
+      roles={roles}
+      permissions={permissions}
+      currentRealUserId={ctx.realUser.userId}
+      isSuperAdmin={ctx.realUser.roleSlug === "super_admin"}
+      canWriteUsers={hasPermission(ctx.effectiveUser, "users.write")}
+    />
+  );
+}

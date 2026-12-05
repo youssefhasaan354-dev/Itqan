@@ -1,0 +1,118 @@
+import Link from "next/link";
+import { getTranslations } from "next-intl/server";
+import { requireAdminPageAccess } from "@/lib/auth/session";
+import { formatDigits } from "@/lib/numerals";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { getSiteConfig } from "@/lib/supabase/site-settings";
+
+export default async function AdminOverviewPage() {
+  const [, siteConfig] = await Promise.all([
+    requireAdminPageAccess(),
+    getSiteConfig(),
+  ]);
+
+  const t = await getTranslations("admin.overview");
+  const navT = await getTranslations("admin.nav");
+  const admin = createSupabaseAdminClient();
+
+  const [usersRes, rolesRes, auditRes] = await Promise.all([
+    admin
+      .from("profiles")
+      .select("id", { count: "exact", head: true })
+      .is("deleted_at", null),
+    admin
+      .from("roles")
+      .select("id", { count: "exact", head: true })
+      .is("deleted_at", null),
+    admin.from("audit_log").select("id", { count: "exact", head: true }),
+  ]);
+
+  const cards = [
+    {
+      label: t("totalUsers"),
+      value: formatDigits(usersRes.count ?? 0, siteConfig.numeralStyle),
+      href: "/admin/users",
+    },
+    {
+      label: t("activeRoles"),
+      value: formatDigits(rolesRes.count ?? 0, siteConfig.numeralStyle),
+      href: "/admin/users",
+    },
+    {
+      label: t("auditEvents"),
+      value: formatDigits(auditRes.count ?? 0, siteConfig.numeralStyle),
+      href: "/admin/audit-log",
+    },
+    {
+      label: t("platformStatus"),
+      value: siteConfig.maintenanceMode
+        ? t("statusMaintenance")
+        : t("statusLive"),
+      href: "/admin/settings",
+    },
+  ];
+
+  return (
+    <div className="space-y-8">
+      <div>
+        <h1 className="font-display text-2xl font-bold text-[var(--text-primary)]">
+          {t("heading")}
+        </h1>
+        <p className="mt-1 text-sm text-[var(--text-muted)]">{t("subtitle")}</p>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {cards.map((card) => (
+          <Link
+            key={card.label}
+            href={card.href}
+            className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-5 transition-colors hover:border-[var(--border-gold)]"
+          >
+            <p className="text-xs font-medium text-[var(--text-muted)]">
+              {card.label}
+            </p>
+            <p className="font-display mt-2 text-2xl font-bold text-[var(--text-primary)]">
+              {card.value}
+            </p>
+          </Link>
+        ))}
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-3">
+        <Link
+          href="/admin/users"
+          className="rounded-2xl border border-[var(--border-gold)] bg-[var(--bg-elevated)] p-6 transition-opacity hover:opacity-90"
+        >
+          <h2 className="font-display text-lg font-bold text-[var(--accent-gold)]">
+            {navT("usersAndRoles")}
+          </h2>
+          <p className="mt-1 text-xs text-[var(--text-muted)]">
+            البحث، تعديل الأدوار، تعليق الحسابات، ومصفوفة الصلاحيات.
+          </p>
+        </Link>
+        <Link
+          href="/admin/settings"
+          className="rounded-2xl border border-[var(--border-gold)] bg-[var(--bg-elevated)] p-6 transition-opacity hover:opacity-90"
+        >
+          <h2 className="font-display text-lg font-bold text-[var(--accent-gold)]">
+            {navT("settings")}
+          </h2>
+          <p className="mt-1 text-xs text-[var(--text-muted)]">
+            تعديل اسم المنصة، الشعارات، الروابط الاجتماعية، وبوابات الدفع.
+          </p>
+        </Link>
+        <Link
+          href="/admin/audit-log"
+          className="rounded-2xl border border-[var(--border-gold)] bg-[var(--bg-elevated)] p-6 transition-opacity hover:opacity-90"
+        >
+          <h2 className="font-display text-lg font-bold text-[var(--accent-gold)]">
+            {navT("auditLog")}
+          </h2>
+          <p className="mt-1 text-xs text-[var(--text-muted)]">
+            مراجعة جميع التعديلات الإدارية وحالة البيانات قبل وبعد التغيير.
+          </p>
+        </Link>
+      </div>
+    </div>
+  );
+}

@@ -15,6 +15,7 @@
     "test:rls": "vitest run --config vitest.rls.config.ts",
     "test:e2e": "playwright test",
     "check:secrets": "tsx scripts/check-secrets.ts",
+    "bootstrap:admin": "tsx scripts/bootstrap-super-admin.ts",
     "import-quran": "tsx scripts/import-quran.ts",
     "verify-quran": "tsx scripts/verify-quran.ts",
     "seed:demo": "tsx scripts/seed-demo.ts"

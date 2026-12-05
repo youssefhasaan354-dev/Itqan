@@ -8,6 +8,7 @@
  */
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { assertSafeTestDatabase } from "@/lib/security/test-guard";
 
 const SUPABASE_URL =
   process.env.TEST_SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -17,6 +18,12 @@ const ANON_KEY =
 const SERVICE_KEY =
   process.env.TEST_SUPABASE_SERVICE_ROLE_KEY ??
   process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+if (process.env.ALLOW_TEST_USERS !== "true") {
+  throw new Error(
+    "RLS TEST FAILURE: Refusing to create throwaway users unless ALLOW_TEST_USERS=true is explicitly set."
+  );
+}
 
 if (!SUPABASE_URL || !ANON_KEY || !SERVICE_KEY) {
   throw new Error(
@@ -116,6 +123,8 @@ async function createAndSignInUser(
 }
 
 beforeAll(async () => {
+  await assertSafeTestDatabase();
+
   const { data: rolesData, error: rolesErr } = await adminService
     .from("roles")
     .select("id, slug");
@@ -565,5 +574,72 @@ describe("Supabase RLS Security Suite", () => {
       .eq("id", auditTestId)
       .single();
     expect(intact?.action).toBe("rls_test");
+  });
+
+  it("enforces Phase 2a RBAC boundaries on roles, system roles, site_settings, and audit_log inserts", async () => {
+    // 1. Admin (without roles.manage) cannot create custom roles or modify role_permissions
+    const { error: admRoleIns } = await adminUser.client.from("roles").insert({
+      slug: `${runTag}_admin_custom`,
+      name_ar: "دور غير مصرح",
+      name_en: "Unauthorized",
+      is_system: false,
+    });
+    expect(admRoleIns).not.toBeNull();
+
+    // 2. Super admin CAN create and soft-delete custom roles, but CANNOT delete or alter slug of system roles
+    const { data: customRole, error: supRoleErr } = await superAdminUser.client
+      .from("roles")
+      .insert({
+        slug: `${runTag}_reviewer`,
+        name_ar: "مراجع",
+        name_en: "Reviewer",
+        is_system: false,
+      })
+      .select("id")
+      .single();
+    expect(supRoleErr).toBeNull();
+    expect(customRole?.id).toBeTruthy();
+
+    // System role protection trigger blocks deleting or renaming slug of 'student'
+    const { error: sysDelErr } = await adminService
+      .from("roles")
+      .delete()
+      .eq("id", roleIds["student"]!);
+    expect(sysDelErr).not.toBeNull();
+
+    const { error: sysSoftDelErr } = await adminService
+      .from("roles")
+      .update({ deleted_at: new Date().toISOString() })
+      .eq("id", roleIds["student"]!);
+    expect(sysSoftDelErr).not.toBeNull();
+
+    // Clean up throwaway custom role
+    if (customRole?.id) {
+      await adminService.from("roles").delete().eq("id", customRole.id);
+    }
+
+    // 3. Student cannot mutate site_settings and cannot spam audit_log directly
+    const { data: stuSettingsUpd } = await studentA.client
+      .from("site_settings")
+      .update({ platform_name_ar: "اختراق" })
+      .eq("id", 1)
+      .select("id");
+    expect(stuSettingsUpd ?? []).toHaveLength(0);
+
+    const { error: stuAuditIns } = await studentA.client
+      .from("audit_log")
+      .insert({
+        actor_id: studentA.id,
+        action: "forged_audit",
+        entity_type: "profiles",
+      });
+    expect(stuAuditIns).not.toBeNull();
+
+    // 4. Student cannot read audit_log
+    const { data: stuAuditRead } = await studentA.client
+      .from("audit_log")
+      .select("id")
+      .limit(5);
+    expect(stuAuditRead ?? []).toHaveLength(0);
   });
 });

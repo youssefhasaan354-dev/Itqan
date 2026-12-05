@@ -82,5 +82,93 @@
     "resetEmailSent": "If an account exists for this email, a reset link has been sent.",
     "registerSuccess": "Account created! Please check your email to verify your address.",
     "authDisabledWarning": "Database environment keys are not configured yet."
+  },
+  "maintenance": {
+    "title": "Platform Under Maintenance",
+    "description": "We are performing scheduled improvements and will be back shortly.",
+    "adminLoginCta": "Admin Sign In"
+  },
+  "admin": {
+    "title": "Admin Panel",
+    "nav": {
+      "overview": "Overview",
+      "usersAndRoles": "Users & Roles",
+      "settings": "Site Settings",
+      "auditLog": "Audit Log",
+      "backToSite": "Back to Site"
+    },
+    "command": {
+      "trigger": "Quick Search (⌘K)",
+      "placeholder": "Search pages, settings, or admin actions...",
+      "empty": "No matching results.",
+      "close": "Close"
+    },
+    "impersonation": {
+      "bannerPrefix": "Impersonating:",
+      "stopAction": "End Impersonation"
+    },
+    "overview": {
+      "heading": "Platform Administration",
+      "subtitle": "Full control over branding, RBAC permissions, settings, and audit trail.",
+      "totalUsers": "Total Users",
+      "activeRoles": "Active Roles",
+      "auditEvents": "Audit Log Events",
+      "platformStatus": "Platform Status",
+      "statusLive": "Live",
+      "statusMaintenance": "Maintenance Mode Active"
+    },
+    "users": {
+      "heading": "Users, Roles & Permissions",
+      "usersTab": "Users",
+      "rolesTab": "Roles & Matrix",
+      "searchPlaceholder": "Search by name or email...",
+      "allRoles": "All Roles",
+      "allStatuses": "All Statuses",
+      "activeStatus": "Active",
+      "suspendedStatus": "Suspended",
+      "colUser": "User",
+      "colRole": "Role",
+      "colTeacher": "Teacher",
+      "colStatus": "Status",
+      "colActions": "Actions",
+      "saveUser": "Save",
+      "suspend": "Suspend",
+      "unsuspend": "Unsuspend",
+      "impersonate": "Impersonate",
+      "noUsers": "No matching users found.",
+      "createRole": "Create Custom Role",
+      "roleSlug": "Slug",
+      "roleNameAr": "Arabic Name",
+      "roleNameEn": "English Name",
+      "roleDesc": "Description",
+      "systemRole": "System Role",
+      "savePermissions": "Save Permissions",
+      "deleteRole": "Delete Role"
+    },
+    "settings": {
+      "heading": "Platform & Brand Settings",
+      "subtitle": "Changes apply immediately across public pages and metadata with zero code edits.",
+      "identitySection": "Identity & Locale",
+      "brandMediaSection": "Logos & Favicon",
+      "contactSocialSection": "Contact & Social Links",
+      "contactSocialHint": "Empty fields are automatically hidden from the public UI.",
+      "featuresPaymentSection": "Features, Payments & Maintenance",
+      "save": "Save Settings",
+      "saving": "Saving...",
+      "saved": "Settings saved and public site revalidated.",
+      "missingKeysWarning": "Warning: Keys for the selected payment gateway are missing in env vars; paid checkouts degrade safely.",
+      "smtpMissingWarning": "Warning: Custom SMTP env vars are not configured yet."
+    },
+    "audit": {
+      "heading": "Immutable Audit Log",
+      "subtitle": "Complete record of administrative mutations with before/after diffs.",
+      "filterAction": "All Actions",
+      "filterEntity": "All Entities",
+      "applyFilter": "Filter",
+      "resetFilter": "Reset",
+      "before": "Before",
+      "after": "After",
+      "empty": "No matching audit entries."
+    }
   }
 }

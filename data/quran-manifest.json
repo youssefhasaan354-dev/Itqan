@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generated_at": "2026-12-05T06:28:19.179Z",
+  "generated_at": "2026-12-05T06:53:04.043Z",
   "normalization": "NFC + strip Bidi/ZeroWidth + collapse ASCII whitespace + trim (preserves Uthmani tashkeel)",
   "sources": {
     "primary": "https://api.quran.com/api/v4",
