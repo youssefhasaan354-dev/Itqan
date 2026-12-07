@@ -78,7 +78,18 @@ export default async function AdminOverviewPage() {
         ))}
       </div>
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <Link
+          href="/admin/content"
+          className="rounded-2xl border border-[var(--border-gold)] bg-[var(--bg-elevated)] p-6 transition-opacity hover:opacity-90"
+        >
+          <h2 className="font-display text-lg font-bold text-[var(--accent-gold)]">
+            {navT("content")}
+          </h2>
+          <p className="mt-1 text-xs text-[var(--text-muted)]">
+            إدارة المسارات الستة والدورات والوحدات والدروس ومكتبة الوسائط.
+          </p>
+        </Link>
         <Link
           href="/admin/users"
           className="rounded-2xl border border-[var(--border-gold)] bg-[var(--bg-elevated)] p-6 transition-opacity hover:opacity-90"

@@ -221,6 +221,7 @@ export type Database = {
           folder_path: string;
           tags: string[];
           alt_text_ar: string | null;
+          status: "pending" | "ready" | "failed";
           uploaded_by: string | null;
           created_at: string;
           updated_at: string;
@@ -239,6 +240,7 @@ export type Database = {
           folder_path?: string;
           tags?: string[];
           alt_text_ar?: string | null;
+          status?: "pending" | "ready" | "failed";
           uploaded_by?: string | null;
           deleted_at?: string | null;
         };
@@ -251,6 +253,7 @@ export type Database = {
           folder_path?: string;
           tags?: string[];
           alt_text_ar?: string | null;
+          status?: "pending" | "ready" | "failed";
           deleted_at?: string | null;
         };
         Relationships: [];
@@ -406,8 +409,9 @@ export type Database = {
           icon_name: string;
           accent_token: string;
           sort_order: number;
-          status: "draft" | "published" | "scheduled";
+          status: "draft" | "published" | "scheduled" | "archived";
           is_demo: boolean;
+          created_by: string | null;
           created_at: string;
           updated_at: string;
           deleted_at: string | null;
@@ -421,8 +425,9 @@ export type Database = {
           icon_name?: string;
           accent_token?: string;
           sort_order?: number;
-          status?: "draft" | "published" | "scheduled";
+          status?: "draft" | "published" | "scheduled" | "archived";
           is_demo?: boolean;
+          created_by?: string | null;
         };
         Update: {
           slug?: string;
@@ -432,8 +437,233 @@ export type Database = {
           icon_name?: string;
           accent_token?: string;
           sort_order?: number;
-          status?: "draft" | "published" | "scheduled";
+          status?: "draft" | "published" | "scheduled" | "archived";
           is_demo?: boolean;
+          created_by?: string | null;
+          deleted_at?: string | null;
+        };
+        Relationships: [];
+      };
+      courses: {
+        Row: {
+          id: string;
+          track_id: string;
+          teacher_id: string;
+          slug: string;
+          title_ar: string;
+          subtitle_ar: string | null;
+          description_html: string;
+          level: "beginner" | "intermediate" | "advanced" | "all";
+          price_cents: number;
+          currency: string;
+          is_free: boolean;
+          thumbnail_media_id: string | null;
+          promo_video_media_id: string | null;
+          estimated_hours: number;
+          sort_order: number;
+          status: "draft" | "published" | "scheduled" | "archived";
+          published_at: string | null;
+          is_featured: boolean;
+          is_demo: boolean;
+          seo_title_ar: string | null;
+          seo_description_ar: string | null;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+          deleted_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          track_id: string;
+          teacher_id: string;
+          slug: string;
+          title_ar: string;
+          subtitle_ar?: string | null;
+          description_html?: string;
+          level?: "beginner" | "intermediate" | "advanced" | "all";
+          price_cents?: number;
+          currency?: string;
+          is_free?: boolean;
+          thumbnail_media_id?: string | null;
+          promo_video_media_id?: string | null;
+          estimated_hours?: number;
+          sort_order?: number;
+          status?: "draft" | "published" | "scheduled" | "archived";
+          published_at?: string | null;
+          is_featured?: boolean;
+          is_demo?: boolean;
+          seo_title_ar?: string | null;
+          seo_description_ar?: string | null;
+          created_by?: string | null;
+        };
+        Update: {
+          track_id?: string;
+          teacher_id?: string;
+          slug?: string;
+          title_ar?: string;
+          subtitle_ar?: string | null;
+          description_html?: string;
+          level?: "beginner" | "intermediate" | "advanced" | "all";
+          price_cents?: number;
+          currency?: string;
+          is_free?: boolean;
+          thumbnail_media_id?: string | null;
+          promo_video_media_id?: string | null;
+          estimated_hours?: number;
+          sort_order?: number;
+          status?: "draft" | "published" | "scheduled" | "archived";
+          published_at?: string | null;
+          is_featured?: boolean;
+          is_demo?: boolean;
+          seo_title_ar?: string | null;
+          seo_description_ar?: string | null;
+          created_by?: string | null;
+          deleted_at?: string | null;
+        };
+        Relationships: [];
+      };
+      modules: {
+        Row: {
+          id: string;
+          course_id: string;
+          title_ar: string;
+          description_ar: string | null;
+          sort_order: number;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+          deleted_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          course_id: string;
+          title_ar: string;
+          description_ar?: string | null;
+          sort_order?: number;
+          created_by?: string | null;
+        };
+        Update: {
+          course_id?: string;
+          title_ar?: string;
+          description_ar?: string | null;
+          sort_order?: number;
+          deleted_at?: string | null;
+        };
+        Relationships: [];
+      };
+      lessons: {
+        Row: {
+          id: string;
+          module_id: string;
+          course_id: string;
+          slug: string;
+          title_ar: string;
+          description_ar: string | null;
+          lesson_type: "video" | "audio" | "article" | "quiz";
+          content_html: string;
+          ayah_refs: Json;
+          video_media_id: string | null;
+          external_video_url: string | null;
+          audio_media_id: string | null;
+          duration_seconds: number;
+          is_free_preview: boolean;
+          sort_order: number;
+          status: "draft" | "published" | "scheduled" | "archived";
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+          deleted_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          module_id: string;
+          course_id: string;
+          slug: string;
+          title_ar: string;
+          description_ar?: string | null;
+          lesson_type?: "video" | "audio" | "article" | "quiz";
+          content_html?: string;
+          ayah_refs?: Json;
+          video_media_id?: string | null;
+          external_video_url?: string | null;
+          audio_media_id?: string | null;
+          duration_seconds?: number;
+          is_free_preview?: boolean;
+          sort_order?: number;
+          status?: "draft" | "published" | "scheduled" | "archived";
+          created_by?: string | null;
+        };
+        Update: {
+          module_id?: string;
+          course_id?: string;
+          slug?: string;
+          title_ar?: string;
+          description_ar?: string | null;
+          lesson_type?: "video" | "audio" | "article" | "quiz";
+          content_html?: string;
+          ayah_refs?: Json;
+          video_media_id?: string | null;
+          external_video_url?: string | null;
+          audio_media_id?: string | null;
+          duration_seconds?: number;
+          is_free_preview?: boolean;
+          sort_order?: number;
+          status?: "draft" | "published" | "scheduled" | "archived";
+          deleted_at?: string | null;
+        };
+        Relationships: [];
+      };
+      lesson_resources: {
+        Row: {
+          id: string;
+          lesson_id: string;
+          title_ar: string;
+          media_id: string;
+          sort_order: number;
+          created_at: string;
+          deleted_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          lesson_id: string;
+          title_ar: string;
+          media_id: string;
+          sort_order?: number;
+        };
+        Update: {
+          title_ar?: string;
+          media_id?: string;
+          sort_order?: number;
+          deleted_at?: string | null;
+        };
+        Relationships: [];
+      };
+      enrollments: {
+        Row: {
+          id: string;
+          user_id: string;
+          course_id: string;
+          order_id: string | null;
+          source: "purchase" | "free" | "manual_grant";
+          status: "active" | "revoked" | "expired";
+          enrolled_at: string;
+          expires_at: string | null;
+          created_at: string;
+          updated_at: string;
+          deleted_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          course_id: string;
+          order_id?: string | null;
+          source?: "purchase" | "free" | "manual_grant";
+          status?: "active" | "revoked" | "expired";
+          expires_at?: string | null;
+        };
+        Update: {
+          status?: "active" | "revoked" | "expired";
+          expires_at?: string | null;
           deleted_at?: string | null;
         };
         Relationships: [];
@@ -499,6 +729,10 @@ export type Database = {
       };
       auth_is_role: {
         Args: { p_role_slug: string };
+        Returns: boolean;
+      };
+      auth_is_enrolled: {
+        Args: { p_course_id: string };
         Returns: boolean;
       };
       check_rate_limit: {

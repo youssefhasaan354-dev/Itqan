@@ -1,21 +1,13 @@
 import { z } from "zod";
+import {
+  getPublicEnv,
+  isSupabaseConfigured,
+  optionalNonEmptyString,
+  publicEnvSchema,
+  type PublicEnv,
+} from "./public-env";
 
-const optionalNonEmptyString = z
-  .string()
-  .trim()
-  .optional()
-  .transform((val) => (val && val.length > 0 ? val : undefined));
-
-export const publicEnvSchema = z.object({
-  NEXT_PUBLIC_APP_URL: z
-    .string()
-    .url()
-    .optional()
-    .default("http://localhost:3000"),
-  NEXT_PUBLIC_SUPABASE_URL: optionalNonEmptyString,
-  NEXT_PUBLIC_SUPABASE_ANON_KEY: optionalNonEmptyString,
-  NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: optionalNonEmptyString,
-});
+export { getPublicEnv, isSupabaseConfigured, publicEnvSchema, type PublicEnv };
 
 export const serverEnvSchema = publicEnvSchema.extend({
   SUPABASE_SERVICE_ROLE_KEY: optionalNonEmptyString,
@@ -37,19 +29,7 @@ export const serverEnvSchema = publicEnvSchema.extend({
   BUNNY_STREAM_CDN_HOSTNAME: optionalNonEmptyString,
 });
 
-export type PublicEnv = z.infer<typeof publicEnvSchema>;
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
-
-export function getPublicEnv(): PublicEnv {
-  return publicEnvSchema.parse({
-    NEXT_PUBLIC_APP_URL:
-      process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000",
-    NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
-    NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
-    NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY:
-      process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY,
-  });
-}
 
 export function getServerEnv(): ServerEnv {
   if (typeof window !== "undefined") {
@@ -81,11 +61,4 @@ export function getServerEnv(): ServerEnv {
     BUNNY_STREAM_LIBRARY_ID: process.env.BUNNY_STREAM_LIBRARY_ID,
     BUNNY_STREAM_CDN_HOSTNAME: process.env.BUNNY_STREAM_CDN_HOSTNAME,
   });
-}
-
-export function isSupabaseConfigured(): boolean {
-  const env = getPublicEnv();
-  return Boolean(
-    env.NEXT_PUBLIC_SUPABASE_URL && env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-  );
 }

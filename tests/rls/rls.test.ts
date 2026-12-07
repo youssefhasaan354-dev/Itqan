@@ -63,12 +63,18 @@ let superAdminUser: CreatedUser;
 
 let roleIds: Record<string, string> = {};
 let trackId = "";
+let draftTrackId = "";
 let courseAId = "";
 let courseBId = "";
+let draftCourseId = "";
 let moduleBId = "";
+let draftModuleId = "";
 let lessonBPaidId = "";
+let draftLessonInCourseBId = "";
+let paidLessonInDraftCourseId = "";
 let orderBId = "";
 let mediaAssetPaidId = "";
+let pendingMediaId = "";
 let paidStoragePath = "";
 let recitationStoragePath = "";
 let auditTestId = "";
@@ -242,38 +248,148 @@ beforeAll(async () => {
   if (ordErr || !ordB) throw ordErr;
   orderBId = ordB.id;
 
-  // Private storage assets
-  paidStoragePath = `${runTag}/paid-lesson.txt`;
-  recitationStoragePath = `${studentB.id}/${runTag}-recit.txt`;
+  // Private storage assets (valid PDF + MP3 headers matching hardened bucket MIME limits)
+  paidStoragePath = `${runTag}/paid-lesson.pdf`;
+  recitationStoragePath = `${studentB.id}/${runTag}-recit.mp3`;
 
-  await adminService.storage
+  const { error: paidUpErr } = await adminService.storage
     .from("lesson-media")
-    .upload(paidStoragePath, Buffer.from("paid-content"), {
-      contentType: "text/plain",
+    .upload(paidStoragePath, Buffer.from("%PDF-1.4\npaid-content"), {
+      contentType: "application/pdf",
       upsert: true,
     });
+  if (paidUpErr) throw paidUpErr;
 
-  await adminService.storage
+  const { error: recUpErr } = await adminService.storage
     .from("recitations")
-    .upload(recitationStoragePath, Buffer.from("recitation-audio"), {
-      contentType: "text/plain",
-      upsert: true,
-    });
+    .upload(
+      recitationStoragePath,
+      Buffer.from([0x49, 0x44, 0x33, 0x03, 0x00, 0x00, 0x00, 0x00]),
+      {
+        contentType: "audio/mpeg",
+        upsert: true,
+      }
+    );
+  if (recUpErr) throw recUpErr;
 
   const { data: mediaRow, error: mediaErr } = await adminService
     .from("media_assets")
     .insert({
       bucket: "lesson-media",
       storage_path: paidStoragePath,
-      file_name: "paid-lesson.txt",
-      mime_type: "text/plain",
-      size_bytes: 12,
+      file_name: "paid-lesson.pdf",
+      mime_type: "application/pdf",
+      size_bytes: 21,
+      status: "ready",
       uploaded_by: teacherB.id,
     })
     .select("id")
     .single();
   if (mediaErr || !mediaRow) throw mediaErr;
   mediaAssetPaidId = mediaRow.id;
+
+  // Phase 2b fixtures: draft track, draft course, draft lesson in enrolled courseB,
+  // paid lesson in draft course (enrolled studentB), and pending media asset.
+  const { data: dTrack, error: dTrackErr } = await adminService
+    .from("tracks")
+    .insert({
+      slug: `${runTag}-draft-track`,
+      title_ar: "مسار مسودة RLS",
+      status: "draft",
+      is_demo: true,
+    })
+    .select("id")
+    .single();
+  if (dTrackErr || !dTrack) throw dTrackErr;
+  draftTrackId = dTrack.id;
+
+  const { data: dCourse, error: dCourseErr } = await adminService
+    .from("courses")
+    .insert({
+      track_id: trackId,
+      teacher_id: teacherB.id,
+      slug: `${runTag}-draft-course`,
+      title_ar: "دورة مسودة ب",
+      status: "draft",
+      is_free: false,
+      price_cents: 15000,
+    })
+    .select("id")
+    .single();
+  if (dCourseErr || !dCourse) throw dCourseErr;
+  draftCourseId = dCourse.id;
+
+  const { error: enrDraftErr } = await adminService.from("enrollments").insert({
+    user_id: studentB.id,
+    course_id: draftCourseId,
+    source: "manual_grant",
+    status: "active",
+  });
+  if (enrDraftErr) throw enrDraftErr;
+
+  const { data: dMod, error: dModErr } = await adminService
+    .from("modules")
+    .insert({
+      course_id: draftCourseId,
+      title_ar: "وحدة دورة مسودة",
+      sort_order: 1,
+    })
+    .select("id")
+    .single();
+  if (dModErr || !dMod) throw dModErr;
+  draftModuleId = dMod.id;
+
+  const { data: dLessonB, error: dLesBErr } = await adminService
+    .from("lessons")
+    .insert({
+      module_id: moduleBId,
+      course_id: courseBId,
+      slug: `${runTag}-draft-lesson-b`,
+      title_ar: "درس مسودة في دورة منشورة",
+      lesson_type: "article",
+      content_html: "<p>مسودة سرية</p>",
+      is_free_preview: false,
+      status: "draft",
+      sort_order: 2,
+    })
+    .select("id")
+    .single();
+  if (dLesBErr || !dLessonB) throw dLesBErr;
+  draftLessonInCourseBId = dLessonB.id;
+
+  const { data: pLesDraftCourse, error: pLesDraftErr } = await adminService
+    .from("lessons")
+    .insert({
+      module_id: draftModuleId,
+      course_id: draftCourseId,
+      slug: `${runTag}-paid-in-draft-course`,
+      title_ar: "درس غير مجاني في دورة غير منشورة",
+      lesson_type: "article",
+      content_html: "<p>محتوى غير منشور بعد</p>",
+      is_free_preview: false,
+      status: "published",
+      sort_order: 1,
+    })
+    .select("id")
+    .single();
+  if (pLesDraftErr || !pLesDraftCourse) throw pLesDraftErr;
+  paidLessonInDraftCourseId = pLesDraftCourse.id;
+
+  const { data: pMedia, error: pMediaErr } = await adminService
+    .from("media_assets")
+    .insert({
+      bucket: "public-assets",
+      storage_path: `${runTag}/pending-check.png`,
+      file_name: "pending-check.png",
+      mime_type: "image/png",
+      size_bytes: 128,
+      status: "pending",
+      uploaded_by: adminUser.id,
+    })
+    .select("id")
+    .single();
+  if (pMediaErr || !pMedia) throw pMediaErr;
+  pendingMediaId = pMedia.id;
 });
 
 afterAll(async () => {
@@ -289,14 +405,23 @@ afterAll(async () => {
   if (mediaAssetPaidId) {
     await adminService.from("media_assets").delete().eq("id", mediaAssetPaidId);
   }
+  if (pendingMediaId) {
+    await adminService.from("media_assets").delete().eq("id", pendingMediaId);
+  }
   if (orderBId) {
     await adminService.from("orders").delete().eq("id", orderBId);
+  }
+  if (draftCourseId) {
+    await adminService.from("courses").delete().eq("id", draftCourseId);
   }
   if (courseAId) {
     await adminService.from("courses").delete().eq("id", courseAId);
   }
   if (courseBId) {
     await adminService.from("courses").delete().eq("id", courseBId);
+  }
+  if (draftTrackId) {
+    await adminService.from("tracks").delete().eq("id", draftTrackId);
   }
   if (trackId) {
     await adminService.from("tracks").delete().eq("id", trackId);
@@ -641,5 +766,107 @@ describe("Supabase RLS Security Suite", () => {
       .select("id")
       .limit(5);
     expect(stuAuditRead ?? []).toHaveLength(0);
+  });
+
+  it("enforces Phase 2b draft/archived visibility and lessons_paywall_read boundaries", async () => {
+    const anonClient = makeClient();
+
+    // 1. Anon and students cannot read draft tracks or draft courses
+    const { data: anonDraftTrack } = await anonClient
+      .from("tracks")
+      .select("id")
+      .eq("id", draftTrackId);
+    expect(anonDraftTrack ?? []).toHaveLength(0);
+
+    const { data: stuDraftCourse } = await studentB.client
+      .from("courses")
+      .select("id")
+      .eq("id", draftCourseId);
+    expect(stuDraftCourse ?? []).toHaveLength(0);
+
+    // 2. Pending public-assets row is hidden from anon/students
+    const { data: stuPendingMedia } = await studentA.client
+      .from("media_assets")
+      .select("id")
+      .eq("id", pendingMediaId);
+    expect(stuPendingMedia ?? []).toHaveLength(0);
+
+    // 3. Enrolled student B CANNOT read a draft lesson inside course B (where student B IS enrolled)
+    const { data: enrolledDraftLesson } = await studentB.client
+      .from("lessons")
+      .select("id, content_html")
+      .eq("id", draftLessonInCourseBId);
+    expect(enrolledDraftLesson ?? []).toHaveLength(0);
+
+    // 4. Enrolled student B CANNOT read a non-free lesson inside an unpublished (draft) course
+    const { data: enrolledUnpublishedCourseLesson } = await studentB.client
+      .from("lessons")
+      .select("id, content_html")
+      .eq("id", paidLessonInDraftCourseId);
+    expect(enrolledUnpublishedCourseLesson ?? []).toHaveLength(0);
+
+    // 5. Course teacher B and permissioned admin CAN read those drafts
+    const { data: teacherDraftLesson } = await teacherB.client
+      .from("lessons")
+      .select("id")
+      .eq("id", draftLessonInCourseBId);
+    expect(teacherDraftLesson).toHaveLength(1);
+
+    const { data: adminDraftTrack } = await adminUser.client
+      .from("tracks")
+      .select("id")
+      .eq("id", draftTrackId);
+    expect(adminDraftTrack).toHaveLength(1);
+  });
+
+  it("blocks unauthorized content/media writes and blocks SVG uploads in public-assets", async () => {
+    // Student cannot insert tracks, courses, modules, lessons, or media_assets
+    const { error: stuTrackIns } = await studentA.client.from("tracks").insert({
+      slug: `${runTag}-unauth-track`,
+      title_ar: "مسار غير مصرح",
+    });
+    expect(stuTrackIns).not.toBeNull();
+
+    const { error: stuCourseIns } = await studentA.client
+      .from("courses")
+      .insert({
+        track_id: trackId,
+        teacher_id: studentA.id,
+        slug: `${runTag}-unauth-course`,
+        title_ar: "دورة غير مصرحة",
+      });
+    expect(stuCourseIns).not.toBeNull();
+
+    const { error: stuLessonIns } = await studentA.client
+      .from("lessons")
+      .insert({
+        course_id: courseBId,
+        module_id: moduleBId,
+        slug: `${runTag}-unauth-lesson`,
+        title_ar: "درس غير مصرح",
+      });
+    expect(stuLessonIns).not.toBeNull();
+
+    const { error: stuMediaIns } = await studentA.client
+      .from("media_assets")
+      .insert({
+        bucket: "public-assets",
+        storage_path: `${runTag}/forged.png`,
+        file_name: "forged.png",
+        mime_type: "image/png",
+        size_bytes: 10,
+        status: "ready",
+        uploaded_by: studentA.id,
+      });
+    expect(stuMediaIns).not.toBeNull();
+
+    // SVG is rejected by public-assets Storage bucket configuration
+    const { error: svgErr } = await adminService.storage
+      .from("public-assets")
+      .upload(`${runTag}/xss.svg`, Buffer.from("<svg></svg>"), {
+        contentType: "image/svg+xml",
+        upsert: true,
+      });
+    expect(svgErr).not.toBeNull();
   });
 });

@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  ArrowRight,
+  BookOpen,
   FileClock,
   LayoutDashboard,
   Menu,
@@ -10,7 +12,6 @@ import {
   Settings,
   Users,
   X,
-  ArrowRight,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
@@ -26,13 +27,19 @@ interface AdminShellProps {
 
 interface NavItem {
   href: string;
-  labelKey: "overview" | "usersAndRoles" | "settings" | "auditLog";
+  labelKey: "overview" | "content" | "usersAndRoles" | "settings" | "auditLog";
   icon: typeof LayoutDashboard;
   requiredPerm?: string;
 }
 
 const ADMIN_NAV_ITEMS: NavItem[] = [
   { href: "/admin", labelKey: "overview", icon: LayoutDashboard },
+  {
+    href: "/admin/content",
+    labelKey: "content",
+    icon: BookOpen,
+    requiredPerm: "courses.read",
+  },
   {
     href: "/admin/users",
     labelKey: "usersAndRoles",

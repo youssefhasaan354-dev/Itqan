@@ -1,21 +1,18 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+import { EmptyState } from "@/components/shared/empty-state";
 import { GeometricPattern } from "@/components/shared/geometric-pattern";
 import { GoldHairline } from "@/components/shared/gold-hairline";
+import { formatDigits } from "@/lib/numerals";
 import { getSiteConfig } from "@/lib/supabase/site-settings";
-
-const FOUNDATION_TRACKS = [
-  "القاعدة النورانية وتأسيس القراءة",
-  "التجويد ومخارج الحروف",
-  "التلاوة وتصحيح الأداء",
-  "الحفظ والمراجعة المنهجية",
-  "التفسير الميسّر",
-  "علوم القرآن الكريم",
-] as const;
+import { getPublishedTracks } from "@/lib/supabase/tracks";
 
 export default async function HomePage() {
-  const t = await getTranslations("home");
-  const siteConfig = await getSiteConfig();
+  const [t, siteConfig, tracks] = await Promise.all([
+    getTranslations("home"),
+    getSiteConfig(),
+    getPublishedTracks(),
+  ]);
 
   return (
     <div className="relative overflow-hidden">
@@ -67,21 +64,33 @@ export default async function HomePage() {
           </p>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {FOUNDATION_TRACKS.map((trackTitle, index) => (
-            <div
-              key={trackTitle}
-              className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-6 transition-colors hover:border-[var(--border-gold)]"
-            >
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border-gold)] text-xs font-bold text-[var(--accent-gold)]">
-                {index + 1}
-              </span>
-              <h3 className="font-display mt-4 text-lg font-bold text-[var(--text-primary)]">
-                {trackTitle}
-              </h3>
-            </div>
-          ))}
-        </div>
+        {tracks.length === 0 ? (
+          <EmptyState
+            title={t("emptyTracksTitle")}
+            description={t("emptyTracksDescription")}
+          />
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {tracks.map((track, index) => (
+              <div
+                key={track.id}
+                className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-6 transition-colors hover:border-[var(--border-gold)]"
+              >
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border-gold)] text-xs font-bold text-[var(--accent-gold)]">
+                  {formatDigits(index + 1, siteConfig.numeralStyle)}
+                </span>
+                <h3 className="font-display mt-4 text-lg font-bold text-[var(--text-primary)]">
+                  {track.titleAr}
+                </h3>
+                {track.subtitleAr && (
+                  <p className="mt-2 text-sm leading-relaxed text-[var(--text-muted)]">
+                    {track.subtitleAr}
+                  </p>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
       </section>
     </div>
   );
