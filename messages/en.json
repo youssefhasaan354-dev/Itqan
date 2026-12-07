@@ -35,9 +35,22 @@
     "primaryCta": "Start Learning",
     "secondaryCta": "Open Mushaf",
     "tracksHeading": "Core Learning Tracks",
-    "foundationNotice": "Platform foundation ready — all tracks and courses are managed from the Admin Panel.",
+    "tracksSubtitle": "Select a structured study track tailored to your goals in Quran recitation and sciences.",
+    "exploreTrack": "Explore Track Courses",
     "emptyTracksTitle": "No published tracks yet",
     "emptyTracksDescription": "Publish or arrange learning tracks from Content & Media inside the Admin Panel."
+  },
+  "tracks": {
+    "backHome": "Back to Home",
+    "coursesHeading": "Published Courses in This Track",
+    "emptyCoursesTitle": "No published courses in this track yet",
+    "emptyCoursesDescription": "Courses for this learning track are currently being prepared.",
+    "freeCourse": "Free",
+    "hoursLabel": "Est. Hours",
+    "levelAll": "All Levels",
+    "levelBeginner": "Beginner",
+    "levelIntermediate": "Intermediate",
+    "levelAdvanced": "Advanced"
   },
   "footer": {
     "rights": "All rights reserved",

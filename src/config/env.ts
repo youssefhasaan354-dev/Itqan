@@ -27,6 +27,13 @@ export const serverEnvSchema = publicEnvSchema.extend({
   BUNNY_STREAM_API_KEY: optionalNonEmptyString,
   BUNNY_STREAM_LIBRARY_ID: optionalNonEmptyString,
   BUNNY_STREAM_CDN_HOSTNAME: optionalNonEmptyString,
+  CRON_SECRET: optionalNonEmptyString,
+  LESSON_SIGNED_URL_TTL_SECONDS: z.coerce
+    .number()
+    .int()
+    .min(60)
+    .max(86400)
+    .optional(),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
@@ -60,5 +67,8 @@ export function getServerEnv(): ServerEnv {
     BUNNY_STREAM_API_KEY: process.env.BUNNY_STREAM_API_KEY,
     BUNNY_STREAM_LIBRARY_ID: process.env.BUNNY_STREAM_LIBRARY_ID,
     BUNNY_STREAM_CDN_HOSTNAME: process.env.BUNNY_STREAM_CDN_HOSTNAME,
+    CRON_SECRET: process.env.CRON_SECRET,
+    LESSON_SIGNED_URL_TTL_SECONDS:
+      process.env.LESSON_SIGNED_URL_TTL_SECONDS || undefined,
   });
 }

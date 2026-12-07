@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { getPublicEnv } from "@/config/env";
 import { writeAuditLog } from "@/lib/audit";
@@ -34,7 +35,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: validation.error }, { status: 400 });
   }
 
-  const storagePath = `brand/${slot}-${Date.now()}.${validation.extension}`;
+  const storagePath = `brand/${crypto.randomUUID()}.${validation.extension}`;
   const admin = createSupabaseAdminClient();
 
   const { error: uploadErr } = await admin.storage

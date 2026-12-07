@@ -18,6 +18,7 @@ import {
   validateMediaUploadDeclaration,
   type UploadBucket,
 } from "@/lib/security/file-validation";
+import { consumeRateLimit } from "@/lib/security/rate-limit";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 function sanitizeFolderSegment(folderPath: string): string {
@@ -47,9 +48,13 @@ function parseTotalBytesFromHeaders(
   return fallbackLength;
 }
 
+const MEDIA_UPLOAD_RATE_LIMIT_PER_HOUR = 30;
+const MEDIA_UPLOAD_RATE_LIMIT_WINDOW_SECONDS = 3600;
+
 /**
- * Step 1 of unified upload: validates metadata + permission, inserts a 'pending'
- * media_assets row, and returns a short-lived Signed Upload URL for direct Storage PUT.
+ * Step 1 of unified upload: enforces per-user upload rate limits, validates
+ * metadata + permission, inserts a 'pending' media_assets row with a random
+ * UUID storage path, and returns a short-lived Signed Upload URL.
  */
 export async function prepareMediaUploadAction(rawInput: unknown): Promise<
   ActionResult<{
@@ -62,6 +67,20 @@ export async function prepareMediaUploadAction(rawInput: unknown): Promise<
 > {
   const auth = await assertActionPermission("media.write");
   if (!auth.ok) return { ok: false, error: auth.error };
+
+  const rate = await consumeRateLimit({
+    bucketKey: `media-upload:${auth.ctx.realUser.userId}`,
+    limit: MEDIA_UPLOAD_RATE_LIMIT_PER_HOUR,
+    windowSeconds: MEDIA_UPLOAD_RATE_LIMIT_WINDOW_SECONDS,
+  });
+
+  if (!rate.allowed) {
+    return {
+      ok: false,
+      error:
+        "تجاوزت الحد المسموح به لرفع الملفات (٣٠ ملفاً في الساعة). يُرجى المحاولة لاحقاً.",
+    };
+  }
 
   const parsed = prepareMediaUploadSchema.safeParse(rawInput);
   if (!parsed.success) {
@@ -82,8 +101,7 @@ export async function prepareMediaUploadAction(rawInput: unknown): Promise<
   }
 
   const folderSeg = sanitizeFolderSegment(input.folderPath);
-  const rand = crypto.randomBytes(6).toString("hex");
-  const storagePath = `${folderSeg}/${Date.now()}-${rand}.${check.extension}`;
+  const storagePath = `${folderSeg}/${crypto.randomUUID()}.${check.extension}`;
 
   const admin = createSupabaseAdminClient();
   const { data: mediaRow, error: insErr } = await admin

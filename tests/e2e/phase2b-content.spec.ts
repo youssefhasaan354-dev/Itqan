@@ -27,6 +27,16 @@ test.describe("Phase 2b Content & Media", () => {
     await expect(
       page.getByRole("heading", { name: "مسارات التعلّم الأساسية" })
     ).toBeVisible();
+    await expect(
+      page.getByText("الأساس التقني والبياني للمنصة جاهز")
+    ).toHaveCount(0);
     expect(consoleErrors).toEqual([]);
+  });
+
+  test("cron cleanup endpoint rejects unauthenticated calls with 401", async ({
+    request,
+  }) => {
+    const res = await request.get("/api/cron/cleanup-media");
+    expect(res.status()).toBe(401);
   });
 });

@@ -1,11 +1,18 @@
 import "server-only";
 
-import { getPublicEnv } from "@/config/env";
+import { getPublicEnv, getServerEnv } from "@/config/env";
 import { getAuthSessionContext, hasPermission } from "@/lib/auth/session";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-const SHORT_LIVED_SIGNED_URL_SECONDS = 120;
+export const DEFAULT_LESSON_MEDIA_SIGNED_URL_SECONDS = 7200; // 2 hours
+
+export function getLessonMediaSignedUrlTtlSeconds(): number {
+  return (
+    getServerEnv().LESSON_SIGNED_URL_TTL_SECONDS ??
+    DEFAULT_LESSON_MEDIA_SIGNED_URL_SECONDS
+  );
+}
 
 export function buildPublicAssetUrl(storagePath: string): string | null {
   const pubEnv = getPublicEnv();
@@ -16,8 +23,8 @@ export function buildPublicAssetUrl(storagePath: string): string | null {
 }
 
 /**
- * Generates a short-lived Signed URL (120s) for a private lesson media asset
- * ONLY after confirming the caller is enrolled (via `auth_is_enrolled`),
+ * Generates a configurable Signed URL (default 2 hours / 7200s) for a private
+ * lesson media asset ONLY after confirming the caller is enrolled (via `auth_is_enrolled`),
  * accessing a published free preview lesson, teaching the course, or holding
  * `courses.read` / `media.write`.
  */
@@ -135,20 +142,22 @@ export async function getAuthorizedLessonMediaUrl(params: {
     return { ok: false, error: "يجب الاشتراك في الدورة للوصول إلى هذا الملف." };
   }
 
+  const ttlSeconds = getLessonMediaSignedUrlTtlSeconds();
+
   if (media.bucket === "public-assets") {
     const pubUrl = buildPublicAssetUrl(media.storage_path);
     return pubUrl
       ? {
           ok: true,
           url: pubUrl,
-          expiresInSeconds: SHORT_LIVED_SIGNED_URL_SECONDS,
+          expiresInSeconds: ttlSeconds,
         }
       : { ok: false, error: "تعذر إنشاء رابط الملف." };
   }
 
   const { data: signed, error: signErr } = await admin.storage
     .from(media.bucket)
-    .createSignedUrl(media.storage_path, SHORT_LIVED_SIGNED_URL_SECONDS);
+    .createSignedUrl(media.storage_path, ttlSeconds);
 
   if (signErr || !signed?.signedUrl) {
     return { ok: false, error: "تعذر توليد رابط التشغيل المؤقت." };
@@ -157,6 +166,6 @@ export async function getAuthorizedLessonMediaUrl(params: {
   return {
     ok: true,
     url: signed.signedUrl,
-    expiresInSeconds: SHORT_LIVED_SIGNED_URL_SECONDS,
+    expiresInSeconds: ttlSeconds,
   };
 }

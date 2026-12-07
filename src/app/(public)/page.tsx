@@ -60,7 +60,7 @@ export default async function HomePage() {
             {t("tracksHeading")}
           </h2>
           <p className="mt-2 text-sm text-[var(--text-muted)]">
-            {t("foundationNotice")}
+            {t("tracksSubtitle")}
           </p>
         </div>
 
@@ -72,22 +72,29 @@ export default async function HomePage() {
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {tracks.map((track, index) => (
-              <div
+              <Link
                 key={track.id}
-                className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-6 transition-colors hover:border-[var(--border-gold)]"
+                href={`/tracks/${track.slug}`}
+                className="group flex flex-col justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-6 transition-colors hover:border-[var(--border-gold)]"
               >
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border-gold)] text-xs font-bold text-[var(--accent-gold)]">
-                  {formatDigits(index + 1, siteConfig.numeralStyle)}
+                <div>
+                  <span className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border-gold)] text-xs font-bold text-[var(--accent-gold)]">
+                    {formatDigits(index + 1, siteConfig.numeralStyle)}
+                  </span>
+                  <h3 className="font-display mt-4 text-lg font-bold text-[var(--text-primary)] transition-colors group-hover:text-[var(--accent-gold)]">
+                    {track.titleAr}
+                  </h3>
+                  {track.subtitleAr && (
+                    <p className="mt-2 text-sm leading-relaxed text-[var(--text-muted)]">
+                      {track.subtitleAr}
+                    </p>
+                  )}
+                </div>
+                <span className="mt-4 inline-flex items-center gap-1 text-xs font-medium text-[var(--accent-gold)]">
+                  <span>{t("exploreTrack")}</span>
+                  <span aria-hidden="true">←</span>
                 </span>
-                <h3 className="font-display mt-4 text-lg font-bold text-[var(--text-primary)]">
-                  {track.titleAr}
-                </h3>
-                {track.subtitleAr && (
-                  <p className="mt-2 text-sm leading-relaxed text-[var(--text-muted)]">
-                    {track.subtitleAr}
-                  </p>
-                )}
-              </div>
+              </Link>
             ))}
           </div>
         )}
