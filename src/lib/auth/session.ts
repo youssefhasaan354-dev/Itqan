@@ -39,6 +39,8 @@ const ADMIN_ENTRY_PERMISSIONS = [
   "quizzes.read",
   "quizzes.write",
   "cms.write",
+  "blog.write",
+  "sessions.write",
   "media.write",
   "commerce.read",
   "communication.write",

@@ -72,10 +72,42 @@ export async function Footer({ siteConfig }: FooterProps) {
               </li>
               <li>
                 <Link
+                  href="/blog"
+                  className="transition-colors hover:text-[var(--accent-gold)]"
+                >
+                  المدونة والمقالات
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/live-sessions"
+                  className="transition-colors hover:text-[var(--accent-gold)]"
+                >
+                  {navT("liveSessions")}
+                </Link>
+              </li>
+              <li>
+                <Link
                   href="/quran-sources"
                   className="transition-colors hover:text-[var(--accent-gold)]"
                 >
                   {t("quranSourcesLink")}
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/privacy"
+                  className="transition-colors hover:text-[var(--accent-gold)]"
+                >
+                  {t("privacy")}
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/terms"
+                  className="transition-colors hover:text-[var(--accent-gold)]"
+                >
+                  {t("terms")}
                 </Link>
               </li>
             </ul>

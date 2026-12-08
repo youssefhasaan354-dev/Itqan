@@ -102,6 +102,39 @@ export default async function AdminOverviewPage() {
           </p>
         </Link>
         <Link
+          href="/admin/blog"
+          className="rounded-2xl border border-[var(--border-gold)] bg-[var(--bg-elevated)] p-6 transition-opacity hover:opacity-90"
+        >
+          <h2 className="font-display text-lg font-bold text-[var(--accent-gold)]">
+            {navT("blog")}
+          </h2>
+          <p className="mt-1 text-xs text-[var(--text-muted)]">
+            إدارة المقالات العلمية والجدولة مع التعقيم الآمن ومنتقي الآيات.
+          </p>
+        </Link>
+        <Link
+          href="/admin/cms"
+          className="rounded-2xl border border-[var(--border-gold)] bg-[var(--bg-elevated)] p-6 transition-opacity hover:opacity-90"
+        >
+          <h2 className="font-display text-lg font-bold text-[var(--accent-gold)]">
+            {navT("cms")}
+          </h2>
+          <p className="mt-1 text-xs text-[var(--text-muted)]">
+            الأسئلة الشائعة واعتماد آراء الطلاب وإصدارات الصفحات القانونية.
+          </p>
+        </Link>
+        <Link
+          href="/admin/sessions"
+          className="rounded-2xl border border-[var(--border-gold)] bg-[var(--bg-elevated)] p-6 transition-opacity hover:opacity-90"
+        >
+          <h2 className="font-display text-lg font-bold text-[var(--accent-gold)]">
+            {navT("sessions")}
+          </h2>
+          <p className="mt-1 text-xs text-[var(--text-muted)]">
+            جدولة الحلقات المباشرة وتعيين المعلمين وحماية روابط الدخول.
+          </p>
+        </Link>
+        <Link
           href="/admin/users"
           className="rounded-2xl border border-[var(--border-gold)] bg-[var(--bg-elevated)] p-6 transition-opacity hover:opacity-90"
         >

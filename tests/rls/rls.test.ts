@@ -79,6 +79,16 @@ let pubQuizId = "";
 let draftQuizId = "";
 let pubQuestionId = "";
 let draftQuestionId = "";
+let liveSessionNearId = "";
+let liveSessionFarId = "";
+let pubPostId = "";
+let draftPostId = "";
+let scheduledPostId = "";
+let pubFaqId = "";
+let draftFaqId = "";
+let approvedTestimId = "";
+let pendingTestimId = "";
+let draftApprovedTestimId = "";
 let paidStoragePath = "";
 let recitationStoragePath = "";
 let auditTestId = "";
@@ -488,6 +498,157 @@ beforeAll(async () => {
     },
   ]);
   if (optsErr) throw optsErr;
+
+  // Phase 2c-2 fixtures: live_sessions, bookings, posts, faqs, testimonials
+  const nowMs = Date.now();
+  const [{ data: sessNear, error: snErr }, { data: sessFar, error: sfErr }] =
+    await Promise.all([
+      adminService
+        .from("live_sessions")
+        .insert({
+          teacher_id: teacherB.id,
+          course_id: null,
+          title_ar: "حلقة قريبة محمية RLS",
+          starts_at: new Date(nowMs + 5 * 60_000).toISOString(),
+          ends_at: new Date(nowMs + 55 * 60_000).toISOString(),
+          meeting_provider: "google_meet",
+          meeting_url_encrypted: "https://meet.google.com/rls-near-secret",
+          status: "scheduled",
+        })
+        .select("id")
+        .single(),
+      adminService
+        .from("live_sessions")
+        .insert({
+          teacher_id: teacherB.id,
+          course_id: courseBId,
+          title_ar: "حلقة مستقبلية محمية RLS",
+          starts_at: new Date(nowMs + 3 * 3600_000).toISOString(),
+          ends_at: new Date(nowMs + 4 * 3600_000).toISOString(),
+          meeting_provider: "zoom",
+          meeting_url_encrypted: "https://zoom.us/j/999888777",
+          status: "scheduled",
+        })
+        .select("id")
+        .single(),
+    ]);
+  if (snErr || !sessNear) throw snErr;
+  if (sfErr || !sessFar) throw sfErr;
+  liveSessionNearId = sessNear.id;
+  liveSessionFarId = sessFar.id;
+
+  const { error: bookErr } = await adminService.from("bookings").insert([
+    {
+      session_id: liveSessionNearId,
+      user_id: studentA.id,
+      status: "confirmed",
+    },
+    {
+      session_id: liveSessionFarId,
+      user_id: studentB.id,
+      status: "confirmed",
+    },
+  ]);
+  if (bookErr) throw bookErr;
+
+  const [{ data: pPub }, { data: pDraft }, { data: pSched }] =
+    await Promise.all([
+      adminService
+        .from("posts")
+        .insert({
+          slug: `${runTag}-pub-post`,
+          title_ar: "مقال منشور RLS",
+          body_html: "<p>نص تعليمي</p>",
+          status: "published",
+          published_at: new Date(nowMs - 60_000).toISOString(),
+        })
+        .select("id")
+        .single(),
+      adminService
+        .from("posts")
+        .insert({
+          slug: `${runTag}-draft-post`,
+          title_ar: "مقال مسودة RLS",
+          body_html: "<p>مسودة</p>",
+          status: "draft",
+        })
+        .select("id")
+        .single(),
+      adminService
+        .from("posts")
+        .insert({
+          slug: `${runTag}-sched-post`,
+          title_ar: "مقال مجدول RLS",
+          body_html: "<p>مجدول</p>",
+          status: "scheduled",
+          published_at: new Date(nowMs + 3600_000).toISOString(),
+        })
+        .select("id")
+        .single(),
+    ]);
+  pubPostId = pPub?.id ?? "";
+  draftPostId = pDraft?.id ?? "";
+  scheduledPostId = pSched?.id ?? "";
+
+  const [{ data: fPub }, { data: fDraft }] = await Promise.all([
+    adminService
+      .from("faqs")
+      .insert({
+        question_ar: "سؤال شائع منشور RLS",
+        answer_ar: "إجابة منشورة",
+        status: "published",
+      })
+      .select("id")
+      .single(),
+    adminService
+      .from("faqs")
+      .insert({
+        question_ar: "سؤال شائع مسودة RLS",
+        answer_ar: "إجابة مسودة",
+        status: "draft",
+      })
+      .select("id")
+      .single(),
+  ]);
+  pubFaqId = fPub?.id ?? "";
+  draftFaqId = fDraft?.id ?? "";
+
+  const [{ data: tApp }, { data: tPend }, { data: tDraftApp }] =
+    await Promise.all([
+      adminService
+        .from("testimonials")
+        .insert({
+          author_name_ar: "طالب معتمد RLS",
+          quote_ar: "شهادة منشورة ومعتمدة",
+          status: "published",
+          approval_status: "approved",
+        })
+        .select("id")
+        .single(),
+      adminService
+        .from("testimonials")
+        .insert({
+          author_name_ar: "طالب منتظر RLS",
+          quote_ar: "شهادة بانتظار الاعتماد",
+          status: "published",
+          approval_status: "pending",
+        })
+        .select("id")
+        .single(),
+      adminService
+        .from("testimonials")
+        .insert({
+          author_name_ar: "طالب مسودة RLS",
+          quote_ar: "شهادة غير منشورة",
+          status: "draft",
+          approval_status: "approved",
+        })
+        .select("id")
+        .single(),
+    ]);
+  approvedTestimId = tApp?.id ?? "";
+  pendingTestimId = tPend?.id ?? "";
+  draftApprovedTestimId = tDraftApp?.id ?? "";
 });
 
 afterAll(async () => {
@@ -502,6 +663,26 @@ afterAll(async () => {
   }
   if (mediaAssetPaidId) {
     await adminService.from("media_assets").delete().eq("id", mediaAssetPaidId);
+  }
+  const sessionIds = [liveSessionNearId, liveSessionFarId].filter(Boolean);
+  if (sessionIds.length > 0) {
+    await adminService.from("live_sessions").delete().in("id", sessionIds);
+  }
+  const postIds = [pubPostId, draftPostId, scheduledPostId].filter(Boolean);
+  if (postIds.length > 0) {
+    await adminService.from("posts").delete().in("id", postIds);
+  }
+  const faqIds = [pubFaqId, draftFaqId].filter(Boolean);
+  if (faqIds.length > 0) {
+    await adminService.from("faqs").delete().in("id", faqIds);
+  }
+  const testimIds = [
+    approvedTestimId,
+    pendingTestimId,
+    draftApprovedTestimId,
+  ].filter(Boolean);
+  if (testimIds.length > 0) {
+    await adminService.from("testimonials").delete().in("id", testimIds);
   }
   if (pendingMediaId) {
     await adminService.from("media_assets").delete().eq("id", pendingMediaId);
@@ -1048,5 +1229,118 @@ describe("Supabase RLS Security Suite", () => {
       title_ar: "اختبار مزيف",
     });
     expect(stuQuizIns).not.toBeNull();
+  });
+
+  it("enforces live_sessions meeting_url confidentiality (RLS + join window + teacher ownership)", async () => {
+    const anonClient = makeClient();
+
+    // 1. Anon and students CANNOT query raw live_sessions directly (protects meeting_url_encrypted)
+    const { data: anonRaw } = await anonClient
+      .from("live_sessions")
+      .select("id, meeting_url_encrypted")
+      .eq("id", liveSessionNearId);
+    expect(anonRaw ?? []).toHaveLength(0);
+
+    const { data: bookedStuRaw } = await studentA.client
+      .from("live_sessions")
+      .select("id, meeting_url_encrypted")
+      .eq("id", liveSessionNearId);
+    expect(bookedStuRaw ?? []).toHaveLength(0);
+
+    // 2. public_live_sessions_view exposes schedule metadata but NEVER meeting_url_encrypted
+    const { data: viewRows } = await anonClient
+      .from("public_live_sessions_view")
+      .select("*")
+      .eq("id", liveSessionNearId);
+    expect(viewRows).toHaveLength(1);
+    expect(
+      Object.prototype.hasOwnProperty.call(
+        viewRows?.[0] ?? {},
+        "meeting_url_encrypted"
+      )
+    ).toBe(false);
+
+    // 3. Unbooked & unenrolled studentB CANNOT get link via RPC even inside time window
+    const { data: unbookedLink } = await studentB.client.rpc(
+      "get_session_meeting_link",
+      { p_session_id: liveSessionNearId }
+    );
+    expect(unbookedLink).toBeNull();
+
+    // 4. Booked & enrolled studentB CANNOT get link when outside 15m window (3h early)
+    const { data: earlyLink } = await studentB.client.rpc(
+      "get_session_meeting_link",
+      { p_session_id: liveSessionFarId }
+    );
+    expect(earlyLink).toBeNull();
+
+    // 5. Booked studentA CAN get link via RPC inside 15m window
+    const { data: nearLink, error: nearErr } = await studentA.client.rpc(
+      "get_session_meeting_link",
+      { p_session_id: liveSessionNearId }
+    );
+    expect(nearErr).toBeNull();
+    expect(nearLink).toBe("https://meet.google.com/rls-near-secret");
+
+    // 6. Teacher B (owner) and admin (sessions.write) CAN read meeting link anytime
+    const { data: ownerFarLink } = await teacherB.client.rpc(
+      "get_session_meeting_link",
+      { p_session_id: liveSessionFarId }
+    );
+    expect(ownerFarLink).toBe("https://zoom.us/j/999888777");
+
+    const { data: adminLink } = await adminUser.client.rpc(
+      "get_session_meeting_link",
+      { p_session_id: liveSessionNearId }
+    );
+    expect(adminLink).toBe("https://meet.google.com/rls-near-secret");
+
+    // 7. Teacher A CANNOT view or edit Teacher B's session
+    const { data: teacherAUpd } = await teacherA.client
+      .from("live_sessions")
+      .update({ title_ar: "محاولة تعديل" })
+      .eq("id", liveSessionNearId)
+      .select("id");
+    expect(teacherAUpd ?? []).toHaveLength(0);
+  });
+
+  it("hides unpublished/scheduled posts, draft FAQs, and unapproved testimonials from anon and students", async () => {
+    const anonClient = makeClient();
+
+    const [{ data: anonPosts }, { data: stuPosts }] = await Promise.all([
+      anonClient
+        .from("posts")
+        .select("id")
+        .in("id", [pubPostId, draftPostId, scheduledPostId]),
+      studentA.client
+        .from("posts")
+        .select("id")
+        .in("id", [pubPostId, draftPostId, scheduledPostId]),
+    ]);
+    expect((anonPosts ?? []).map((p) => p.id)).toEqual([pubPostId]);
+    expect((stuPosts ?? []).map((p) => p.id)).toEqual([pubPostId]);
+
+    const [{ data: anonFaqs }, { data: stuFaqs }] = await Promise.all([
+      anonClient.from("faqs").select("id").in("id", [pubFaqId, draftFaqId]),
+      studentA.client
+        .from("faqs")
+        .select("id")
+        .in("id", [pubFaqId, draftFaqId]),
+    ]);
+    expect((anonFaqs ?? []).map((f) => f.id)).toEqual([pubFaqId]);
+    expect((stuFaqs ?? []).map((f) => f.id)).toEqual([pubFaqId]);
+
+    const [{ data: anonTestims }, { data: stuTestims }] = await Promise.all([
+      anonClient
+        .from("testimonials")
+        .select("id")
+        .in("id", [approvedTestimId, pendingTestimId, draftApprovedTestimId]),
+      studentA.client
+        .from("testimonials")
+        .select("id")
+        .in("id", [approvedTestimId, pendingTestimId, draftApprovedTestimId]),
+    ]);
+    expect((anonTestims ?? []).map((t) => t.id)).toEqual([approvedTestimId]);
+    expect((stuTestims ?? []).map((t) => t.id)).toEqual([approvedTestimId]);
   });
 });

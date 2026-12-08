@@ -7,11 +7,14 @@ import {
   BookOpen,
   CheckSquare,
   FileClock,
+  FileText,
   LayoutDashboard,
   Menu,
+  Newspaper,
   Search,
   Settings,
   Users,
+  Video,
   X,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -32,6 +35,9 @@ interface NavItem {
     | "overview"
     | "content"
     | "quizzes"
+    | "blog"
+    | "cms"
+    | "sessions"
     | "usersAndRoles"
     | "settings"
     | "auditLog";
@@ -52,6 +58,24 @@ const ADMIN_NAV_ITEMS: NavItem[] = [
     labelKey: "quizzes",
     icon: CheckSquare,
     requiredPerm: "quizzes.read",
+  },
+  {
+    href: "/admin/blog",
+    labelKey: "blog",
+    icon: Newspaper,
+    requiredPerm: "blog.write",
+  },
+  {
+    href: "/admin/cms",
+    labelKey: "cms",
+    icon: FileText,
+    requiredPerm: "cms.write",
+  },
+  {
+    href: "/admin/sessions",
+    labelKey: "sessions",
+    icon: Video,
+    requiredPerm: "sessions.write",
   },
   {
     href: "/admin/users",

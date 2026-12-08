@@ -842,6 +842,324 @@ export type Database = {
         Update: Record<string, never>;
         Relationships: [];
       };
+      pages_content: {
+        Row: {
+          id: string;
+          page_key: string;
+          section_key: string;
+          content: Json;
+          seo_title_ar: string | null;
+          seo_description_ar: string | null;
+          og_image_media_id: string | null;
+          status: "draft" | "published" | "scheduled" | "archived";
+          published_at: string | null;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+          deleted_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          page_key: string;
+          section_key?: string;
+          content?: Json;
+          seo_title_ar?: string | null;
+          seo_description_ar?: string | null;
+          og_image_media_id?: string | null;
+          status?: "draft" | "published" | "scheduled" | "archived";
+          published_at?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+          deleted_at?: string | null;
+        };
+        Update: {
+          page_key?: string;
+          section_key?: string;
+          content?: Json;
+          seo_title_ar?: string | null;
+          seo_description_ar?: string | null;
+          og_image_media_id?: string | null;
+          status?: "draft" | "published" | "scheduled" | "archived";
+          published_at?: string | null;
+          created_by?: string | null;
+          updated_at?: string;
+          deleted_at?: string | null;
+        };
+        Relationships: [];
+      };
+      pages_content_versions: {
+        Row: {
+          id: string;
+          page_content_id: string;
+          page_key: string;
+          section_key: string;
+          version_number: number;
+          content: Json;
+          seo_title_ar: string | null;
+          seo_description_ar: string | null;
+          note_ar: string | null;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          page_content_id: string;
+          page_key: string;
+          section_key?: string;
+          version_number: number;
+          content?: Json;
+          seo_title_ar?: string | null;
+          seo_description_ar?: string | null;
+          note_ar?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Update: Record<string, never>;
+        Relationships: [];
+      };
+      posts: {
+        Row: {
+          id: string;
+          slug: string;
+          title_ar: string;
+          excerpt_ar: string | null;
+          body_html: string;
+          ayah_refs: Json;
+          cover_media_id: string | null;
+          author_id: string | null;
+          category: string;
+          tags: string[];
+          seo_title_ar: string | null;
+          seo_description_ar: string | null;
+          status: "draft" | "published" | "scheduled" | "archived";
+          published_at: string | null;
+          is_demo: boolean;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+          deleted_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          slug: string;
+          title_ar: string;
+          excerpt_ar?: string | null;
+          body_html?: string;
+          ayah_refs?: Json;
+          cover_media_id?: string | null;
+          author_id?: string | null;
+          category?: string;
+          tags?: string[];
+          seo_title_ar?: string | null;
+          seo_description_ar?: string | null;
+          status?: "draft" | "published" | "scheduled" | "archived";
+          published_at?: string | null;
+          is_demo?: boolean;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+          deleted_at?: string | null;
+        };
+        Update: {
+          slug?: string;
+          title_ar?: string;
+          excerpt_ar?: string | null;
+          body_html?: string;
+          ayah_refs?: Json;
+          cover_media_id?: string | null;
+          author_id?: string | null;
+          category?: string;
+          tags?: string[];
+          seo_title_ar?: string | null;
+          seo_description_ar?: string | null;
+          status?: "draft" | "published" | "scheduled" | "archived";
+          published_at?: string | null;
+          is_demo?: boolean;
+          updated_at?: string;
+          deleted_at?: string | null;
+        };
+        Relationships: [];
+      };
+      faqs: {
+        Row: {
+          id: string;
+          question_ar: string;
+          answer_ar: string;
+          category: string;
+          sort_order: number;
+          status: "draft" | "published" | "scheduled" | "archived";
+          is_demo: boolean;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+          deleted_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          question_ar: string;
+          answer_ar: string;
+          category?: string;
+          sort_order?: number;
+          status?: "draft" | "published" | "scheduled" | "archived";
+          is_demo?: boolean;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+          deleted_at?: string | null;
+        };
+        Update: {
+          question_ar?: string;
+          answer_ar?: string;
+          category?: string;
+          sort_order?: number;
+          status?: "draft" | "published" | "scheduled" | "archived";
+          is_demo?: boolean;
+          updated_at?: string;
+          deleted_at?: string | null;
+        };
+        Relationships: [];
+      };
+      testimonials: {
+        Row: {
+          id: string;
+          author_name_ar: string;
+          author_role_ar: string | null;
+          quote_ar: string;
+          rating: number;
+          avatar_media_id: string | null;
+          course_id: string | null;
+          sort_order: number;
+          status: "draft" | "published" | "scheduled" | "archived";
+          approval_status: "pending" | "approved" | "rejected";
+          is_demo: boolean;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+          deleted_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          author_name_ar: string;
+          author_role_ar?: string | null;
+          quote_ar: string;
+          rating?: number;
+          avatar_media_id?: string | null;
+          course_id?: string | null;
+          sort_order?: number;
+          status?: "draft" | "published" | "scheduled" | "archived";
+          approval_status?: "pending" | "approved" | "rejected";
+          is_demo?: boolean;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+          deleted_at?: string | null;
+        };
+        Update: {
+          author_name_ar?: string;
+          author_role_ar?: string | null;
+          quote_ar?: string;
+          rating?: number;
+          avatar_media_id?: string | null;
+          course_id?: string | null;
+          sort_order?: number;
+          status?: "draft" | "published" | "scheduled" | "archived";
+          approval_status?: "pending" | "approved" | "rejected";
+          is_demo?: boolean;
+          updated_at?: string;
+          deleted_at?: string | null;
+        };
+        Relationships: [];
+      };
+      live_sessions: {
+        Row: {
+          id: string;
+          course_id: string | null;
+          teacher_id: string;
+          title_ar: string;
+          description_ar: string | null;
+          starts_at: string;
+          ends_at: string;
+          max_capacity: number | null;
+          meeting_provider: string;
+          meeting_url_encrypted: string | null;
+          recording_media_id: string | null;
+          recording_url: string | null;
+          is_public_preview: boolean;
+          status: "scheduled" | "live" | "completed" | "cancelled";
+          is_demo: boolean;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+          deleted_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          course_id?: string | null;
+          teacher_id: string;
+          title_ar: string;
+          description_ar?: string | null;
+          starts_at: string;
+          ends_at: string;
+          max_capacity?: number | null;
+          meeting_provider?: string;
+          meeting_url_encrypted?: string | null;
+          recording_media_id?: string | null;
+          recording_url?: string | null;
+          is_public_preview?: boolean;
+          status?: "scheduled" | "live" | "completed" | "cancelled";
+          is_demo?: boolean;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+          deleted_at?: string | null;
+        };
+        Update: {
+          course_id?: string | null;
+          teacher_id?: string;
+          title_ar?: string;
+          description_ar?: string | null;
+          starts_at?: string;
+          ends_at?: string;
+          max_capacity?: number | null;
+          meeting_provider?: string;
+          meeting_url_encrypted?: string | null;
+          recording_media_id?: string | null;
+          recording_url?: string | null;
+          is_public_preview?: boolean;
+          status?: "scheduled" | "live" | "completed" | "cancelled";
+          is_demo?: boolean;
+          updated_at?: string;
+          deleted_at?: string | null;
+        };
+        Relationships: [];
+      };
+      bookings: {
+        Row: {
+          id: string;
+          session_id: string;
+          user_id: string;
+          status: "confirmed" | "cancelled" | "attended";
+          reminded_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          session_id: string;
+          user_id: string;
+          status?: "confirmed" | "cancelled" | "attended";
+          reminded_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          status?: "confirmed" | "cancelled" | "attended";
+          reminded_at?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       public_site_settings_view: {
@@ -875,6 +1193,23 @@ export type Database = {
         };
         Relationships: [];
       };
+      public_live_sessions_view: {
+        Row: {
+          id: string;
+          course_id: string | null;
+          teacher_id: string;
+          title_ar: string;
+          description_ar: string | null;
+          starts_at: string;
+          ends_at: string;
+          max_capacity: number | null;
+          is_public_preview: boolean;
+          status: "scheduled" | "live" | "completed" | "cancelled";
+          is_demo: boolean;
+          meeting_provider: string;
+        };
+        Relationships: [];
+      };
     };
     Functions: {
       auth_has_permission: {
@@ -896,6 +1231,10 @@ export type Database = {
           p_window_seconds: number;
         };
         Returns: Array<{ allowed: boolean; remaining: number }>;
+      };
+      get_session_meeting_link: {
+        Args: { p_session_id: string };
+        Returns: string | null;
       };
     };
     Enums: Record<string, never>;

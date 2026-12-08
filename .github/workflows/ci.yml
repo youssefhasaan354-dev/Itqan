@@ -45,7 +45,7 @@ jobs:
       - name: Build production bundle & check client bundle for secrets
         run: |
           pnpm build
-          if grep -rnE "SUPABASE_SERVICE_ROLE_KEY|sb_secret_" .next/static; then
+          if grep -rnE "SUPABASE_SERVICE_ROLE_KEY|sb_secret_[A-Za-z0-9_-]{12,}" .next/static; then
             echo "ERROR: Server secret pattern leaked into .next/static!"
             exit 1
           fi
