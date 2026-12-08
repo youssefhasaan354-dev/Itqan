@@ -13,6 +13,7 @@ import type { ActionResult } from "@/features/admin/rbac-actions";
 import { writeAuditLog } from "@/lib/audit";
 import { assertActionPermission } from "@/lib/auth/session";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import type { Json } from "@/lib/supabase/types";
 import { z } from "zod";
 
 function revalidateContentRoutes() {
@@ -589,6 +590,7 @@ export async function upsertLessonAction(
       audio_media_id: input.audioMediaId,
       duration_seconds: input.durationSeconds,
       is_free_preview: input.isFreePreview,
+      ayah_refs: input.ayahRefs as Json,
       sort_order: input.sortOrder,
       status: input.status,
     };
@@ -639,6 +641,7 @@ export async function upsertLessonAction(
     audio_media_id: input.audioMediaId,
     duration_seconds: input.durationSeconds,
     is_free_preview: input.isFreePreview,
+    ayah_refs: input.ayahRefs as Json,
     sort_order: input.sortOrder,
     status: input.status,
     created_by: auth.ctx.realUser.userId,

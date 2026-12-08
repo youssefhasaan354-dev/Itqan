@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ayahRefsArraySchema } from "@/lib/quran/refs";
 
 export const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -107,6 +108,7 @@ export const lessonFormSchema = z.object({
   audioMediaId: z.string().uuid().nullable().default(null),
   durationSeconds: z.coerce.number().int().min(0).max(86400).default(0),
   isFreePreview: z.boolean().default(false),
+  ayahRefs: ayahRefsArraySchema.optional().default([]),
   sortOrder: z.coerce.number().int().min(0).max(9999).default(0),
   status: contentStatusSchema.default("draft"),
 });

@@ -91,6 +91,17 @@ export default async function AdminOverviewPage() {
           </p>
         </Link>
         <Link
+          href="/admin/quizzes"
+          className="rounded-2xl border border-[var(--border-gold)] bg-[var(--bg-elevated)] p-6 transition-opacity hover:opacity-90"
+        >
+          <h2 className="font-display text-lg font-bold text-[var(--accent-gold)]">
+            {navT("quizzes")}
+          </h2>
+          <p className="mt-1 text-xs text-[var(--text-muted)]">
+            إعداد الاختبارات وبنك الأسئلة وربطها بمنتقي الآيات الموثّق.
+          </p>
+        </Link>
+        <Link
           href="/admin/users"
           className="rounded-2xl border border-[var(--border-gold)] bg-[var(--bg-elevated)] p-6 transition-opacity hover:opacity-90"
         >

@@ -75,6 +75,10 @@ let paidLessonInDraftCourseId = "";
 let orderBId = "";
 let mediaAssetPaidId = "";
 let pendingMediaId = "";
+let pubQuizId = "";
+let draftQuizId = "";
+let pubQuestionId = "";
+let draftQuestionId = "";
 let paidStoragePath = "";
 let recitationStoragePath = "";
 let auditTestId = "";
@@ -141,12 +145,15 @@ beforeAll(async () => {
 
   roleIds = Object.fromEntries(rolesData.map((r) => [r.slug, r.id]));
 
-  studentA = await createAndSignInUser("student_a", "student");
-  studentB = await createAndSignInUser("student_b", "student");
-  teacherA = await createAndSignInUser("teacher_a", "teacher", true);
-  teacherB = await createAndSignInUser("teacher_b", "teacher", true);
-  adminUser = await createAndSignInUser("admin", "admin");
-  superAdminUser = await createAndSignInUser("super_admin", "super_admin");
+  [studentA, studentB, teacherA, teacherB, adminUser, superAdminUser] =
+    await Promise.all([
+      createAndSignInUser("student_a", "student"),
+      createAndSignInUser("student_b", "student"),
+      createAndSignInUser("teacher_a", "teacher", true),
+      createAndSignInUser("teacher_b", "teacher", true),
+      createAndSignInUser("admin", "admin"),
+      createAndSignInUser("super_admin", "super_admin"),
+    ]);
 
   // Seed throwaway track, courses, module, paid lesson, enrollment, progress, order, private media
   const { data: track, error: trackErr } = await adminService
@@ -390,6 +397,97 @@ beforeAll(async () => {
     .single();
   if (pMediaErr || !pMedia) throw pMediaErr;
   pendingMediaId = pMedia.id;
+
+  // Phase 2c-1 fixtures: published quiz & draft quiz on courseB + questions + options
+  const [{ data: qPub, error: qPubErr }, { data: qDraft, error: qDraftErr }] =
+    await Promise.all([
+      adminService
+        .from("quizzes")
+        .insert({
+          course_id: courseBId,
+          lesson_id: lessonBPaidId,
+          title_ar: "اختبار منشور ب",
+          pass_percentage: 70,
+          status: "published",
+        })
+        .select("id")
+        .single(),
+      adminService
+        .from("quizzes")
+        .insert({
+          course_id: courseBId,
+          lesson_id: lessonBPaidId,
+          title_ar: "اختبار مسودة ب",
+          pass_percentage: 70,
+          status: "draft",
+        })
+        .select("id")
+        .single(),
+    ]);
+  if (qPubErr || !qPub) throw qPubErr;
+  if (qDraftErr || !qDraft) throw qDraftErr;
+  pubQuizId = qPub.id;
+  draftQuizId = qDraft.id;
+
+  const [
+    { data: quPub, error: quPubErr },
+    { data: quDraft, error: quDraftErr },
+  ] = await Promise.all([
+    adminService
+      .from("questions")
+      .insert({
+        quiz_id: pubQuizId,
+        question_type: "mcq",
+        prompt_ar: "ما حكم النون الساكنة عند الباء؟",
+        ayah_ref: {
+          surah: 2,
+          from_ayah: 255,
+          to_ayah: 255,
+          surah_name_ar: "البقرة",
+        },
+        points: 2,
+        sort_order: 1,
+      })
+      .select("id")
+      .single(),
+    adminService
+      .from("questions")
+      .insert({
+        quiz_id: draftQuizId,
+        question_type: "mcq",
+        prompt_ar: "سؤال مسودة لا يُرى للطالب",
+        points: 1,
+        sort_order: 1,
+      })
+      .select("id")
+      .single(),
+  ]);
+  if (quPubErr || !quPub) throw quPubErr;
+  if (quDraftErr || !quDraft) throw quDraftErr;
+  pubQuestionId = quPub.id;
+  draftQuestionId = quDraft.id;
+
+  const { error: optsErr } = await adminService.from("options").insert([
+    {
+      question_id: pubQuestionId,
+      label_ar: "الإقلاب",
+      is_correct: true,
+      sort_order: 1,
+    },
+    {
+      question_id: pubQuestionId,
+      label_ar: "الإظهار",
+      is_correct: false,
+      sort_order: 2,
+    },
+    {
+      question_id: draftQuestionId,
+      label_ar: "خيار مسودة",
+      is_correct: true,
+      sort_order: 1,
+    },
+  ]);
+  if (optsErr) throw optsErr;
 });
 
 afterAll(async () => {
@@ -868,5 +966,87 @@ describe("Supabase RLS Security Suite", () => {
         upsert: true,
       });
     expect(svgErr).not.toBeNull();
+  });
+
+  it("protects quiz answer keys on options while scoping student_quiz_options_view and draft quizzes", async () => {
+    const anonClient = makeClient();
+
+    // 1. Enrolled student B CANNOT read raw public.options (is_correct / blank_answer / correct_order)
+    const { data: enrolledRawOpts } = await studentB.client
+      .from("options")
+      .select("id, label_ar, is_correct")
+      .eq("question_id", pubQuestionId);
+    expect(enrolledRawOpts ?? []).toHaveLength(0);
+
+    // 2. Unenrolled student A CANNOT read raw options OR student_quiz_options_view
+    const { data: unenrolledViewOpts } = await studentA.client
+      .from("student_quiz_options_view")
+      .select("id, question_id, label_ar, sort_order")
+      .eq("question_id", pubQuestionId);
+    expect(unenrolledViewOpts ?? []).toHaveLength(0);
+
+    // 3. Anon CANNOT read student_quiz_options_view
+    const { data: anonViewOpts, error: anonViewErr } = await anonClient
+      .from("student_quiz_options_view")
+      .select("id, label_ar")
+      .eq("question_id", pubQuestionId);
+    expect(Boolean(anonViewErr) || (anonViewOpts ?? []).length === 0).toBe(
+      true
+    );
+
+    // 4. Enrolled student B CAN read student_quiz_options_view for published quiz without answer columns
+    const { data: enrolledViewOpts, error: enrolledViewErr } =
+      await studentB.client
+        .from("student_quiz_options_view")
+        .select("id, question_id, label_ar, sort_order")
+        .eq("question_id", pubQuestionId)
+        .order("sort_order", { ascending: true });
+    expect(enrolledViewErr).toBeNull();
+    expect(enrolledViewOpts).toHaveLength(2);
+    expect(Object.keys(enrolledViewOpts?.[0] ?? {}).sort()).toEqual([
+      "id",
+      "label_ar",
+      "question_id",
+      "sort_order",
+    ]);
+
+    // 5. Enrolled student B CANNOT read draft quiz, draft question, or draft options via view
+    const { data: stuDraftQuiz } = await studentB.client
+      .from("quizzes")
+      .select("id")
+      .eq("id", draftQuizId);
+    expect(stuDraftQuiz ?? []).toHaveLength(0);
+
+    const { data: stuDraftQuestion } = await studentB.client
+      .from("questions")
+      .select("id")
+      .eq("id", draftQuestionId);
+    expect(stuDraftQuestion ?? []).toHaveLength(0);
+
+    const { data: stuDraftViewOpts } = await studentB.client
+      .from("student_quiz_options_view")
+      .select("id")
+      .eq("question_id", draftQuestionId);
+    expect(stuDraftViewOpts ?? []).toHaveLength(0);
+
+    // 6. Course teacher B & admin (quizzes.read) CAN read raw options including is_correct
+    const { data: teacherRawOpts } = await teacherB.client
+      .from("options")
+      .select("id, is_correct")
+      .eq("question_id", pubQuestionId);
+    expect(teacherRawOpts).toHaveLength(2);
+
+    const { data: adminRawOpts } = await adminUser.client
+      .from("options")
+      .select("id, is_correct")
+      .eq("question_id", pubQuestionId);
+    expect(adminRawOpts).toHaveLength(2);
+
+    // 7. Student cannot write quizzes, questions, or options
+    const { error: stuQuizIns } = await studentB.client.from("quizzes").insert({
+      course_id: courseBId,
+      title_ar: "اختبار مزيف",
+    });
+    expect(stuQuizIns).not.toBeNull();
   });
 });

@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import {
+  AlertTriangle,
   ArrowDown,
   ArrowUp,
   BookOpen,
@@ -16,6 +17,7 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useMemo, useState, useTransition } from "react";
+import { AdminAyahPicker } from "@/components/admin/admin-ayah-picker";
 import { EmptyState } from "@/components/shared/empty-state";
 import {
   changeContentStatusAction,
@@ -38,6 +40,11 @@ import {
 } from "@/features/admin/media-actions";
 import type { NumeralStyle } from "@/config/site";
 import { formatDigits } from "@/lib/numerals";
+import {
+  detectManualArabicQuranSnippet,
+  formatAyahRefBadge,
+  type AyahReference,
+} from "@/lib/quran/refs";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 export interface TrackItem {
@@ -92,6 +99,7 @@ export interface LessonItem {
   audioMediaId: string | null;
   durationSeconds: number;
   isFreePreview: boolean;
+  ayahRefs: AyahReference[];
   sortOrder: number;
   status: ContentStatusValue;
 }
@@ -260,6 +268,7 @@ export function ContentLibraryClient({
   const [lessonContentHtml, setLessonContentHtml] = useState("");
   const [lessonDurationSec, setLessonDurationSec] = useState(0);
   const [lessonFreePreview, setLessonFreePreview] = useState(false);
+  const [lessonAyahRefs, setLessonAyahRefs] = useState<AyahReference[]>([]);
   const [lessonSortOrder, setLessonSortOrder] = useState(1);
   const [lessonStatus, setLessonStatus] = useState<ContentStatusValue>("draft");
 
@@ -377,6 +386,7 @@ export function ContentLibraryClient({
     setLessonContentHtml("");
     setLessonDurationSec(0);
     setLessonFreePreview(false);
+    setLessonAyahRefs([]);
     setLessonSortOrder(filteredLessons.length + 1);
     setLessonStatus("draft");
   };
@@ -466,6 +476,7 @@ export function ContentLibraryClient({
         contentHtml: lessonContentHtml,
         durationSeconds: lessonDurationSec,
         isFreePreview: lessonFreePreview,
+        ayahRefs: lessonAyahRefs,
         sortOrder: lessonSortOrder,
         status: lessonStatus,
       });
@@ -1502,6 +1513,24 @@ export function ContentLibraryClient({
                   className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-sm"
                 />
 
+                {detectManualArabicQuranSnippet(lessonContentHtml) && (
+                  <div className="flex items-start gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-200">
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                    <span>
+                      تنبيه: تم رصد نص قرآني أو علامات تشكيل مطوّلة داخل الشرح؛
+                      يُنصح بإدراج المرجع عبر «منتقي الآيات الموثّق» أدناه بدلاً من
+                      النسخ اليدوي.
+                    </span>
+                  </div>
+                )}
+
+                <AdminAyahPicker
+                  mode="multiple"
+                  selectedRefs={lessonAyahRefs}
+                  onChange={setLessonAyahRefs}
+                  buttonLabel="إرفاق آيات من المصحف للدرس"
+                />
+
                 <button
                   type="submit"
                   disabled={isPending}
@@ -1539,6 +1568,14 @@ export function ContentLibraryClient({
                           معاينة مجانية
                         </span>
                       )}
+                      {l.ayahRefs.map((ref) => (
+                        <span
+                          key={`${ref.surah}:${ref.from_ayah}-${ref.to_ayah}`}
+                          className="rounded-full border border-[var(--border-gold)] bg-emerald-500/10 px-2 py-0.5 text-[11px]"
+                        >
+                          {formatAyahRefBadge(ref)}
+                        </span>
+                      ))}
                     </div>
                     {l.descriptionAr && (
                       <p className="text-xs text-[var(--text-muted)]">
@@ -1616,6 +1653,7 @@ export function ContentLibraryClient({
                           setLessonContentHtml(l.contentHtml);
                           setLessonDurationSec(l.durationSeconds);
                           setLessonFreePreview(l.isFreePreview);
+                          setLessonAyahRefs(l.ayahRefs);
                           setLessonSortOrder(l.sortOrder);
                           setLessonStatus(l.status);
                         }}

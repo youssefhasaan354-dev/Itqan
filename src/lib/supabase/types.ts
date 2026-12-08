@@ -668,6 +668,151 @@ export type Database = {
         };
         Relationships: [];
       };
+      quizzes: {
+        Row: {
+          id: string;
+          course_id: string;
+          lesson_id: string | null;
+          title_ar: string;
+          description_ar: string | null;
+          pass_percentage: number;
+          max_attempts: number | null;
+          time_limit_minutes: number | null;
+          shuffle_questions: boolean;
+          status: "draft" | "published" | "scheduled" | "archived";
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+          deleted_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          course_id: string;
+          lesson_id?: string | null;
+          title_ar: string;
+          description_ar?: string | null;
+          pass_percentage?: number;
+          max_attempts?: number | null;
+          time_limit_minutes?: number | null;
+          shuffle_questions?: boolean;
+          status?: "draft" | "published" | "scheduled" | "archived";
+          created_by?: string | null;
+        };
+        Update: {
+          course_id?: string;
+          lesson_id?: string | null;
+          title_ar?: string;
+          description_ar?: string | null;
+          pass_percentage?: number;
+          max_attempts?: number | null;
+          time_limit_minutes?: number | null;
+          shuffle_questions?: boolean;
+          status?: "draft" | "published" | "scheduled" | "archived";
+          deleted_at?: string | null;
+        };
+        Relationships: [];
+      };
+      questions: {
+        Row: {
+          id: string;
+          quiz_id: string;
+          question_type:
+            "mcq" | "true_false" | "ordering" | "fill_blank" | "audio";
+          prompt_ar: string;
+          ayah_ref: Json | null;
+          audio_media_id: string | null;
+          explanation_ar: string | null;
+          points: number;
+          sort_order: number;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+          deleted_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          quiz_id: string;
+          question_type?:
+            "mcq" | "true_false" | "ordering" | "fill_blank" | "audio";
+          prompt_ar: string;
+          ayah_ref?: Json | null;
+          audio_media_id?: string | null;
+          explanation_ar?: string | null;
+          points?: number;
+          sort_order?: number;
+          created_by?: string | null;
+        };
+        Update: {
+          quiz_id?: string;
+          question_type?:
+            "mcq" | "true_false" | "ordering" | "fill_blank" | "audio";
+          prompt_ar?: string;
+          ayah_ref?: Json | null;
+          audio_media_id?: string | null;
+          explanation_ar?: string | null;
+          points?: number;
+          sort_order?: number;
+          deleted_at?: string | null;
+        };
+        Relationships: [];
+      };
+      options: {
+        Row: {
+          id: string;
+          question_id: string;
+          label_ar: string;
+          is_correct: boolean;
+          correct_order: number | null;
+          blank_answer: string | null;
+          sort_order: number;
+        };
+        Insert: {
+          id?: string;
+          question_id: string;
+          label_ar: string;
+          is_correct?: boolean;
+          correct_order?: number | null;
+          blank_answer?: string | null;
+          sort_order?: number;
+        };
+        Update: {
+          label_ar?: string;
+          is_correct?: boolean;
+          correct_order?: number | null;
+          blank_answer?: string | null;
+          sort_order?: number;
+        };
+        Relationships: [];
+      };
+      attempts: {
+        Row: {
+          id: string;
+          quiz_id: string;
+          user_id: string;
+          answers: Json;
+          score_percentage: number;
+          passed: boolean;
+          started_at: string;
+          submitted_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          quiz_id: string;
+          user_id: string;
+          answers?: Json;
+          score_percentage?: number;
+          passed?: boolean;
+          started_at?: string;
+          submitted_at?: string | null;
+        };
+        Update: {
+          answers?: Json;
+          score_percentage?: number;
+          passed?: boolean;
+          submitted_at?: string | null;
+        };
+        Relationships: [];
+      };
       audit_log: {
         Row: {
           id: string;
@@ -718,6 +863,15 @@ export type Database = {
           logo_light_path: string | null;
           logo_dark_path: string | null;
           favicon_path: string | null;
+        };
+        Relationships: [];
+      };
+      student_quiz_options_view: {
+        Row: {
+          id: string;
+          question_id: string;
+          label_ar: string;
+          sort_order: number;
         };
         Relationships: [];
       };

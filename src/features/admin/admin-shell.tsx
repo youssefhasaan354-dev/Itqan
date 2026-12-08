@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   ArrowRight,
   BookOpen,
+  CheckSquare,
   FileClock,
   LayoutDashboard,
   Menu,
@@ -27,7 +28,13 @@ interface AdminShellProps {
 
 interface NavItem {
   href: string;
-  labelKey: "overview" | "content" | "usersAndRoles" | "settings" | "auditLog";
+  labelKey:
+    | "overview"
+    | "content"
+    | "quizzes"
+    | "usersAndRoles"
+    | "settings"
+    | "auditLog";
   icon: typeof LayoutDashboard;
   requiredPerm?: string;
 }
@@ -39,6 +46,12 @@ const ADMIN_NAV_ITEMS: NavItem[] = [
     labelKey: "content",
     icon: BookOpen,
     requiredPerm: "courses.read",
+  },
+  {
+    href: "/admin/quizzes",
+    labelKey: "quizzes",
+    icon: CheckSquare,
+    requiredPerm: "quizzes.read",
   },
   {
     href: "/admin/users",

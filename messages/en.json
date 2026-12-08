@@ -108,6 +108,7 @@
     "nav": {
       "overview": "Overview",
       "content": "Content & Media",
+      "quizzes": "Quizzes & Question Bank",
       "usersAndRoles": "Users & Roles",
       "settings": "Site Settings",
       "auditLog": "Audit Log",
@@ -209,6 +210,14 @@
       "emptyModules": "No modules for this course yet.",
       "emptyLessons": "No lessons found for this selection.",
       "emptyMedia": "No verified media assets match your filter."
+    },
+    "quizzes": {
+      "heading": "Quizzes & Question Bank",
+      "subtitle": "Manage assessments with DB-verified Ayah citations and protected answer keys.",
+      "quizzesTab": "Quizzes",
+      "questionsTab": "Question Bank",
+      "emptyQuizzes": "No quizzes created yet.",
+      "emptyQuestions": "No questions added to this quiz yet."
     }
   }
 }

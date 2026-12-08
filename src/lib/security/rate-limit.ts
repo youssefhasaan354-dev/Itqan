@@ -11,6 +11,7 @@ export interface RateLimitResult {
 /**
  * Sliding-window rate limiter using Upstash Redis when configured,
  * falling back to Postgres `public.check_rate_limit` RPC.
+ * Fails closed (`allowed: false`) if verification errors or returns empty.
  */
 export async function consumeRateLimit(params: {
   bucketKey: string;
@@ -46,24 +47,28 @@ export async function consumeRateLimit(params: {
         };
       }
     } catch {
-      // Fall through to Postgres RPC on transient Upstash error
+      // Fall through to Postgres RPC on Upstash transport failure
     }
   }
 
-  const admin = createSupabaseAdminClient();
-  const { data, error } = await admin.rpc("check_rate_limit", {
-    p_bucket_key: params.bucketKey,
-    p_limit: params.limit,
-    p_window_seconds: params.windowSeconds,
-  });
+  try {
+    const admin = createSupabaseAdminClient();
+    const { data, error } = await admin.rpc("check_rate_limit", {
+      p_bucket_key: params.bucketKey,
+      p_limit: params.limit,
+      p_window_seconds: params.windowSeconds,
+    });
 
-  if (error || !data || data.length === 0) {
-    return { allowed: true, remaining: params.limit };
+    if (error || !data || data.length === 0) {
+      return { allowed: false, remaining: 0 };
+    }
+
+    const row = data[0];
+    return {
+      allowed: Boolean(row?.allowed),
+      remaining: Number(row?.remaining ?? 0),
+    };
+  } catch {
+    return { allowed: false, remaining: 0 };
   }
-
-  const row = data[0];
-  return {
-    allowed: Boolean(row?.allowed),
-    remaining: Number(row?.remaining ?? 0),
-  };
 }

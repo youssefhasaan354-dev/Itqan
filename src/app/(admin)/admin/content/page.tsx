@@ -1,6 +1,7 @@
 import { getPublicEnv } from "@/config/env";
 import { ContentLibraryClient } from "@/features/admin/content-client";
 import { hasPermission, requireAdminPageAccess } from "@/lib/auth/session";
+import { ayahRefsArraySchema, type AyahReference } from "@/lib/quran/refs";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getSiteConfig } from "@/lib/supabase/site-settings";
 
@@ -109,6 +110,10 @@ export default async function AdminContentPage() {
     audioMediaId: l.audio_media_id,
     durationSeconds: l.duration_seconds,
     isFreePreview: l.is_free_preview,
+    ayahRefs: ((): AyahReference[] => {
+      const parsed = ayahRefsArraySchema.safeParse(l.ayah_refs);
+      return parsed.success ? parsed.data : [];
+    })(),
     sortOrder: l.sort_order,
     status: l.status,
   }));
