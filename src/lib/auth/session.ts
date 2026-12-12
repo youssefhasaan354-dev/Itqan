@@ -42,8 +42,11 @@ const ADMIN_ENTRY_PERMISSIONS = [
   "blog.write",
   "sessions.write",
   "media.write",
+  "enrollments.write",
   "commerce.read",
+  "commerce.write",
   "communication.write",
+  "analytics.read",
 ] as const;
 
 async function loadUserAuthProfile(

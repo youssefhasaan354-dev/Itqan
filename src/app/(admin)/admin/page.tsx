@@ -135,6 +135,39 @@ export default async function AdminOverviewPage() {
           </p>
         </Link>
         <Link
+          href="/admin/commerce"
+          className="rounded-2xl border border-[var(--border-gold)] bg-[var(--bg-elevated)] p-6 transition-opacity hover:opacity-90"
+        >
+          <h2 className="font-display text-lg font-bold text-[var(--accent-gold)]">
+            {navT("commerce")}
+          </h2>
+          <p className="mt-1 text-xs text-[var(--text-muted)]">
+            الطلبات والاسترداد، القسائم، ومنح التسجيل اليدوي الموثّق.
+          </p>
+        </Link>
+        <Link
+          href="/admin/communication"
+          className="rounded-2xl border border-[var(--border-gold)] bg-[var(--bg-elevated)] p-6 transition-opacity hover:opacity-90"
+        >
+          <h2 className="font-display text-lg font-bold text-[var(--accent-gold)]">
+            {navT("communication")}
+          </h2>
+          <p className="mt-1 text-xs text-[var(--text-muted)]">
+            صندوق التواصل، الإعلانات والإشعارات، وقوالب البريد بالإصدارات.
+          </p>
+        </Link>
+        <Link
+          href="/admin/analytics"
+          className="rounded-2xl border border-[var(--border-gold)] bg-[var(--bg-elevated)] p-6 transition-opacity hover:opacity-90"
+        >
+          <h2 className="font-display text-lg font-bold text-[var(--accent-gold)]">
+            {navT("analytics")}
+          </h2>
+          <p className="mt-1 text-xs text-[var(--text-muted)]">
+            تحليلات التسجيل، التفاعل، الإيرادات، ونقاط التسرب دون بيانات شخصية.
+          </p>
+        </Link>
+        <Link
           href="/admin/users"
           className="rounded-2xl border border-[var(--border-gold)] bg-[var(--bg-elevated)] p-6 transition-opacity hover:opacity-90"
         >

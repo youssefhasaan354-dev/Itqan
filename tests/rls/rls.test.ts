@@ -89,6 +89,11 @@ let draftFaqId = "";
 let approvedTestimId = "";
 let pendingTestimId = "";
 let draftApprovedTestimId = "";
+let couponTestId = "";
+let contactMsgTestId = "";
+let announcementDraftId = "";
+let notificationBId = "";
+let emailTplTestId = "";
 let paidStoragePath = "";
 let recitationStoragePath = "";
 let auditTestId = "";
@@ -512,7 +517,7 @@ beforeAll(async () => {
           starts_at: new Date(nowMs + 5 * 60_000).toISOString(),
           ends_at: new Date(nowMs + 55 * 60_000).toISOString(),
           meeting_provider: "google_meet",
-          meeting_url_encrypted: "https://meet.google.com/rls-near-secret",
+          meeting_url: "https://meet.google.com/rls-near-secret",
           status: "scheduled",
         })
         .select("id")
@@ -526,7 +531,7 @@ beforeAll(async () => {
           starts_at: new Date(nowMs + 3 * 3600_000).toISOString(),
           ends_at: new Date(nowMs + 4 * 3600_000).toISOString(),
           meeting_provider: "zoom",
-          meeting_url_encrypted: "https://zoom.us/j/999888777",
+          meeting_url: "https://zoom.us/j/999888777",
           status: "scheduled",
         })
         .select("id")
@@ -649,6 +654,85 @@ beforeAll(async () => {
   approvedTestimId = tApp?.id ?? "";
   pendingTestimId = tPend?.id ?? "";
   draftApprovedTestimId = tDraftApp?.id ?? "";
+
+  // Phase 2c-3 fixtures: courseA enrollment for teacherA isolation, coupon, contact_message, announcement, notification, email_template
+  await adminService.from("enrollments").insert({
+    user_id: studentA.id,
+    course_id: courseAId,
+    source: "manual_grant",
+    status: "active",
+    grant_reason: "اختبار نطاق المعلم",
+  });
+
+  const [
+    { data: cpn },
+    { data: cm },
+    { data: ann },
+    { data: notif },
+    { data: tpl },
+  ] = await Promise.all([
+    adminService
+      .from("coupons")
+      .insert({
+        code: `RLS_${runTag.toUpperCase()}`,
+        discount_type: "percent",
+        discount_value: 20,
+        is_active: true,
+      })
+      .select("id")
+      .single(),
+    adminService
+      .from("contact_messages")
+      .insert({
+        name: "زائر اختبار",
+        email: "visitor@example.invalid",
+        subject: "استفسار RLS",
+        message: "نص رسالة محمية",
+      })
+      .select("id")
+      .single(),
+    adminService
+      .from("announcements")
+      .insert({
+        title_ar: "إعلان مسودة RLS",
+        body_ar: "لا يُرى للطلاب",
+        status: "draft",
+      })
+      .select("id")
+      .single(),
+    adminService
+      .from("notifications")
+      .insert({
+        user_id: studentB.id,
+        title_ar: "إشعار خاص بـ B",
+        body_ar: "محتوى إشعار خاص",
+      })
+      .select("id")
+      .single(),
+    adminService
+      .from("email_templates")
+      .insert({
+        template_key: `rls_tpl_${runTag}`,
+        subject_ar: "قالب اختبار RLS",
+        body_html: "<p>مرحباً</p>",
+      })
+      .select("id")
+      .single(),
+  ]);
+  couponTestId = cpn?.id ?? "";
+  contactMsgTestId = cm?.id ?? "";
+  announcementDraftId = ann?.id ?? "";
+  notificationBId = notif?.id ?? "";
+  emailTplTestId = tpl?.id ?? "";
+  if (emailTplTestId) {
+    await adminService.from("email_template_versions").insert({
+      template_id: emailTplTestId,
+      template_key: `rls_tpl_${runTag}`,
+      version_number: 1,
+      subject_ar: "قالب اختبار RLS",
+      body_html: "<p>مرحباً</p>",
+    });
+  }
 });
 
 afterAll(async () => {
@@ -683,6 +767,30 @@ afterAll(async () => {
   ].filter(Boolean);
   if (testimIds.length > 0) {
     await adminService.from("testimonials").delete().in("id", testimIds);
+  }
+  if (couponTestId) {
+    await adminService.from("coupons").delete().eq("id", couponTestId);
+  }
+  if (contactMsgTestId) {
+    await adminService
+      .from("contact_messages")
+      .delete()
+      .eq("id", contactMsgTestId);
+  }
+  if (announcementDraftId) {
+    await adminService
+      .from("announcements")
+      .delete()
+      .eq("id", announcementDraftId);
+  }
+  if (notificationBId) {
+    await adminService.from("notifications").delete().eq("id", notificationBId);
+  }
+  if (emailTplTestId) {
+    await adminService
+      .from("email_templates")
+      .delete()
+      .eq("id", emailTplTestId);
   }
   if (pendingMediaId) {
     await adminService.from("media_assets").delete().eq("id", pendingMediaId);
@@ -1234,30 +1342,27 @@ describe("Supabase RLS Security Suite", () => {
   it("enforces live_sessions meeting_url confidentiality (RLS + join window + teacher ownership)", async () => {
     const anonClient = makeClient();
 
-    // 1. Anon and students CANNOT query raw live_sessions directly (protects meeting_url_encrypted)
+    // 1. Anon and students CANNOT query raw live_sessions directly (protects meeting_url)
     const { data: anonRaw } = await anonClient
       .from("live_sessions")
-      .select("id, meeting_url_encrypted")
+      .select("id, meeting_url")
       .eq("id", liveSessionNearId);
     expect(anonRaw ?? []).toHaveLength(0);
 
     const { data: bookedStuRaw } = await studentA.client
       .from("live_sessions")
-      .select("id, meeting_url_encrypted")
+      .select("id, meeting_url")
       .eq("id", liveSessionNearId);
     expect(bookedStuRaw ?? []).toHaveLength(0);
 
-    // 2. public_live_sessions_view exposes schedule metadata but NEVER meeting_url_encrypted
+    // 2. public_live_sessions_view exposes schedule metadata but NEVER meeting_url
     const { data: viewRows } = await anonClient
       .from("public_live_sessions_view")
       .select("*")
       .eq("id", liveSessionNearId);
     expect(viewRows).toHaveLength(1);
     expect(
-      Object.prototype.hasOwnProperty.call(
-        viewRows?.[0] ?? {},
-        "meeting_url_encrypted"
-      )
+      Object.prototype.hasOwnProperty.call(viewRows?.[0] ?? {}, "meeting_url")
     ).toBe(false);
 
     // 3. Unbooked & unenrolled studentB CANNOT get link via RPC even inside time window
@@ -1342,5 +1447,112 @@ describe("Supabase RLS Security Suite", () => {
     ]);
     expect((anonTestims ?? []).map((t) => t.id)).toEqual([approvedTestimId]);
     expect((stuTestims ?? []).map((t) => t.id)).toEqual([approvedTestimId]);
+  });
+
+  it("enforces Phase 2c-3 RLS on commerce, communication, email template versions, non-PII analytics RPCs, and teacher roster", async () => {
+    const anonClient = makeClient();
+
+    // 1. Commerce & Enrollments: studentA & anon cannot read coupons, studentB orders, or self-enroll
+    const [{ data: stuCoupons }, { error: stuCpnIns }, { error: stuEnrIns }] =
+      await Promise.all([
+        studentA.client.from("coupons").select("id").eq("id", couponTestId),
+        studentA.client.from("coupons").insert({
+          code: `HACK_${runTag}`,
+          discount_value: 99,
+        }),
+        studentA.client.from("enrollments").insert({
+          user_id: studentA.id,
+          course_id: courseBId,
+          source: "manual_grant",
+        }),
+      ]);
+    expect(stuCoupons ?? []).toHaveLength(0);
+    expect(stuCpnIns).not.toBeNull();
+    expect(stuEnrIns).not.toBeNull();
+
+    // Admin with commerce.read/write can read coupons & orderBId
+    const [{ data: admCoupons }, { data: admOrderB }] = await Promise.all([
+      adminUser.client.from("coupons").select("id").eq("id", couponTestId),
+      adminUser.client.from("orders").select("id").eq("id", orderBId),
+    ]);
+    expect(admCoupons).toHaveLength(1);
+    expect(admOrderB).toHaveLength(1);
+
+    // 2. Communication: studentA & anon cannot read contact_messages, email_templates, versions, studentB notification, or draft announcements
+    const [
+      { data: stuContact },
+      { data: stuTpl },
+      { data: stuTplVer },
+      { data: stuNotifB },
+      { data: anonAnn },
+    ] = await Promise.all([
+      studentA.client
+        .from("contact_messages")
+        .select("id")
+        .eq("id", contactMsgTestId),
+      studentA.client
+        .from("email_templates")
+        .select("id")
+        .eq("id", emailTplTestId),
+      studentA.client
+        .from("email_template_versions")
+        .select("id")
+        .eq("template_id", emailTplTestId),
+      studentA.client
+        .from("notifications")
+        .select("id")
+        .eq("id", notificationBId),
+      anonClient
+        .from("announcements")
+        .select("id")
+        .eq("id", announcementDraftId),
+    ]);
+    expect(stuContact ?? []).toHaveLength(0);
+    expect(stuTpl ?? []).toHaveLength(0);
+    expect(stuTplVer ?? []).toHaveLength(0);
+    expect(stuNotifB ?? []).toHaveLength(0);
+    expect(anonAnn ?? []).toHaveLength(0);
+
+    // Admin with communication.write CAN read inbox and template versions
+    const { data: admTplVer } = await adminUser.client
+      .from("email_template_versions")
+      .select("id")
+      .eq("template_id", emailTplTestId);
+    expect(admTplVer).toHaveLength(1);
+
+    // 3. Analytics RPCs: student & teacher forbidden; admin (analytics.read) succeeds with zero PII
+    const [
+      { error: stuAnErr },
+      { error: tchAnErr },
+      { data: admSummary, error: admAnErr },
+    ] = await Promise.all([
+      studentA.client.rpc("get_admin_analytics_summary", { p_days: 30 }),
+      teacherA.client.rpc("get_admin_lesson_funnel", { p_limit: 5 }),
+      adminUser.client.rpc("get_admin_analytics_summary", { p_days: 30 }),
+    ]);
+    expect(stuAnErr).not.toBeNull();
+    expect(tchAnErr).not.toBeNull();
+    expect(admAnErr).toBeNull();
+    expect(typeof (admSummary as Record<string, unknown>)?.total_users).toBe(
+      "number"
+    );
+
+    // 4. Teacher Roster RPC: teacherA sees ONLY courseA studentA, NEVER teacherB's studentB
+    const [{ data: tchAStudents, error: tchAErr }, { data: stuRoster }] =
+      await Promise.all([
+        teacherA.client.rpc("get_teacher_enrolled_students"),
+        studentA.client.rpc("get_teacher_enrolled_students"),
+      ]);
+    expect(tchAErr).toBeNull();
+    expect(stuRoster ?? []).toHaveLength(0);
+    const rosterRows = (tchAStudents ?? []) as Array<{
+      course_id: string;
+      student_id: string;
+    }>;
+    const tchACourseIds = rosterRows.map((r) => r.course_id);
+    const tchAStudentIds = rosterRows.map((r) => r.student_id);
+    expect(tchACourseIds).toContain(courseAId);
+    expect(tchACourseIds).not.toContain(courseBId);
+    expect(tchAStudentIds).not.toContain(studentB.id);
   });
 });

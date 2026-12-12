@@ -1,14 +1,26 @@
 /**
- * Strict server-side allowlist sanitizer for CMS / blog rich text.
+ * Strict server-side allowlist sanitizer for CMS / blog / email template HTML.
  * Strips executable elements, event handlers, inline styles, and unsafe URI schemes
- * without requiring a browser DOM.
+ * without requiring a browser DOM, iterating to fixed point to defeat nested/obfuscated tags.
  */
 
-const DANGEROUS_WITH_BODY_RE =
-  /<\s*(script|style|iframe|object|embed|svg|math|form|textarea|noscript|template|applet|frame|frameset)\b[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi;
+const DANGEROUS_TAG_NAMES =
+  "script|style|iframe|object|embed|svg|math|form|textarea|noscript|template|applet|frame|frameset";
 
-const DANGEROUS_SELF_OR_UNCLOSED_RE =
-  /<\s*(script|style|iframe|object|embed|svg|math|form|textarea|noscript|template|applet|frame|frameset|meta|link|base)\b[^>]*\/?>/gi;
+const DANGEROUS_WITH_BODY_RE = new RegExp(
+  `<\\s*(${DANGEROUS_TAG_NAMES})\\b[^>]*>[\\s\\S]*?<\\s*\\/\\s*\\1\\s*>`,
+  "gi"
+);
+
+const DANGEROUS_SELF_OR_UNCLOSED_RE = new RegExp(
+  `<\\s*(${DANGEROUS_TAG_NAMES}|meta|link|base)\\b[^>]*\\/?>`,
+  "gi"
+);
+
+const DANGEROUS_UNCLOSED_OPEN_RE = new RegExp(
+  `<\\s*(${DANGEROUS_TAG_NAMES})\\b[\\s\\S]*$`,
+  "gi"
+);
 
 const HTML_COMMENT_RE = /<!--[\s\S]*?-->/g;
 
@@ -46,25 +58,33 @@ const DIR_ALLOWED_TAGS = new Set([
 ]);
 const VALID_DIRS = new Set(["rtl", "ltr", "auto"]);
 
-function decodeBasicNumericEntities(input: string): string {
-  return input
-    .replace(/&#(\d+);?/g, (_, dec: string) => {
-      const code = Number.parseInt(dec, 10);
-      return Number.isFinite(code) && code > 0 && code <= 0x10ffff
-        ? String.fromCodePoint(code)
-        : "";
-    })
-    .replace(/&#x([0-9a-fA-F]+);?/g, (_, hex: string) => {
-      const code = Number.parseInt(hex, 16);
-      return Number.isFinite(code) && code > 0 && code <= 0x10ffff
-        ? String.fromCodePoint(code)
-        : "";
-    })
-    .replace(/&colon;/gi, ":");
+function decodeBasicEntities(input: string): string {
+  let prev = "";
+  let current = input;
+  // Decode up to 2 passes to neutralize double-encoded schemes
+  for (let i = 0; i < 2 && prev !== current; i += 1) {
+    prev = current;
+    current = current
+      .replace(/&#(\d+);?/g, (_, dec: string) => {
+        const code = Number.parseInt(dec, 10);
+        return Number.isFinite(code) && code > 0 && code <= 0x10ffff
+          ? String.fromCodePoint(code)
+          : "";
+      })
+      .replace(/&#x([0-9a-fA-F]+);?/g, (_, hex: string) => {
+        const code = Number.parseInt(hex, 16);
+        return Number.isFinite(code) && code > 0 && code <= 0x10ffff
+          ? String.fromCodePoint(code)
+          : "";
+      })
+      .replace(/&colon;/gi, ":")
+      .replace(/&tab;|&newline;/gi, "");
+  }
+  return current;
 }
 
 export function sanitizeHref(rawHref: string): string | null {
-  const decoded = decodeBasicNumericEntities(rawHref)
+  const decoded = decodeBasicEntities(rawHref)
     .replace(/[\u0000-\u001F\u007F\s]+/g, "")
     .trim();
 
@@ -110,17 +130,9 @@ function parseAttributes(attrString: string): Map<string, string> {
   return map;
 }
 
-export function sanitizeRichHtml(rawHtml: string): string {
-  if (!rawHtml || typeof rawHtml !== "string") return "";
-
-  let cleaned = rawHtml
-    .replace(HTML_COMMENT_RE, "")
-    .replace(DANGEROUS_WITH_BODY_RE, "")
-    .replace(DANGEROUS_SELF_OR_UNCLOSED_RE, "");
-
-  // Normalize all remaining tags strictly against ALLOWED_TAGS
-  cleaned = cleaned.replace(
-    /<(\/?)\s*([a-zA-Z][a-zA-Z0-9]*)\b([^>]*)>/g,
+function stripDisallowedTagsOnce(input: string): string {
+  return input.replace(
+    /<\s*(\/?)\s*([a-zA-Z][a-zA-Z0-9]*)\b([^>]*)>/g,
     (_, slash: string, rawTag: string, rawAttrs: string) => {
       const tag = rawTag.toLowerCase();
       if (!ALLOWED_TAGS.has(tag)) {
@@ -159,8 +171,31 @@ export function sanitizeRichHtml(rawHtml: string): string {
         : `<${tag}>`;
     }
   );
+}
 
-  // Strip any stray '<' that could form broken markup
+export function sanitizeRichHtml(rawHtml: string): string {
+  if (!rawHtml || typeof rawHtml !== "string") return "";
+
+  let cleaned = rawHtml;
+  let prev = "";
+
+  // Loop until convergence to defeat nested/re-assembled payloads like <scr<script>ipt>
+  for (let i = 0; i < 8 && prev !== cleaned; i += 1) {
+    prev = cleaned;
+    cleaned = cleaned
+      .replace(HTML_COMMENT_RE, "")
+      .replace(DANGEROUS_WITH_BODY_RE, "")
+      .replace(DANGEROUS_SELF_OR_UNCLOSED_RE, "")
+      .replace(DANGEROUS_UNCLOSED_OPEN_RE, "");
+    cleaned = stripDisallowedTagsOnce(cleaned);
+  }
+
+  // Neutralize any malformed leftover angle brackets such as `<<script>`
+  cleaned = cleaned.replace(
+    /<(?!(?:\/?(?:p|br|h2|h3|h4|ul|ol|li|strong|b|em|i|blockquote|a|hr|span|code)(?:\s|>|\/>)))/gi,
+    "&lt;"
+  );
+
   return cleaned.trim();
 }
 

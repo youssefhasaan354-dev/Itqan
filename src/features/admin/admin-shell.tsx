@@ -4,11 +4,14 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   ArrowRight,
+  BarChart3,
   BookOpen,
   CheckSquare,
+  CreditCard,
   FileClock,
   FileText,
   LayoutDashboard,
+  Mail,
   Menu,
   Newspaper,
   Search,
@@ -38,6 +41,9 @@ interface NavItem {
     | "blog"
     | "cms"
     | "sessions"
+    | "commerce"
+    | "communication"
+    | "analytics"
     | "usersAndRoles"
     | "settings"
     | "auditLog";
@@ -76,6 +82,24 @@ const ADMIN_NAV_ITEMS: NavItem[] = [
     labelKey: "sessions",
     icon: Video,
     requiredPerm: "sessions.write",
+  },
+  {
+    href: "/admin/commerce",
+    labelKey: "commerce",
+    icon: CreditCard,
+    requiredPerm: "commerce.read",
+  },
+  {
+    href: "/admin/communication",
+    labelKey: "communication",
+    icon: Mail,
+    requiredPerm: "communication.write",
+  },
+  {
+    href: "/admin/analytics",
+    labelKey: "analytics",
+    icon: BarChart3,
+    requiredPerm: "analytics.read",
   },
   {
     href: "/admin/users",

@@ -51,7 +51,7 @@ export default async function AdminSessionsPage() {
       endsAt: s.ends_at,
       maxCapacity: s.max_capacity,
       meetingProvider: s.meeting_provider,
-      hasMeetingUrl: Boolean(s.meeting_url_encrypted),
+      hasMeetingUrl: Boolean(s.meeting_url),
       recordingMediaId: s.recording_media_id,
       recordingUrl: s.recording_url ?? "",
       isPublicPreview: s.is_public_preview,

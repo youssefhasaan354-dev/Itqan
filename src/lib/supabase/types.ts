@@ -646,6 +646,8 @@ export type Database = {
           order_id: string | null;
           source: "purchase" | "free" | "manual_grant";
           status: "active" | "revoked" | "expired";
+          grant_reason: string | null;
+          granted_by: string | null;
           enrolled_at: string;
           expires_at: string | null;
           created_at: string;
@@ -659,10 +661,16 @@ export type Database = {
           order_id?: string | null;
           source?: "purchase" | "free" | "manual_grant";
           status?: "active" | "revoked" | "expired";
+          grant_reason?: string | null;
+          granted_by?: string | null;
           expires_at?: string | null;
+          deleted_at?: string | null;
         };
         Update: {
+          source?: "purchase" | "free" | "manual_grant";
           status?: "active" | "revoked" | "expired";
+          grant_reason?: string | null;
+          granted_by?: string | null;
           expires_at?: string | null;
           deleted_at?: string | null;
         };
@@ -1082,7 +1090,7 @@ export type Database = {
           ends_at: string;
           max_capacity: number | null;
           meeting_provider: string;
-          meeting_url_encrypted: string | null;
+          meeting_url: string | null;
           recording_media_id: string | null;
           recording_url: string | null;
           is_public_preview: boolean;
@@ -1103,7 +1111,7 @@ export type Database = {
           ends_at: string;
           max_capacity?: number | null;
           meeting_provider?: string;
-          meeting_url_encrypted?: string | null;
+          meeting_url?: string | null;
           recording_media_id?: string | null;
           recording_url?: string | null;
           is_public_preview?: boolean;
@@ -1123,7 +1131,7 @@ export type Database = {
           ends_at?: string;
           max_capacity?: number | null;
           meeting_provider?: string;
-          meeting_url_encrypted?: string | null;
+          meeting_url?: string | null;
           recording_media_id?: string | null;
           recording_url?: string | null;
           is_public_preview?: boolean;
@@ -1158,6 +1166,350 @@ export type Database = {
           reminded_at?: string | null;
           updated_at?: string;
         };
+        Relationships: [];
+      };
+      pricing_plans: {
+        Row: {
+          id: string;
+          slug: string;
+          name_ar: string;
+          description_ar: string | null;
+          price_cents: number;
+          currency: string;
+          billing_period: "one_time" | "monthly" | "yearly";
+          features: Json;
+          included_course_ids: string[];
+          is_highlighted: boolean;
+          sort_order: number;
+          status: "draft" | "published" | "scheduled" | "archived";
+          is_demo: boolean;
+          created_at: string;
+          updated_at: string;
+          deleted_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          slug: string;
+          name_ar: string;
+          description_ar?: string | null;
+          price_cents?: number;
+          currency?: string;
+          billing_period?: "one_time" | "monthly" | "yearly";
+          features?: Json;
+          included_course_ids?: string[];
+          is_highlighted?: boolean;
+          sort_order?: number;
+          status?: "draft" | "published" | "scheduled" | "archived";
+          is_demo?: boolean;
+          deleted_at?: string | null;
+        };
+        Update: {
+          slug?: string;
+          name_ar?: string;
+          description_ar?: string | null;
+          price_cents?: number;
+          currency?: string;
+          billing_period?: "one_time" | "monthly" | "yearly";
+          features?: Json;
+          included_course_ids?: string[];
+          is_highlighted?: boolean;
+          sort_order?: number;
+          status?: "draft" | "published" | "scheduled" | "archived";
+          deleted_at?: string | null;
+        };
+        Relationships: [];
+      };
+      coupons: {
+        Row: {
+          id: string;
+          code: string;
+          discount_type: "percent" | "fixed";
+          discount_value: number;
+          max_uses: number | null;
+          used_count: number;
+          valid_from: string | null;
+          valid_until: string | null;
+          course_id: string | null;
+          is_active: boolean;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+          deleted_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          code: string;
+          discount_type?: "percent" | "fixed";
+          discount_value: number;
+          max_uses?: number | null;
+          used_count?: number;
+          valid_from?: string | null;
+          valid_until?: string | null;
+          course_id?: string | null;
+          is_active?: boolean;
+          created_by?: string | null;
+          deleted_at?: string | null;
+        };
+        Update: {
+          code?: string;
+          discount_type?: "percent" | "fixed";
+          discount_value?: number;
+          max_uses?: number | null;
+          used_count?: number;
+          valid_from?: string | null;
+          valid_until?: string | null;
+          course_id?: string | null;
+          is_active?: boolean;
+          deleted_at?: string | null;
+        };
+        Relationships: [];
+      };
+      orders: {
+        Row: {
+          id: string;
+          order_number: string;
+          user_id: string;
+          course_id: string | null;
+          plan_id: string | null;
+          coupon_id: string | null;
+          subtotal_cents: number;
+          discount_cents: number;
+          total_cents: number;
+          currency: string;
+          status: "pending" | "paid" | "failed" | "refunded" | "cancelled";
+          refund_reason: string | null;
+          refunded_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          order_number: string;
+          user_id: string;
+          course_id?: string | null;
+          plan_id?: string | null;
+          coupon_id?: string | null;
+          subtotal_cents?: number;
+          discount_cents?: number;
+          total_cents?: number;
+          currency?: string;
+          status?: "pending" | "paid" | "failed" | "refunded" | "cancelled";
+          refund_reason?: string | null;
+          refunded_at?: string | null;
+        };
+        Update: {
+          status?: "pending" | "paid" | "failed" | "refunded" | "cancelled";
+          refund_reason?: string | null;
+          refunded_at?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      payments: {
+        Row: {
+          id: string;
+          order_id: string;
+          provider: "paymob" | "stripe" | "free";
+          provider_payment_id: string | null;
+          idempotency_key: string;
+          amount_cents: number;
+          currency: string;
+          status: "initiated" | "succeeded" | "failed" | "refunded";
+          raw_webhook_payload: Json | null;
+          refunded_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          order_id: string;
+          provider: "paymob" | "stripe" | "free";
+          provider_payment_id?: string | null;
+          idempotency_key: string;
+          amount_cents: number;
+          currency?: string;
+          status?: "initiated" | "succeeded" | "failed" | "refunded";
+          raw_webhook_payload?: Json | null;
+          refunded_at?: string | null;
+        };
+        Update: {
+          status?: "initiated" | "succeeded" | "failed" | "refunded";
+          refunded_at?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      contact_messages: {
+        Row: {
+          id: string;
+          name: string;
+          email: string;
+          phone: string | null;
+          subject: string;
+          message: string;
+          status: "new" | "in_progress" | "resolved" | "archived";
+          reply_status: "pending" | "replied" | "closed";
+          replied_at: string | null;
+          replied_by: string | null;
+          assigned_to: string | null;
+          admin_notes: string | null;
+          created_at: string;
+          updated_at: string;
+          deleted_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          email: string;
+          phone?: string | null;
+          subject: string;
+          message: string;
+          status?: "new" | "in_progress" | "resolved" | "archived";
+          reply_status?: "pending" | "replied" | "closed";
+          replied_at?: string | null;
+          replied_by?: string | null;
+          assigned_to?: string | null;
+          admin_notes?: string | null;
+          deleted_at?: string | null;
+        };
+        Update: {
+          status?: "new" | "in_progress" | "resolved" | "archived";
+          reply_status?: "pending" | "replied" | "closed";
+          replied_at?: string | null;
+          replied_by?: string | null;
+          assigned_to?: string | null;
+          admin_notes?: string | null;
+          deleted_at?: string | null;
+        };
+        Relationships: [];
+      };
+      notifications: {
+        Row: {
+          id: string;
+          user_id: string;
+          title_ar: string;
+          body_ar: string;
+          action_url: string | null;
+          category: string;
+          is_read: boolean;
+          read_at: string | null;
+          created_at: string;
+          deleted_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          title_ar: string;
+          body_ar: string;
+          action_url?: string | null;
+          category?: string;
+          is_read?: boolean;
+          read_at?: string | null;
+          deleted_at?: string | null;
+        };
+        Update: {
+          is_read?: boolean;
+          read_at?: string | null;
+          deleted_at?: string | null;
+        };
+        Relationships: [];
+      };
+      announcements: {
+        Row: {
+          id: string;
+          title_ar: string;
+          body_ar: string;
+          target_role_id: string | null;
+          is_banner: boolean;
+          starts_at: string | null;
+          ends_at: string | null;
+          status: "draft" | "published" | "scheduled" | "archived";
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+          deleted_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          title_ar: string;
+          body_ar: string;
+          target_role_id?: string | null;
+          is_banner?: boolean;
+          starts_at?: string | null;
+          ends_at?: string | null;
+          status?: "draft" | "published" | "scheduled" | "archived";
+          created_by?: string | null;
+          deleted_at?: string | null;
+        };
+        Update: {
+          title_ar?: string;
+          body_ar?: string;
+          target_role_id?: string | null;
+          is_banner?: boolean;
+          starts_at?: string | null;
+          ends_at?: string | null;
+          status?: "draft" | "published" | "scheduled" | "archived";
+          deleted_at?: string | null;
+        };
+        Relationships: [];
+      };
+      email_templates: {
+        Row: {
+          id: string;
+          template_key: string;
+          subject_ar: string;
+          body_html: string;
+          variables: string[];
+          description_ar: string | null;
+          created_by: string | null;
+          updated_at: string;
+          deleted_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          template_key: string;
+          subject_ar: string;
+          body_html: string;
+          variables?: string[];
+          description_ar?: string | null;
+          created_by?: string | null;
+          deleted_at?: string | null;
+        };
+        Update: {
+          template_key?: string;
+          subject_ar?: string;
+          body_html?: string;
+          variables?: string[];
+          description_ar?: string | null;
+          deleted_at?: string | null;
+        };
+        Relationships: [];
+      };
+      email_template_versions: {
+        Row: {
+          id: string;
+          template_id: string;
+          template_key: string;
+          version_number: number;
+          subject_ar: string;
+          body_html: string;
+          variables: string[];
+          note_ar: string | null;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          template_id: string;
+          template_key: string;
+          version_number: number;
+          subject_ar: string;
+          body_html: string;
+          variables?: string[];
+          note_ar?: string | null;
+          created_by?: string | null;
+        };
+        Update: Record<string, never>;
         Relationships: [];
       };
     };
@@ -1235,6 +1587,35 @@ export type Database = {
       get_session_meeting_link: {
         Args: { p_session_id: string };
         Returns: string | null;
+      };
+      get_admin_analytics_summary: {
+        Args: { p_days?: number };
+        Returns: Json;
+      };
+      get_admin_lesson_funnel: {
+        Args: { p_limit?: number };
+        Returns: Array<{
+          lesson_id: string;
+          lesson_title_ar: string;
+          course_title_ar: string;
+          started_learners: number;
+          completed_learners: number;
+          dropoff_learners: number;
+          completion_rate_pct: number;
+        }>;
+      };
+      get_teacher_enrolled_students: {
+        Args: Record<PropertyKey, never>;
+        Returns: Array<{
+          enrollment_id: string;
+          course_id: string;
+          course_title_ar: string;
+          student_id: string;
+          student_name: string;
+          enrollment_status: "active" | "revoked" | "expired";
+          enrolled_at: string;
+          completed_lessons_count: number;
+        }>;
       };
     };
     Enums: Record<string, never>;

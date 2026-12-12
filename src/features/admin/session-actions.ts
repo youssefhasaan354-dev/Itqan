@@ -26,7 +26,7 @@ function revalidateSessions() {
 function redactSessionForAudit(row: Record<string, unknown>) {
   return {
     ...row,
-    meeting_url_encrypted: row.meeting_url_encrypted ? "[REDACTED]" : null,
+    meeting_url: row.meeting_url ? "[REDACTED]" : null,
   };
 }
 
@@ -131,7 +131,7 @@ export async function upsertLiveSessionAction(
       ends_at: endsIso,
       max_capacity: input.maxCapacity,
       meeting_provider: provider.id,
-      meeting_url_encrypted: normalizedUrl ?? beforeRow.meeting_url_encrypted,
+      meeting_url: normalizedUrl ?? beforeRow.meeting_url,
       recording_media_id: input.recordingMediaId,
       recording_url: input.recordingUrl || null,
       is_public_preview: input.isPublicPreview,
@@ -175,7 +175,7 @@ export async function upsertLiveSessionAction(
     ends_at: endsIso,
     max_capacity: input.maxCapacity,
     meeting_provider: provider.id,
-    meeting_url_encrypted: normalizedUrl,
+    meeting_url: normalizedUrl,
     recording_media_id: input.recordingMediaId,
     recording_url: input.recordingUrl || null,
     is_public_preview: input.isPublicPreview,
@@ -319,7 +319,7 @@ export async function getAuthorizedSessionJoinUrlAction(
   const { data: sessionRow } = await admin
     .from("live_sessions")
     .select(
-      "id, course_id, teacher_id, starts_at, ends_at, status, meeting_url_encrypted, deleted_at"
+      "id, course_id, teacher_id, starts_at, ends_at, status, meeting_url, deleted_at"
     )
     .eq("id", validId.data)
     .is("deleted_at", null)
