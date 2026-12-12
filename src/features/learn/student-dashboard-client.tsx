@@ -347,7 +347,7 @@ export function StudentDashboardClient({
                     {course.certificateCode && (
                       <Link
                         href={`/certificates/${course.certificateCode}`}
-                        className="inline-flex items-center gap-1 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300"
+                        className="inline-flex items-center gap-1 rounded-xl border border-[var(--status-success-border)] bg-[var(--status-success-bg)] px-3 py-2 text-xs font-semibold text-[var(--status-success-text)]"
                       >
                         <Award className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>الشهادة</span>

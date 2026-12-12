@@ -14,7 +14,10 @@ function isSocialLinks(val: unknown): val is SocialLinks {
 
 function isColorPreset(val: string): val is ColorPreset {
   return (
-    val === "emerald_gold" || val === "deep_emerald" || val === "warm_ivory"
+    val === "navy_gold" ||
+    val === "emerald_gold" ||
+    val === "deep_emerald" ||
+    val === "warm_ivory"
   );
 }
 

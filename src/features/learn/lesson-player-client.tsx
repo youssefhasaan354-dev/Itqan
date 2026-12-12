@@ -258,7 +258,7 @@ export function LessonPlayerClient({
               {lesson.titleAr}
             </h1>
             {lesson.isFreePreview && !isEnrolled && (
-              <span className="mt-1 inline-block rounded-lg bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+              <span className="mt-1 inline-block rounded-lg bg-[var(--status-success-bg)] px-2 py-0.5 text-[11px] font-medium text-[var(--status-success-text)]">
                 معاينة مجانية مفتوحة
               </span>
             )}
@@ -279,7 +279,7 @@ export function LessonPlayerClient({
               }
               className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition-colors ${
                 completed
-                  ? "border border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                  ? "border border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success-text)]"
                   : "bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]"
               }`}
             >
@@ -292,7 +292,7 @@ export function LessonPlayerClient({
         </div>
 
         {certificateCode && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-4 text-xs text-emerald-800 dark:text-emerald-200">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--status-success-border)] bg-[var(--status-success-bg)] p-4 text-xs text-[var(--status-success-text)]">
             <div className="flex items-center gap-2 font-semibold">
               <Award className="h-5 w-5" aria-hidden="true" />
               <span>أتممت جميع متطلبات هذه الدورة بنجاح وصدرت شهادتك!</span>
@@ -585,7 +585,7 @@ export function LessonPlayerClient({
                     >
                       {isDone ? (
                         <CheckCircle2
-                          className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600"
+                          className="mt-0.5 h-4 w-4 shrink-0 text-[var(--status-success-text)]"
                           aria-hidden="true"
                         />
                       ) : isCurrent ? (

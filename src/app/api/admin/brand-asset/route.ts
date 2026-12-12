@@ -30,6 +30,12 @@ export async function POST(request: NextRequest) {
   }
 
   const bytes = new Uint8Array(await file.arrayBuffer());
+  if (bytes.length === 0 || bytes.length > 2 * 1024 * 1024) {
+    return NextResponse.json(
+      { error: "حجم ملف الشعار أو الأيقونة يجب أن لا يتجاوز ٢ ميجابايت." },
+      { status: 400 }
+    );
+  }
   const validation = validateBrandImageBytes(bytes, file.type);
   if (!validation.valid) {
     return NextResponse.json({ error: validation.error }, { status: 400 });

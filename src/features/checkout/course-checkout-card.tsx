@@ -71,8 +71,8 @@ export function CourseCheckoutCard({
 
   if (enrolledNow) {
     return (
-      <div className="space-y-3 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-6">
-        <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-300">
+      <div className="space-y-3 rounded-2xl border border-[var(--status-success-border)] bg-[var(--status-success-bg)] p-6">
+        <div className="flex items-center gap-2 text-[var(--status-success-text)]">
           <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
           <p className="font-bold">أنت مشترك بالفعل في هذه الدورة</p>
         </div>
@@ -124,7 +124,7 @@ export function CourseCheckoutCard({
   if (isFree || priceCents === 0) {
     return (
       <div className="space-y-4 rounded-2xl border border-[var(--border-gold)] bg-[var(--bg-elevated)] p-6">
-        <p className="font-display text-2xl font-bold text-emerald-700 dark:text-emerald-300">
+        <p className="font-display text-2xl font-bold text-[var(--status-success-text)]">
           دورة مجانية
         </p>
         <button
@@ -159,7 +159,7 @@ export function CourseCheckoutCard({
             : formatMinorUnitsEgp(effectiveTotalCents)}
         </p>
         {appliedCoupon && (
-          <p className="mt-1 text-xs text-emerald-700 dark:text-emerald-300">
+          <p className="mt-1 text-xs text-[var(--status-success-text)]">
             تم تطبيق القسيمة {appliedCoupon.code} (خصم{" "}
             {formatMinorUnitsEgp(appliedCoupon.discountCents)})
           </p>
@@ -340,7 +340,7 @@ export function CourseCheckoutCard({
                       }
                     })
                   }
-                  className="rounded-xl bg-emerald-700 px-3 py-1.5 font-semibold text-white"
+                  className="rounded-xl bg-[var(--accent-primary)] px-3 py-1.5 font-semibold text-[var(--accent-primary-fg)]"
                 >
                   محاكاة Webhook نجاح
                 </button>
@@ -383,7 +383,7 @@ export function CourseCheckoutCard({
           role="status"
           className={`text-xs ${
             feedback.type === "ok"
-              ? "text-emerald-700 dark:text-emerald-300"
+              ? "text-[var(--status-success-text)]"
               : "text-red-600"
           }`}
         >

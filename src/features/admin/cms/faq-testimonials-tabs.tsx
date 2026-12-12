@@ -633,7 +633,7 @@ export function TestimonialsTab({
                                 }
                               })
                             }
-                            className="rounded-lg border border-emerald-500/40 px-2 py-1 text-xs text-emerald-700 dark:text-emerald-300"
+                            className="rounded-lg border border-[var(--status-success-border)] px-2 py-1 text-xs text-[var(--status-success-text)]"
                           >
                             اعتماد
                           </button>

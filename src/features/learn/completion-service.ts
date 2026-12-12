@@ -1,6 +1,7 @@
 import "server-only";
 
 import crypto from "node:crypto";
+import { DEFAULT_SITE_CONFIG } from "@/config/site";
 import { writeAuditLog } from "@/lib/audit";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
@@ -214,7 +215,8 @@ export async function maybeIssueCourseCertificate(params: {
 
   const year = new Date().getUTCFullYear();
   const code = `ITQ-${year}-${crypto.randomBytes(4).toString("hex").toUpperCase()}`;
-  const studentName = profile?.full_name?.trim() || "طالب منصة إتقان";
+  const studentName =
+    profile?.full_name?.trim() || `طالب ${DEFAULT_SITE_CONFIG.platformNameAr}`;
 
   const { data: inserted, error: insErr } = await admin
     .from("certificates")

@@ -123,7 +123,7 @@ describe("Phase 2c-3 Zod schemas", () => {
       emailTemplateVersionSchema.safeParse({
         templateKey: "welcome_student",
         subjectAr: "مرحباً بك",
-        bodyHtml: "<p>أهلاً بكم في إتقان</p>",
+        bodyHtml: "<p>أهلاً بكم في أثر القرآن</p>",
         variables: ["full_name"],
       }).success
     ).toBe(true);

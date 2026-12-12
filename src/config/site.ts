@@ -1,5 +1,6 @@
 export type NumeralStyle = "western" | "arabic_indic";
-export type ColorPreset = "emerald_gold" | "deep_emerald" | "warm_ivory";
+export type ColorPreset =
+  "navy_gold" | "emerald_gold" | "deep_emerald" | "warm_ivory";
 
 export interface SocialLinks {
   youtube?: string | null;
@@ -30,16 +31,15 @@ export interface SiteConfig {
 /**
  * Fallback site configuration (single source of truth when `site_settings`
  * in Postgres has not been queried or configured yet).
- * Optional brand fields default to null/empty so nothing fake or dead renders.
  */
 export const DEFAULT_SITE_CONFIG: SiteConfig = {
-  platformNameAr: "إتقان",
-  platformNameEn: "Itqan",
-  taglineAr: "منصة تعليم القرآن الكريم وعلومه",
+  platformNameAr: "أثر القرآن",
+  platformNameEn: "Athar Al-Quran",
+  taglineAr: "أكاديمية تعليم القرآن الكريم",
   logoLightUrl: null,
   logoDarkUrl: null,
   faviconUrl: null,
-  colorPreset: "emerald_gold",
+  colorPreset: "navy_gold",
   socialLinks: {},
   contactEmail: null,
   contactPhone: null,

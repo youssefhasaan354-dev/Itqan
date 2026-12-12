@@ -315,7 +315,7 @@ export function QuizzesClient({
           className={`rounded-2xl p-4 text-xs font-medium ${
             feedback.type === "error"
               ? "border border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-300"
-              : "border border-emerald-500/30 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200"
+              : "border border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success-text)]"
           }`}
         >
           {feedback.text}
@@ -818,7 +818,7 @@ export function QuizzesClient({
                         {qu.promptAr}
                       </p>
                       {qu.ayahRef && (
-                        <span className="rounded-full border border-[var(--border-gold)] bg-emerald-500/10 px-2.5 py-0.5 text-[11px]">
+                        <span className="rounded-full border border-[var(--border-gold)] bg-[var(--status-success-bg)] px-2.5 py-0.5 text-[11px]">
                           {formatAyahRefBadge(qu.ayahRef)}
                         </span>
                       )}

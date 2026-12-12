@@ -159,7 +159,7 @@ export function ContentLibraryClient({
           className={`rounded-2xl p-4 text-xs font-medium ${
             feedback.type === "error"
               ? "border border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-300"
-              : "border border-emerald-500/30 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200"
+              : "border border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success-text)]"
           }`}
         >
           {feedback.text}

@@ -86,6 +86,7 @@ export async function updateSiteSettingsAction(
 
   revalidateTag("site-settings");
   revalidatePath("/", "layout");
+  revalidatePath("/api/og");
   revalidatePath("/admin/settings");
 
   return {

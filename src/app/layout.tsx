@@ -9,6 +9,7 @@ import { Navbar } from "@/components/layout/navbar";
 import { MotionProvider } from "@/components/providers/motion-provider";
 import { QueryProvider } from "@/components/providers/query-provider";
 import { ThemeProvider } from "@/components/providers/theme-provider";
+import { getPublicEnv } from "@/config/public-env";
 import { canAccessAdminArea, getAuthSessionContext } from "@/lib/auth/session";
 import { getSiteConfig } from "@/lib/supabase/site-settings";
 import "./globals.css";
@@ -78,18 +79,37 @@ const uthmaniHafs = localFont({
 
 export async function generateMetadata(): Promise<Metadata> {
   const siteConfig = await getSiteConfig();
+  const appUrl =
+    getPublicEnv().NEXT_PUBLIC_APP_URL?.trim() || "http://localhost:3000";
+  const ogVersion = encodeURIComponent(
+    `${siteConfig.platformNameAr}:${siteConfig.logoLightUrl ?? "text"}`
+  );
+  const fullHomeTitle = `${siteConfig.platformNameAr} — ${siteConfig.taglineAr}`;
+
   return {
+    metadataBase: new URL(appUrl),
     title: {
-      default: `${siteConfig.platformNameAr} — ${siteConfig.taglineAr}`,
+      default: fullHomeTitle,
       template: `%s | ${siteConfig.platformNameAr}`,
     },
-    description: siteConfig.taglineAr,
+    description: `${siteConfig.taglineAr} — ${siteConfig.platformNameEn}`,
     openGraph: {
-      title: siteConfig.platformNameAr,
+      title: fullHomeTitle,
       description: siteConfig.taglineAr,
       siteName: siteConfig.platformNameAr,
+      images: [
+        {
+          url: `/api/og?v=${ogVersion}`,
+          width: 1200,
+          height: 630,
+          alt: `شعار ${siteConfig.platformNameAr}`,
+        },
+      ],
     },
-    icons: siteConfig.faviconUrl ? { icon: siteConfig.faviconUrl } : undefined,
+    icons: {
+      icon: siteConfig.faviconUrl ?? "/brand/favicon.png",
+      apple: siteConfig.faviconUrl ?? "/brand/icon-192.png",
+    },
   };
 }
 

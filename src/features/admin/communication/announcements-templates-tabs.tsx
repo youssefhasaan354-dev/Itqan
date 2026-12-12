@@ -368,10 +368,11 @@ export function EmailTemplatesTab({
     current?.templateKey ?? "welcome_student"
   );
   const [subjectAr, setSubjectAr] = useState(
-    current?.subjectAr ?? "مرحباً بك في منصة إتقان"
+    current?.subjectAr ?? "مرحباً بك في أثر القرآن"
   );
   const [bodyHtml, setBodyHtml] = useState(
-    current?.bodyHtml ?? "<p>أهلاً بكم في منصة إتقان لتعليم القرآن الكريم.</p>"
+    current?.bodyHtml ??
+      "<p>أهلاً بكم في أثر القرآن — أكاديمية تعليم القرآن الكريم.</p>"
   );
   const [variablesRaw, setVariablesRaw] = useState(
     (current?.variables ?? ["full_name"]).join(", ")

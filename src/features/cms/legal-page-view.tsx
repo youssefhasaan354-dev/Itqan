@@ -1,5 +1,6 @@
 import { sanitizeRichHtml } from "@/lib/security/html-sanitizer";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { getSiteConfig } from "@/lib/supabase/site-settings";
 
 export async function LegalPageView({
   pageKey,
@@ -8,7 +9,10 @@ export async function LegalPageView({
   pageKey: "privacy" | "terms";
   fallbackTitle: string;
 }) {
-  const supabase = await createSupabaseServerClient();
+  const [supabase, siteConfig] = await Promise.all([
+    createSupabaseServerClient(),
+    getSiteConfig(),
+  ]);
   const res = supabase
     ? await supabase
         .from("pages_content")
@@ -26,7 +30,7 @@ export async function LegalPageView({
   const rawBody =
     typeof content.body_html === "string"
       ? content.body_html
-      : "<p>سيتم نشر تفاصيل هذه الصفحة قريباً بإذن الله.</p>";
+      : `<p>تُعدّ هذه الصفحة والالتزامات التنظيمية الخاصة بأكاديمية <strong>${siteConfig.platformNameAr}</strong> وسيُحدّث نصها قريباً بإذن الله.</p>`;
   const safeHtml = sanitizeRichHtml(rawBody);
 
   return (

@@ -1,5 +1,6 @@
 import "server-only";
 
+import { DEFAULT_SITE_CONFIG } from "@/config/site";
 import { sanitizeRichHtml } from "@/lib/security/html-sanitizer";
 import { createSupabaseServerClient } from "./server";
 
@@ -119,7 +120,9 @@ export async function getPublishedCoursesCatalog(): Promise<{
       trackSlug: tr?.slug ?? null,
       trackTitleAr: tr?.title_ar ?? null,
       teacherId: c.teacher_id,
-      teacherName: teacherMap.get(c.teacher_id) ?? "معلم إتقان",
+      teacherName:
+        teacherMap.get(c.teacher_id) ??
+        `معلم ${DEFAULT_SITE_CONFIG.platformNameAr}`,
       level: c.level,
       isFree: c.is_free,
       priceCents: c.price_cents,
@@ -216,7 +219,9 @@ export async function getPublishedCourseDetail(
       : null,
     teacher: {
       id: courseRow.teacher_id,
-      fullName: teacherRes.data?.full_name ?? "معلم إتقان",
+      fullName:
+        teacherRes.data?.full_name ??
+        `معلم ${DEFAULT_SITE_CONFIG.platformNameAr}`,
       titleAr: teacherRes.data?.teacher_title_ar ?? null,
       bioAr: teacherRes.data?.bio_ar ?? null,
       specialties: teacherRes.data?.teacher_specialties ?? [],

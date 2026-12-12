@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import {
   MyOrdersClient,
@@ -5,6 +6,11 @@ import {
 } from "@/features/checkout/my-orders-client";
 import { getAuthSessionContext } from "@/lib/auth/session";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { getSiteConfig } from "@/lib/supabase/site-settings";
+
+export const metadata: Metadata = {
+  title: "طلباتي واشتراكاتي",
+};
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +23,7 @@ export default async function StudentOrdersPage() {
   const supabase = await createSupabaseServerClient();
   if (!supabase) redirect("/login");
 
+  const siteConfig = await getSiteConfig();
   const [ordersRes, receiptsRes, methodsRes] = await Promise.all([
     supabase
       .from("orders")
@@ -76,7 +83,7 @@ export default async function StudentOrdersPage() {
     return {
       id: o.id,
       orderNumber: o.order_number,
-      courseTitle: course?.title_ar ?? "دورة إتقان",
+      courseTitle: course?.title_ar ?? `دورة ${siteConfig.platformNameAr}`,
       courseSlug: course?.slug ?? null,
       totalCents: o.total_cents,
       refundedCents: o.refunded_cents,

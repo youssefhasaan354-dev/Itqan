@@ -1,5 +1,11 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+
+export const metadata: Metadata = {
+  title: "المدونة والمقالات",
+  description: "مقالات علمية في التجويد وعلوم القرآن ومنهجية الحفظ والمراجعة.",
+};
 
 export const dynamic = "force-dynamic";
 

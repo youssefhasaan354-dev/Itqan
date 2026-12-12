@@ -8,17 +8,17 @@ import { validateBrandImageBytes } from "@/lib/security/file-validation";
 describe("Admin Zod schemas", () => {
   it("validates site settings and allows empty optional contact/social strings", () => {
     const parsed = updateSiteSettingsSchema.safeParse({
-      platformNameAr: "إتقان",
-      platformNameEn: "Itqan",
-      taglineAr: "منصة تعليم القرآن الكريم",
-      colorPreset: "emerald_gold",
+      platformNameAr: "أثر القرآن",
+      platformNameEn: "Athar Al-Quran",
+      taglineAr: "أكاديمية تعليم القرآن الكريم",
+      colorPreset: "navy_gold",
       defaultLocale: "ar",
       numeralStyle: "arabic_indic",
       contactEmail: "",
       contactPhone: "",
       socialLinks: {
         youtube: "",
-        telegram: "https://t.me/itqan",
+        telegram: "https://t.me/atharalquran",
         whatsapp: "",
         x: "",
         instagram: "",

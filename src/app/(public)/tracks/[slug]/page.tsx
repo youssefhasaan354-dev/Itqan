@@ -103,7 +103,7 @@ export default async function TrackDetailPage({
                     <span className="rounded-full border border-[var(--border-gold)] px-2.5 py-0.5 font-medium text-[var(--accent-gold)]">
                       {levelLabels[course.level]}
                     </span>
-                    <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 font-semibold text-emerald-700 dark:text-emerald-300">
+                    <span className="rounded-full bg-[var(--status-success-bg)] px-2.5 py-0.5 font-semibold text-[var(--status-success-text)]">
                       {course.isFree
                         ? t("freeCourse")
                         : `${formatDigits(Math.round(course.priceCents / 100), siteConfig.numeralStyle)} ${course.currency}`}

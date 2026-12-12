@@ -252,7 +252,7 @@ export function UsersRolesClient({
           className={`rounded-xl p-3 text-xs font-medium ${
             feedback.type === "error"
               ? "border border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-300"
-              : "border border-emerald-500/30 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200"
+              : "border border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success-text)]"
           }`}
         >
           {feedback.text}
@@ -381,7 +381,7 @@ export function UsersRolesClient({
                               }))
                             }
                             aria-label={`${t("colTeacher")} - ${user.email}`}
-                            className="h-4 w-4 accent-[var(--emerald)]"
+                            className="h-4 w-4 accent-[var(--navy)] dark:accent-[var(--gold-light)]"
                           />
                         </td>
                         <td className="px-4 py-3">
@@ -389,7 +389,7 @@ export function UsersRolesClient({
                             className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${
                               user.isSuspended
                                 ? "bg-red-500/15 text-red-700 dark:text-red-300"
-                                : "bg-emerald-500/15 text-emerald-800 dark:text-emerald-200"
+                                : "bg-[var(--status-success-bg)] text-[var(--status-success-text)]"
                             }`}
                           >
                             {user.isSuspended

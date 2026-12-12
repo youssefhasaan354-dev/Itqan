@@ -203,7 +203,7 @@ export function PendingReceiptsTab({
                       type="button"
                       disabled={isPending}
                       onClick={() => handleDecision(r.id, "approved")}
-                      className="rounded-xl bg-emerald-700 px-4 py-1.5 font-semibold text-white disabled:opacity-60"
+                      className="rounded-xl bg-[var(--accent-primary)] px-4 py-1.5 font-semibold text-[var(--accent-primary-fg)] disabled:opacity-60"
                     >
                       اعتماد وتفعيل الاشتراك تلقائياً
                     </button>

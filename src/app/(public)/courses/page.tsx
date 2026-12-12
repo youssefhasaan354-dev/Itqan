@@ -1,5 +1,12 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { BookOpen } from "lucide-react";
+
+export const metadata: Metadata = {
+  title: "الدورات والدليل التعليمي",
+  description:
+    "تصفح الدورات التعليمية المتاحة في القرآن الكريم والتجويد وعلومه.",
+};
 import { EmptyState } from "@/components/shared/empty-state";
 import { CoursesFilterBar } from "@/features/catalog/courses-filter-bar";
 import { formatMinorUnitsEgp } from "@/lib/payments/state-machine";

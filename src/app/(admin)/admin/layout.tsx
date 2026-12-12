@@ -1,4 +1,9 @@
+import type { Metadata } from "next";
 import type { ReactNode } from "react";
+
+export const metadata: Metadata = {
+  title: "لوحة التحكم",
+};
 import { AdminShell } from "@/features/admin/admin-shell";
 import { requireAdminPageAccess } from "@/lib/auth/session";
 import { getSiteConfig } from "@/lib/supabase/site-settings";

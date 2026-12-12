@@ -1,4 +1,9 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+
+export const metadata: Metadata = {
+  title: "بوابة المعلم",
+};
 import { redirect } from "next/navigation";
 import { BookOpen, Users, Video } from "lucide-react";
 import { getAuthSessionContext } from "@/lib/auth/session";

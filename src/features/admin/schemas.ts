@@ -33,7 +33,12 @@ export const updateSiteSettingsSchema = z.object({
     .trim()
     .min(2, "الوصف المختصر مطلوب")
     .max(160, "الوصف المختصر طويل جداً"),
-  colorPreset: z.enum(["emerald_gold", "deep_emerald", "warm_ivory"]),
+  colorPreset: z.enum([
+    "navy_gold",
+    "emerald_gold",
+    "deep_emerald",
+    "warm_ivory",
+  ]),
   defaultLocale: z.enum(["ar", "en"]),
   numeralStyle: z.enum(["arabic_indic", "western"]),
   contactEmail: optionalEmailSchema,

@@ -15,7 +15,7 @@ export async function MaintenanceScreen({
       <GeometricPattern className="absolute h-[420px] w-[420px]" />
       <div className="relative z-10 mx-auto max-w-lg rounded-3xl border border-[var(--border-gold)] bg-[var(--bg-elevated)]/95 p-10 text-center backdrop-blur-sm">
         <span
-          className="inline-flex h-12 w-12 items-center justify-center rounded-full border border-[var(--border-gold)] bg-[var(--emerald)] text-lg text-[var(--gold-light)]"
+          className="inline-flex h-12 w-12 items-center justify-center rounded-full border border-[var(--border-gold)] bg-[var(--navy)] text-lg text-[var(--gold-light)]"
           aria-hidden="true"
         >
           ۞

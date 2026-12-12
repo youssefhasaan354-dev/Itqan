@@ -159,7 +159,7 @@ export function TracksTab({
                 aria-label="لون التمييز"
                 className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2 py-2 text-sm"
               >
-                <option value="emerald">زمردي</option>
+                <option value="emerald">كحلي</option>
                 <option value="gold">ذهبي</option>
               </select>
               <select

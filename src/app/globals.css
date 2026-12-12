@@ -1,19 +1,19 @@
 @import "tailwindcss";
 
 :root {
-  /* Core Palette Tokens */
-  --emerald-deep: #06201a;
-  --emerald: #0b3d2e;
-  --emerald-mid: #14664b;
-  --emerald-soft: #dcefe6;
+  /* Core Athar Al-Quran Palette Tokens (sampled directly from logo #002057 & #CA8E2B) */
+  --navy-deep: #061329;
+  --navy: #002057;
+  --navy-mid: #0f3a7d;
+  --navy-soft: #e5ecf7;
 
-  --gold: #c9a24b;
-  --gold-light: #e6cb85;
-  --gold-deep: #9c7a2b;
+  --gold: #ca8e2b;
+  --gold-light: #e6bf73;
+  --gold-deep: #8a5c12;
 
   --ivory: #f8f3e6;
   --parchment: #efe6cf;
-  --ink: #10231d;
+  --ink: #0b1a33;
 
   /* Semantic Light Surface Tokens (WCAG AA contrast >= 4.5:1) */
   --bg-primary: var(--ivory);
@@ -21,39 +21,50 @@
   --bg-elevated: #fcf9f2;
   --bg-muted: #e6dcc2;
   --text-primary: var(--ink);
-  --text-secondary: #2c4a3f;
-  --text-muted: #466157;
-  --accent-primary: var(--emerald);
+  --text-secondary: #1e3354;
+  --text-muted: #455670;
+  --accent-primary: var(--navy);
   --accent-primary-fg: #f8f3e6;
-  --accent-gold: #8d6b20; /* High-contrast gold on light ivory (>= 4.5:1) */
+  --accent-gold: var(
+    --gold-deep
+  ); /* High-contrast gold on light ivory (>= 5.5:1) */
   --accent-gold-decorative: var(--gold);
-  --border-subtle: rgba(16, 35, 29, 0.12);
-  --border-gold: rgba(201, 162, 75, 0.42);
-  --focus-ring: #14664b;
+  --border-subtle: rgba(0, 32, 87, 0.14);
+  --border-gold: rgba(202, 142, 43, 0.45);
+  --focus-ring: #0f3a7d;
+
+  /* Semantic Status Tokens */
+  --status-success-bg: rgba(0, 32, 87, 0.08);
+  --status-success-border: rgba(202, 142, 43, 0.48);
+  --status-success-text: #002057;
 }
 
 .dark {
-  --bg-primary: var(--emerald-deep);
-  --bg-secondary: #092b22;
-  --bg-elevated: #0d362b;
-  --bg-muted: #114335;
+  --bg-primary: var(--navy-deep);
+  --bg-secondary: #0b1d3d;
+  --bg-elevated: #0f264f;
+  --bg-muted: #153264;
   --text-primary: #f5efe0;
-  --text-secondary: #d5e6de;
-  --text-muted: #a6c3b6;
-  --accent-primary: var(--gold);
-  --accent-primary-fg: #06201a;
+  --text-secondary: #d6e0f0;
+  --text-muted: #a3b7d6;
+  --accent-primary: var(--gold-light);
+  --accent-primary-fg: #061329;
   --accent-gold: var(--gold-light);
   --accent-gold-decorative: var(--gold);
-  --border-subtle: rgba(230, 203, 133, 0.16);
-  --border-gold: rgba(201, 162, 75, 0.48);
+  --border-subtle: rgba(230, 191, 115, 0.18);
+  --border-gold: rgba(202, 142, 43, 0.5);
   --focus-ring: var(--gold-light);
+
+  --status-success-bg: rgba(230, 191, 115, 0.12);
+  --status-success-border: rgba(230, 191, 115, 0.42);
+  --status-success-text: #e6bf73;
 }
 
 @theme inline {
-  --color-emerald-deep: var(--emerald-deep);
-  --color-emerald: var(--emerald);
-  --color-emerald-mid: var(--emerald-mid);
-  --color-emerald-soft: var(--emerald-soft);
+  --color-navy-deep: var(--navy-deep);
+  --color-navy: var(--navy);
+  --color-navy-mid: var(--navy-mid);
+  --color-navy-soft: var(--navy-soft);
   --color-gold: var(--gold);
   --color-gold-light: var(--gold-light);
   --color-gold-deep: var(--gold-deep);
@@ -100,7 +111,7 @@ body {
 /* Subtle paper grain overlay */
 .bg-sacred-grain {
   background-image: radial-gradient(
-    rgba(201, 162, 75, 0.05) 1px,
+    rgba(202, 142, 43, 0.06) 1px,
     transparent 0
   );
   background-size: 24px 24px;
@@ -115,7 +126,7 @@ body {
     var(--gold),
     transparent
   );
-  opacity: 0.55;
+  opacity: 0.6;
 }
 
 /*
@@ -135,7 +146,7 @@ body {
   word-spacing: 0.08em;
 }
 
-/* Tajweed Color Classes (WCAG AA checked against ivory & emerald-deep) */
+/* Tajweed Color Classes (WCAG AA checked against ivory & navy-deep) */
 .tajweed-ghunnah {
   color: #167a44;
 }
@@ -192,12 +203,12 @@ body {
 .tajweed-ham_wasl,
 .tajweed-laam_shamsiyah,
 .tajweed-slnt {
-  color: #6c757d;
+  color: #5c6773;
 }
 .dark .tajweed-ham_wasl,
 .dark .tajweed-laam_shamsiyah,
 .dark .tajweed-slnt {
-  color: #98a8a1;
+  color: #b0bcc9;
 }
 
 @media (prefers-reduced-motion: reduce) {

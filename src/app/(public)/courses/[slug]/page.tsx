@@ -139,7 +139,7 @@ export default async function PublicCourseDetailPage({
                               <div className="flex items-center gap-2">
                                 {canOpen ? (
                                   <Eye
-                                    className="h-3.5 w-3.5 text-emerald-600"
+                                    className="h-3.5 w-3.5 text-[var(--accent-gold)]"
                                     aria-hidden="true"
                                   />
                                 ) : (

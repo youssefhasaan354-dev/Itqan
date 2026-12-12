@@ -410,7 +410,7 @@ export function QuizEngineClient({
                   <div
                     className={`rounded-xl border p-3 text-xs ${
                       verdict.isCorrect
-                        ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200"
+                        ? "border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success-text)]"
                         : "border-red-500/40 bg-red-500/10 text-red-700 dark:text-red-300"
                     }`}
                   >
@@ -451,7 +451,7 @@ export function QuizEngineClient({
               role="status"
               className={`rounded-2xl border p-4 text-xs ${
                 result.passed
-                  ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200"
+                  ? "border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success-text)]"
                   : "border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-200"
               }`}
             >

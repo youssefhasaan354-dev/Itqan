@@ -168,7 +168,7 @@ export function CommerceClient({
           role="status"
           className={`rounded-xl border px-4 py-3 text-sm ${
             feedback.type === "ok"
-              ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+              ? "border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success-text)]"
               : "border-red-500/40 bg-red-500/10 text-red-700 dark:text-red-300"
           }`}
         >

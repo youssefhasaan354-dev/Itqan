@@ -123,7 +123,7 @@ export function AdminAyahPicker({
         {selectedRefs.map((ref, idx) => (
           <span
             key={`${ref.surah}:${ref.from_ayah}-${ref.to_ayah}`}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-gold)] bg-emerald-500/10 px-3 py-1 text-xs font-medium text-[var(--text-primary)]"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-gold)] bg-[var(--status-success-bg)] px-3 py-1 text-xs font-medium text-[var(--text-primary)]"
           >
             <span>{formatAyahRefBadge(ref)}</span>
             <button

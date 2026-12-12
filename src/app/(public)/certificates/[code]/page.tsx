@@ -1,6 +1,13 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Award, CheckCircle2, XCircle } from "lucide-react";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { getSiteConfig } from "@/lib/supabase/site-settings";
+
+export const metadata: Metadata = {
+  title: "التحقق من الشهادة",
+  description: "التحقق الإلكتروني الفوري من شهادات إتمام الدورات.",
+};
 
 export const dynamic = "force-dynamic";
 
@@ -21,9 +28,12 @@ export default async function CertificateVerificationPage({
 }) {
   const { code } = await params;
   const admin = createSupabaseAdminClient();
-  const { data } = await admin.rpc("verify_certificate_by_code", {
-    p_code: code,
-  });
+  const [{ data }, siteConfig] = await Promise.all([
+    admin.rpc("verify_certificate_by_code", {
+      p_code: code,
+    }),
+    getSiteConfig(),
+  ]);
 
   const cert = (data ?? {}) as CertificateVerifyResult;
 
@@ -42,8 +52,8 @@ export default async function CertificateVerificationPage({
             تعذر العثور على الشهادة
           </h1>
           <p className="text-sm text-[var(--text-muted)]">
-            رمز التحقق <span className="font-mono">{code}</span> غير مسجّل في
-            منصة إتقان.
+            رمز التحقق <span className="font-mono">{code}</span> غير مسجّل في{" "}
+            {siteConfig.platformNameAr}.
           </p>
           <Link
             href="/courses"
@@ -59,13 +69,13 @@ export default async function CertificateVerificationPage({
             aria-hidden="true"
           />
 
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-4 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--status-success-border)] bg-[var(--status-success-bg)] px-4 py-1 text-xs font-semibold text-[var(--status-success-text)]">
             {cert.is_revoked ? (
               <span className="text-red-600">شهادة ملغاة</span>
             ) : (
               <>
                 <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>شهادة إتمام معتمدة من منصة إتقان</span>
+                <span>شهادة إتمام معتمدة من {siteConfig.platformNameAr}</span>
               </>
             )}
           </div>

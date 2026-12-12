@@ -120,7 +120,7 @@ export function ReceiptUploadWidget({
           role="status"
           className={
             feedback.type === "ok"
-              ? "text-emerald-700 dark:text-emerald-300"
+              ? "text-[var(--status-success-text)]"
               : "text-red-600"
           }
         >

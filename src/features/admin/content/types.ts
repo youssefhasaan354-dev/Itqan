@@ -98,7 +98,7 @@ export const TRACK_ICON_OPTIONS = [
 
 export const STATUS_BADGE_MAP: Record<ContentStatusValue, string> = {
   published:
-    "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30",
+    "bg-[var(--status-success-bg)] text-[var(--status-success-text)] border-[var(--status-success-border)]",
   draft:
     "bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/30",
   scheduled: "bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30",

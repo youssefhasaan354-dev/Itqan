@@ -170,7 +170,7 @@ export function AuditLogClient({
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2 text-xs">
-                      <span className="rounded-md bg-[var(--emerald)] px-2 py-0.5 font-mono text-[11px] text-[var(--gold-light)]">
+                      <span className="rounded-md bg-[var(--navy)] px-2 py-0.5 font-mono text-[11px] text-[var(--gold-light)]">
                         {entry.action}
                       </span>
                       <span className="font-mono text-[var(--accent-gold)]">

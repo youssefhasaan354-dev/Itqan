@@ -91,7 +91,7 @@ export function LessonNotesBookmarks({
           role="status"
           className={`rounded-xl border px-3 py-2 text-xs ${
             feedback.type === "ok"
-              ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+              ? "border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success-text)]"
               : "border-red-500/30 bg-red-500/10 text-red-600"
           }`}
         >

@@ -376,14 +376,14 @@ export function LessonsTab({
                     {statusLabels[l.status]}
                   </span>
                   {l.isFreePreview && (
-                    <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] text-emerald-700 dark:text-emerald-300">
+                    <span className="rounded-full bg-[var(--status-success-bg)] px-2 py-0.5 text-[11px] text-[var(--status-success-text)]">
                       معاينة مجانية
                     </span>
                   )}
                   {l.ayahRefs.map((ref) => (
                     <span
                       key={`${ref.surah}:${ref.from_ayah}-${ref.to_ayah}`}
-                      className="rounded-full border border-[var(--border-gold)] bg-emerald-500/10 px-2 py-0.5 text-[11px]"
+                      className="rounded-full border border-[var(--border-gold)] bg-[var(--status-success-bg)] px-2 py-0.5 text-[11px]"
                     >
                       {formatAyahRefBadge(ref)}
                     </span>

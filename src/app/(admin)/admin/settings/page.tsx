@@ -1,4 +1,5 @@
 import { getPublicEnv } from "@/config/env";
+import { DEFAULT_SITE_CONFIG } from "@/config/site";
 import { SettingsClient } from "@/features/admin/settings-client";
 import { requireAdminPageAccess } from "@/lib/auth/session";
 import { getIntegrationsReadiness } from "@/lib/payments/status";
@@ -33,14 +34,17 @@ export default async function AdminSettingsPage() {
   return (
     <SettingsClient
       initialValues={{
-        platformNameAr: row?.platform_name_ar ?? "إتقان",
-        platformNameEn: row?.platform_name_en ?? "Itqan",
-        taglineAr: row?.tagline_ar ?? "",
+        platformNameAr:
+          row?.platform_name_ar ?? DEFAULT_SITE_CONFIG.platformNameAr,
+        platformNameEn:
+          row?.platform_name_en ?? DEFAULT_SITE_CONFIG.platformNameEn,
+        taglineAr: row?.tagline_ar ?? DEFAULT_SITE_CONFIG.taglineAr,
         colorPreset:
+          row?.color_preset === "emerald_gold" ||
           row?.color_preset === "deep_emerald" ||
           row?.color_preset === "warm_ivory"
             ? row.color_preset
-            : "emerald_gold",
+            : "navy_gold",
         defaultLocale: row?.default_locale === "en" ? "en" : "ar",
         numeralStyle:
           row?.numeral_style === "western" ? "western" : "arabic_indic",

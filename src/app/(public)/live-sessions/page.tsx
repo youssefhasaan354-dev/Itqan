@@ -1,5 +1,11 @@
+import type { Metadata } from "next";
 import { LiveSessionJoinButton } from "@/features/sessions/live-sessions-join-button";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+
+export const metadata: Metadata = {
+  title: "الحلقات المباشرة",
+  description: "جدول الحلقات التفاعلية المباشرة للتلاوة والتصحيح والمدارسة.",
+};
 
 export const dynamic = "force-dynamic";
 

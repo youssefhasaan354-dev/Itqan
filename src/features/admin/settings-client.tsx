@@ -3,6 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertTriangle, CheckCircle2, Trash2, Upload } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import type { PaymentProvidersReadiness } from "@/lib/payments/status";
@@ -27,6 +28,7 @@ export function SettingsClient({
   initialAssetUrls,
   readiness,
 }: SettingsClientProps) {
+  const router = useRouter();
   const t = useTranslations("admin.settings");
   const [isPending, startTransition] = useTransition();
   const [statusMsg, setStatusMsg] = useState<{
@@ -94,11 +96,12 @@ export function SettingsClient({
     startTransition(async () => {
       setStatusMsg(null);
       const res = await updateSiteSettingsAction(values);
-      setStatusMsg(
-        res.ok
-          ? { type: "success", text: res.message }
-          : { type: "error", text: res.error }
-      );
+      if (res.ok) {
+        setStatusMsg({ type: "success", text: res.message });
+        router.refresh();
+      } else {
+        setStatusMsg({ type: "error", text: res.error });
+      }
     });
   };
 
@@ -133,7 +136,7 @@ export function SettingsClient({
           className={`flex items-center gap-2 rounded-2xl p-4 text-xs font-medium ${
             statusMsg.type === "error"
               ? "border border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-300"
-              : "border border-emerald-500/30 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200"
+              : "border border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success-text)]"
           }`}
         >
           {statusMsg.type === "success" && (
@@ -217,8 +220,10 @@ export function SettingsClient({
               {...form.register("colorPreset")}
               className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-sm"
             >
-              <option value="emerald_gold">الزمردي والذهبي (الافتراضي)</option>
-              <option value="deep_emerald">الزمردي الداكن</option>
+              <option value="navy_gold">
+                الأزرق الكحلي والذهبي (الافتراضي)
+              </option>
+              <option value="deep_emerald">الكحلي العميق والذهبي</option>
               <option value="warm_ivory">العاجي الدافئ</option>
             </select>
           </div>
@@ -291,7 +296,7 @@ export function SettingsClient({
             >
               <span className="text-xs font-semibold">{item.label}</span>
               {item.url ? (
-                <div className="flex h-16 items-center justify-center rounded-lg bg-[var(--bg-secondary)] p-2">
+                <div className="flex h-16 items-center justify-center rounded-lg bg-[var(--ivory)] p-2">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={item.url}
