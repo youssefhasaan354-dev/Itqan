@@ -5,6 +5,8 @@ import { getAuthorizedLessonMediaUrl } from "@/lib/media/signed-url";
 const querySchema = z.object({
   lessonId: z.string().uuid(),
   mediaId: z.string().uuid(),
+  purpose: z.enum(["video", "audio", "resource", "quiz_audio"]).optional(),
+  quizId: z.string().uuid().optional(),
 });
 
 export async function GET(request: NextRequest) {
@@ -12,6 +14,8 @@ export async function GET(request: NextRequest) {
   const parsed = querySchema.safeParse({
     lessonId: searchParams.get("lessonId"),
     mediaId: searchParams.get("mediaId"),
+    purpose: searchParams.get("purpose") ?? undefined,
+    quizId: searchParams.get("quizId") ?? undefined,
   });
 
   if (!parsed.success) {

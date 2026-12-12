@@ -6,11 +6,17 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const DEFAULT_LESSON_MEDIA_SIGNED_URL_SECONDS = 7200; // 2 hours
+export const DEFAULT_VIDEO_SIGNED_URL_SECONDS = 900; // 15 minutes (short-lived for video)
 
-export function getLessonMediaSignedUrlTtlSeconds(): number {
+export function getLessonMediaSignedUrlTtlSeconds(
+  purpose: "video" | "audio" | "resource" | "quiz_audio" = "audio"
+): number {
+  const env = getServerEnv();
+  if (purpose === "video") {
+    return env.VIDEO_SIGNED_URL_TTL_SECONDS ?? DEFAULT_VIDEO_SIGNED_URL_SECONDS;
+  }
   return (
-    getServerEnv().LESSON_SIGNED_URL_TTL_SECONDS ??
-    DEFAULT_LESSON_MEDIA_SIGNED_URL_SECONDS
+    env.LESSON_SIGNED_URL_TTL_SECONDS ?? DEFAULT_LESSON_MEDIA_SIGNED_URL_SECONDS
   );
 }
 
@@ -31,6 +37,8 @@ export function buildPublicAssetUrl(storagePath: string): string | null {
 export async function getAuthorizedLessonMediaUrl(params: {
   lessonId: string;
   mediaId: string;
+  purpose?: "video" | "audio" | "resource" | "quiz_audio";
+  quizId?: string;
 }): Promise<
   | { ok: true; url: string; expiresInSeconds: number }
   | { ok: false; error: string }
@@ -60,10 +68,11 @@ export async function getAuthorizedLessonMediaUrl(params: {
     return { ok: false, error: "الملف غير متاح حالياً." };
   }
 
-  // Verify the requested media actually belongs to the lesson or its resources
+  // Verify the requested media actually belongs to the lesson, its resources, or a linked quiz question
   const isDirectLessonMedia =
     lesson.audio_media_id === media.id || lesson.video_media_id === media.id;
   let isLessonResource = false;
+  let isQuizQuestionAudio = false;
   if (!isDirectLessonMedia) {
     const { data: resRow } = await admin
       .from("lesson_resources")
@@ -75,7 +84,27 @@ export async function getAuthorizedLessonMediaUrl(params: {
     isLessonResource = Boolean(resRow);
   }
 
-  if (!isDirectLessonMedia && !isLessonResource) {
+  if (!isDirectLessonMedia && !isLessonResource && params.quizId) {
+    const { data: qRow } = await admin
+      .from("quizzes")
+      .select("id, course_id, deleted_at")
+      .eq("id", params.quizId)
+      .eq("course_id", lesson.course_id)
+      .is("deleted_at", null)
+      .maybeSingle();
+    if (qRow) {
+      const { data: quesRow } = await admin
+        .from("questions")
+        .select("id")
+        .eq("quiz_id", qRow.id)
+        .eq("audio_media_id", media.id)
+        .is("deleted_at", null)
+        .maybeSingle();
+      isQuizQuestionAudio = Boolean(quesRow);
+    }
+  }
+
+  if (!isDirectLessonMedia && !isLessonResource && !isQuizQuestionAudio) {
     return { ok: false, error: "الملف غير مرتبط بهذا الدرس." };
   }
 
@@ -107,7 +136,7 @@ export async function getAuthorizedLessonMediaUrl(params: {
       return { ok: false, error: "هذا الدرس غير منشور حالياً." };
     }
 
-    if (lesson.is_free_preview) {
+    if (lesson.is_free_preview && !isQuizQuestionAudio) {
       isAuthorized = true;
     } else if (effectiveUser) {
       // Check enrollment using user-scoped RPC auth_is_enrolled when not impersonating,
@@ -142,7 +171,9 @@ export async function getAuthorizedLessonMediaUrl(params: {
     return { ok: false, error: "يجب الاشتراك في الدورة للوصول إلى هذا الملف." };
   }
 
-  const ttlSeconds = getLessonMediaSignedUrlTtlSeconds();
+  const ttlSeconds = getLessonMediaSignedUrlTtlSeconds(
+    params.purpose ?? (lesson.video_media_id === media.id ? "video" : "audio")
+  );
 
   if (media.bucket === "public-assets") {
     const pubUrl = buildPublicAssetUrl(media.storage_path);

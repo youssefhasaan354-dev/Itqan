@@ -34,6 +34,12 @@ export const serverEnvSchema = publicEnvSchema.extend({
     .min(60)
     .max(86400)
     .optional(),
+  VIDEO_SIGNED_URL_TTL_SECONDS: z.coerce
+    .number()
+    .int()
+    .min(60)
+    .max(7200)
+    .optional(),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
@@ -70,5 +76,7 @@ export function getServerEnv(): ServerEnv {
     CRON_SECRET: process.env.CRON_SECRET,
     LESSON_SIGNED_URL_TTL_SECONDS:
       process.env.LESSON_SIGNED_URL_TTL_SECONDS || undefined,
+    VIDEO_SIGNED_URL_TTL_SECONDS:
+      process.env.VIDEO_SIGNED_URL_TTL_SECONDS || undefined,
   });
 }

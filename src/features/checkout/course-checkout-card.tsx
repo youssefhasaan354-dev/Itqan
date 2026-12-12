@@ -78,10 +78,16 @@ export function CourseCheckoutCard({
         </div>
         <div className="flex flex-wrap gap-2">
           <Link
-            href="/dashboard"
+            href={`/learn/${courseSlug}`}
             className="rounded-xl bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-[var(--accent-primary-fg)]"
           >
-            الذهاب إلى لوحة الطالب
+            الدخول لمشغّل الدروس
+          </Link>
+          <Link
+            href="/dashboard"
+            className="rounded-xl border border-[var(--border-gold)] px-4 py-2 text-xs font-medium text-[var(--accent-gold)]"
+          >
+            لوحة الطالب
           </Link>
           <Link
             href="/orders"

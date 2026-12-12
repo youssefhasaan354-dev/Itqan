@@ -52,12 +52,11 @@ export async function middleware(request: NextRequest) {
     "/profile",
     "/orders",
     "/notifications",
-    "/certificates",
     "/sessions",
   ];
-  const isProtected = protectedPrefixes.some((prefix) =>
-    pathname.startsWith(prefix)
-  );
+  const isProtected =
+    pathname === "/certificates" ||
+    protectedPrefixes.some((prefix) => pathname.startsWith(prefix));
 
   if (isProtected && !user) {
     const loginUrl = request.nextUrl.clone();

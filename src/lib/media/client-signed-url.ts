@@ -10,9 +10,15 @@ export interface SignedUrlResponse {
 export async function fetchFreshLessonMediaUrl(
   lessonId: string,
   mediaId: string,
-  fetcher: typeof fetch = fetch
+  fetcher: typeof fetch = fetch,
+  options?: {
+    purpose?: "video" | "audio" | "resource" | "quiz_audio";
+    quizId?: string;
+  }
 ): Promise<SignedUrlResponse> {
   const params = new URLSearchParams({ lessonId, mediaId });
+  if (options?.purpose) params.set("purpose", options.purpose);
+  if (options?.quizId) params.set("quizId", options.quizId);
   const res = await fetcher(`/api/media/lesson-url?${params.toString()}`, {
     cache: "no-store",
   });
@@ -60,20 +66,35 @@ export async function fetchMediaWithAutoRefresh(
 export function useSignedLessonMedia(
   lessonId: string,
   mediaId: string | null,
-  initialUrl: string | null = null
+  initialUrl: string | null = null,
+  options?: {
+    purpose?: "video" | "audio" | "resource" | "quiz_audio";
+    quizId?: string;
+    initialExpiresInSeconds?: number;
+  }
 ) {
   const [url, setUrl] = useState<string | null>(initialUrl);
+  const [expiresInSeconds, setExpiresInSeconds] = useState<number | null>(
+    options?.initialExpiresInSeconds ?? null
+  );
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const retriedOn403Ref = useRef(false);
+
+  const purpose = options?.purpose;
+  const quizId = options?.quizId;
 
   const loadUrl = useCallback(async () => {
     if (!mediaId) return null;
     setRefreshing(true);
     setError(null);
     try {
-      const fresh = await fetchFreshLessonMediaUrl(lessonId, mediaId);
+      const fresh = await fetchFreshLessonMediaUrl(lessonId, mediaId, fetch, {
+        purpose,
+        quizId,
+      });
       setUrl(fresh.url);
+      setExpiresInSeconds(fresh.expiresInSeconds);
       retriedOn403Ref.current = false;
       return fresh.url;
     } catch (err) {
@@ -82,13 +103,25 @@ export function useSignedLessonMedia(
     } finally {
       setRefreshing(false);
     }
-  }, [lessonId, mediaId]);
+  }, [lessonId, mediaId, purpose, quizId]);
 
   useEffect(() => {
     if (!initialUrl && mediaId) {
       void loadUrl();
     }
   }, [initialUrl, loadUrl, mediaId]);
+
+  // Proactive refresh before short-lived signed URL expires (refresh 60s before expiry)
+  useEffect(() => {
+    if (!mediaId || !url || !expiresInSeconds || expiresInSeconds <= 90) {
+      return;
+    }
+    const refreshDelayMs = Math.max(30_000, (expiresInSeconds - 60) * 1000);
+    const timer = setTimeout(() => {
+      void loadUrl();
+    }, refreshDelayMs);
+    return () => clearTimeout(timer);
+  }, [expiresInSeconds, loadUrl, mediaId, url]);
 
   const handlePlaybackError = useCallback(async () => {
     if (!mediaId || !url || retriedOn403Ref.current) return;

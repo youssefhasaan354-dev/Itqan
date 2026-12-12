@@ -128,32 +128,45 @@ export default async function PublicCourseDetailPage({
                       </p>
                     ) : (
                       <ul className="mt-3 divide-y divide-[var(--border-subtle)] text-xs">
-                        {mod.lessons.map((lesson) => (
-                          <li
-                            key={lesson.id}
-                            className="flex items-center justify-between gap-2 py-2.5"
-                          >
-                            <div className="flex items-center gap-2">
-                              {lesson.isFreePreview || isAlreadyEnrolled ? (
-                                <Eye
-                                  className="h-3.5 w-3.5 text-emerald-600"
-                                  aria-hidden="true"
-                                />
-                              ) : (
-                                <Lock
-                                  className="h-3.5 w-3.5 text-[var(--text-muted)]"
-                                  aria-hidden="true"
-                                />
-                              )}
-                              <span>{lesson.titleAr}</span>
-                            </div>
-                            <span className="text-[11px] text-[var(--accent-gold)]">
-                              {lesson.isFreePreview
-                                ? "معاينة مجانية"
-                                : lesson.lessonType}
-                            </span>
-                          </li>
-                        ))}
+                        {mod.lessons.map((lesson) => {
+                          const canOpen =
+                            lesson.isFreePreview || isAlreadyEnrolled;
+                          return (
+                            <li
+                              key={lesson.id}
+                              className="flex items-center justify-between gap-2 py-2.5"
+                            >
+                              <div className="flex items-center gap-2">
+                                {canOpen ? (
+                                  <Eye
+                                    className="h-3.5 w-3.5 text-emerald-600"
+                                    aria-hidden="true"
+                                  />
+                                ) : (
+                                  <Lock
+                                    className="h-3.5 w-3.5 text-[var(--text-muted)]"
+                                    aria-hidden="true"
+                                  />
+                                )}
+                                {canOpen ? (
+                                  <Link
+                                    href={`/learn/${course.slug}/${lesson.id}`}
+                                    className="font-medium hover:text-[var(--accent-gold)] hover:underline"
+                                  >
+                                    {lesson.titleAr}
+                                  </Link>
+                                ) : (
+                                  <span>{lesson.titleAr}</span>
+                                )}
+                              </div>
+                              <span className="text-[11px] text-[var(--accent-gold)]">
+                                {lesson.isFreePreview
+                                  ? "معاينة مجانية"
+                                  : lesson.lessonType}
+                              </span>
+                            </li>
+                          );
+                        })}
                       </ul>
                     )}
                   </div>

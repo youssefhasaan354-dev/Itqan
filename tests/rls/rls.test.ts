@@ -1915,4 +1915,213 @@ describe("Supabase RLS Security Suite", () => {
       await adminService.from("coupons").delete().eq("id", raceCoupon!.id);
     }
   });
+
+  it("enforces Phase 3b learning RLS: isolates student progress/notes/bookmarks/attempts/certificates, blocks unenrolled quiz submits & answer keys, and scopes teacher analytics to own students", async () => {
+    const anonClient = makeClient();
+    const certCode = `ITQ-RLS-CERT-${runTag.slice(-6).toUpperCase()}`;
+
+    // Seed studentB learning data on courseB (studentB IS enrolled in courseB; studentA is NOT)
+    const [
+      { data: progB, error: progBErr },
+      { data: noteB, error: noteBErr },
+      { data: bmB, error: bmBErr },
+      { data: attB, error: attBErr },
+      { data: statB, error: statBErr },
+      { data: certB, error: certBErr },
+    ] = await Promise.all([
+      adminService
+        .from("progress")
+        .upsert(
+          {
+            user_id: studentB.id,
+            course_id: courseBId,
+            lesson_id: lessonBPaidId,
+            watched_seconds: 120,
+            completed: true,
+          },
+          { onConflict: "user_id,lesson_id" }
+        )
+        .select("id")
+        .single(),
+      adminService
+        .from("notes")
+        .insert({
+          user_id: studentB.id,
+          lesson_id: lessonBPaidId,
+          body_text: `Private study note ${runTag}`,
+        })
+        .select("id")
+        .single(),
+      adminService
+        .from("bookmarks")
+        .insert({
+          user_id: studentB.id,
+          target_type: "lesson",
+          lesson_id: lessonBPaidId,
+          course_id: courseBId,
+          label_ar: "علامة خاصة بالطالب ب",
+        })
+        .select("id")
+        .single(),
+      adminService
+        .from("attempts")
+        .insert({
+          quiz_id: pubQuizId,
+          user_id: studentB.id,
+          answers: {},
+          score_percentage: 90,
+          passed: true,
+        })
+        .select("id")
+        .single(),
+      adminService
+        .from("learning_daily_stats")
+        .upsert(
+          {
+            user_id: studentB.id,
+            activity_date: new Date().toISOString().slice(0, 10),
+            seconds_studied: 600,
+            lessons_completed: 1,
+            quizzes_submitted: 1,
+          },
+          { onConflict: "user_id,activity_date" }
+        )
+        .select("id")
+        .single(),
+      adminService
+        .from("certificates")
+        .insert({
+          verification_code: certCode,
+          user_id: studentB.id,
+          course_id: courseBId,
+          student_name_snapshot: "طالب ب الاختباري",
+          course_title_snapshot: "دورة المعلم ب",
+        })
+        .select("id")
+        .single(),
+    ]);
+
+    expect(progBErr).toBeNull();
+    expect(noteBErr).toBeNull();
+    expect(bmBErr).toBeNull();
+    expect(attBErr).toBeNull();
+    expect(statBErr).toBeNull();
+    expect(certBErr).toBeNull();
+
+    try {
+      // 1. Non-enrolled studentA CANNOT read studentB's progress, notes, bookmarks, attempts, daily stats, or certificates
+      const [
+        { data: stuReadProgB },
+        { data: stuReadNoteB },
+        { data: stuReadBmB },
+        { data: stuReadAttB },
+        { data: stuReadStatB },
+        { data: stuReadCertB },
+        { data: stuReadPaidLessonB },
+        { data: stuReadPaidMedia },
+      ] = await Promise.all([
+        studentA.client.from("progress").select("id").eq("id", progB!.id),
+        studentA.client.from("notes").select("id").eq("id", noteB!.id),
+        studentA.client.from("bookmarks").select("id").eq("id", bmB!.id),
+        studentA.client.from("attempts").select("id").eq("id", attB!.id),
+        studentA.client
+          .from("learning_daily_stats")
+          .select("id")
+          .eq("id", statB!.id),
+        studentA.client.from("certificates").select("id").eq("id", certB!.id),
+        studentA.client
+          .from("lessons")
+          .select("id, content_html")
+          .eq("id", lessonBPaidId),
+        studentA.client
+          .from("media_assets")
+          .select("id")
+          .eq("id", mediaAssetPaidId),
+      ]);
+
+      expect(stuReadProgB ?? []).toHaveLength(0);
+      expect(stuReadNoteB ?? []).toHaveLength(0);
+      expect(stuReadBmB ?? []).toHaveLength(0);
+      expect(stuReadAttB ?? []).toHaveLength(0);
+      expect(stuReadStatB ?? []).toHaveLength(0);
+      expect(stuReadCertB ?? []).toHaveLength(0);
+      expect(stuReadPaidLessonB ?? []).toHaveLength(0);
+      expect(stuReadPaidMedia ?? []).toHaveLength(0);
+
+      // 2. Non-enrolled studentA CANNOT insert quiz attempts on courseB's quiz even directly via SQL REST
+      const { error: stuUnenrolledAttemptErr } = await studentA.client
+        .from("attempts")
+        .insert({
+          quiz_id: pubQuizId,
+          user_id: studentA.id,
+          answers: {},
+          score_percentage: 100,
+          passed: true,
+        });
+      expect(stuUnenrolledAttemptErr).not.toBeNull();
+
+      // 3. Enrolled studentB CANNOT see raw option answer keys before/during quiz, CAN read student_quiz_options_view,
+      // and CANNOT tamper with their own attempt score
+      const [
+        { data: stuBRawOpts },
+        { data: stuBViewOpts },
+        { data: stuBUpdateAtt },
+      ] = await Promise.all([
+        studentB.client
+          .from("options")
+          .select("id, is_correct")
+          .eq("question_id", pubQuestionId),
+        studentB.client
+          .from("student_quiz_options_view")
+          .select("id, label_ar")
+          .eq("question_id", pubQuestionId),
+        studentB.client
+          .from("attempts")
+          .update({ score_percentage: 100 })
+          .eq("id", attB!.id)
+          .select("id"),
+      ]);
+      expect(stuBRawOpts ?? []).toHaveLength(0);
+      expect((stuBViewOpts ?? []).length).toBeGreaterThanOrEqual(1);
+      expect(stuBUpdateAtt ?? []).toHaveLength(0);
+
+      // 4. Teacher isolation: teacherA sees ZERO of studentB's progress/attempts in teacherB's courseB; teacherB CAN read them
+      const [
+        { data: tchAReadProgB },
+        { data: tchAReadAttB },
+        { data: tchBReadProgB },
+        { data: tchBReadAttB },
+      ] = await Promise.all([
+        teacherA.client.from("progress").select("id").eq("id", progB!.id),
+        teacherA.client.from("attempts").select("id").eq("id", attB!.id),
+        teacherB.client.from("progress").select("id").eq("id", progB!.id),
+        teacherB.client.from("attempts").select("id").eq("id", attB!.id),
+      ]);
+      expect(tchAReadProgB ?? []).toHaveLength(0);
+      expect(tchAReadAttB ?? []).toHaveLength(0);
+      expect(tchBReadProgB).toHaveLength(1);
+      expect(tchBReadAttB).toHaveLength(1);
+
+      // 5. Public certificate verification RPC returns snapshot without PII (no user_id)
+      const { data: verifyData, error: verifyErr } = await anonClient.rpc(
+        "verify_certificate_by_code",
+        { p_code: certCode }
+      );
+      expect(verifyErr).toBeNull();
+      const certPayload = verifyData as Record<string, unknown>;
+      expect(certPayload.found).toBe(true);
+      expect(certPayload.verification_code).toBe(certCode);
+      expect(certPayload.user_id).toBeUndefined();
+    } finally {
+      await adminService.from("certificates").delete().eq("id", certB!.id);
+      await adminService
+        .from("learning_daily_stats")
+        .delete()
+        .eq("id", statB!.id);
+      await adminService.from("attempts").delete().eq("id", attB!.id);
+      await adminService.from("bookmarks").delete().eq("id", bmB!.id);
+      await adminService.from("notes").delete().eq("id", noteB!.id);
+      await adminService.from("progress").delete().eq("id", progB!.id);
+    }
+  });
 });

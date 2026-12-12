@@ -822,6 +822,122 @@ export type Database = {
         };
         Relationships: [];
       };
+      progress: {
+        Row: {
+          id: string;
+          user_id: string;
+          course_id: string;
+          lesson_id: string;
+          watched_seconds: number;
+          completed: boolean;
+          completed_at: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          course_id: string;
+          lesson_id: string;
+          watched_seconds?: number;
+          completed?: boolean;
+          completed_at?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          watched_seconds?: number;
+          completed?: boolean;
+          completed_at?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      bookmarks: {
+        Row: {
+          id: string;
+          user_id: string;
+          target_type: "ayah" | "page" | "lesson" | "course";
+          lesson_id: string | null;
+          course_id: string | null;
+          surah_number: number | null;
+          ayah_number: number | null;
+          mushaf_page: number | null;
+          label_ar: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          target_type: "ayah" | "page" | "lesson" | "course";
+          lesson_id?: string | null;
+          course_id?: string | null;
+          surah_number?: number | null;
+          ayah_number?: number | null;
+          mushaf_page?: number | null;
+          label_ar?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          label_ar?: string | null;
+        };
+        Relationships: [];
+      };
+      notes: {
+        Row: {
+          id: string;
+          user_id: string;
+          lesson_id: string | null;
+          ayah_id: number | null;
+          body_text: string;
+          created_at: string;
+          updated_at: string;
+          deleted_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          lesson_id?: string | null;
+          ayah_id?: number | null;
+          body_text: string;
+          created_at?: string;
+          updated_at?: string;
+          deleted_at?: string | null;
+        };
+        Update: {
+          body_text?: string;
+          deleted_at?: string | null;
+        };
+        Relationships: [];
+      };
+      certificates: {
+        Row: {
+          id: string;
+          verification_code: string;
+          user_id: string;
+          course_id: string;
+          student_name_snapshot: string;
+          course_title_snapshot: string;
+          issued_at: string;
+          pdf_media_id: string | null;
+          revoked_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          verification_code: string;
+          user_id: string;
+          course_id: string;
+          student_name_snapshot: string;
+          course_title_snapshot: string;
+          issued_at?: string;
+          pdf_media_id?: string | null;
+          revoked_at?: string | null;
+        };
+        Update: {
+          revoked_at?: string | null;
+          pdf_media_id?: string | null;
+        };
+        Relationships: [];
+      };
       audit_log: {
         Row: {
           id: string;
@@ -1706,6 +1822,33 @@ export type Database = {
         Update: Record<string, never>;
         Relationships: [];
       };
+      learning_daily_stats: {
+        Row: {
+          id: string;
+          user_id: string;
+          activity_date: string;
+          seconds_studied: number;
+          lessons_completed: number;
+          quizzes_submitted: number;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          activity_date?: string;
+          seconds_studied?: number;
+          lessons_completed?: number;
+          quizzes_submitted?: number;
+          updated_at?: string;
+        };
+        Update: {
+          seconds_studied?: number;
+          lessons_completed?: number;
+          quizzes_submitted?: number;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       public_site_settings_view: {
@@ -1865,6 +2008,10 @@ export type Database = {
           enrolled_at: string;
           completed_lessons_count: number;
         }>;
+      };
+      verify_certificate_by_code: {
+        Args: { p_code: string };
+        Returns: Json;
       };
     };
     Enums: Record<string, never>;
