@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { applyVerifiedOrderTransition } from "@/lib/payments/order-service";
+import { isMockPaymentRuntimeAllowed } from "@/lib/payments/mock-guard";
 import { getPaymentProvider } from "@/lib/payments/registry";
 import { consumeRateLimit } from "@/lib/security/rate-limit";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -19,6 +20,14 @@ export async function POST(
     return NextResponse.json(
       { error: "مزوّد الدفع غير مدعوم لهذا المسار." },
       { status: 400 }
+    );
+  }
+
+  const admin = createSupabaseAdminClient();
+  if (providerId === "mock" && !(await isMockPaymentRuntimeAllowed(admin))) {
+    return NextResponse.json(
+      { error: "بوابة المحاكاة معطّلة في بيئة الإنتاج." },
+      { status: 403 }
     );
   }
 
@@ -62,7 +71,6 @@ export async function POST(
 
   const payloadHash = crypto.createHash("sha256").update(rawBody).digest("hex");
 
-  const admin = createSupabaseAdminClient();
   const { error: idempErr } = await admin.from("webhook_events").insert({
     provider: providerId,
     event_id: verified.event.eventId,

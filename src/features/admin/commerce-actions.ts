@@ -16,6 +16,7 @@ import {
 import type { ActionResult } from "@/features/admin/rbac-actions";
 import { writeAuditLog } from "@/lib/audit";
 import { assertActionPermission } from "@/lib/auth/session";
+import { isMockPaymentRuntimeAllowed } from "@/lib/payments/mock-guard";
 import { applyVerifiedOrderTransition } from "@/lib/payments/order-service";
 import { consumeRateLimit } from "@/lib/security/rate-limit";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -347,6 +348,17 @@ export async function upsertPaymentMethodAction(
 
   const input = parsed.data;
   const admin = createSupabaseAdminClient();
+
+  if (
+    input.provider === "mock" &&
+    input.isEnabled &&
+    !(await isMockPaymentRuntimeAllowed(admin))
+  ) {
+    return {
+      ok: false,
+      error: "يُمنع تفعيل بوابة الدفع التجريبية (mock) في بيئة الإنتاج.",
+    };
+  }
 
   if (input.id) {
     const { data: beforeRow } = await admin

@@ -11,6 +11,7 @@ import {
 import type { ActionResult } from "@/features/admin/rbac-actions";
 import { writeAuditLog } from "@/lib/audit";
 import { getAuthSessionContext } from "@/lib/auth/session";
+import { isMockPaymentRuntimeAllowed } from "@/lib/payments/mock-guard";
 import { applyVerifiedOrderTransition } from "@/lib/payments/order-service";
 import { signMockWebhookPayload } from "@/lib/payments/providers/mock-provider";
 import { getPaymentProvider } from "@/lib/payments/registry";
@@ -220,6 +221,23 @@ export async function createCheckoutOrderAction(rawInput: unknown): Promise<
   const input = parsed.data;
   const admin = createSupabaseAdminClient();
 
+  const { data: activeEnrollment } = await admin
+    .from("enrollments")
+    .select("id, expires_at")
+    .eq("user_id", ctx.effectiveUser.userId)
+    .eq("course_id", input.courseId)
+    .eq("status", "active")
+    .is("deleted_at", null)
+    .maybeSingle();
+
+  if (
+    activeEnrollment &&
+    (!activeEnrollment.expires_at ||
+      new Date(activeEnrollment.expires_at).getTime() > Date.now())
+  ) {
+    return { ok: false, error: "أنت مشترك بالفعل في هذه الدورة." };
+  }
+
   // Idempotent lookup: return existing order cleanly if same user + key
   const { data: existingOrder } = await admin
     .from("orders")
@@ -243,6 +261,34 @@ export async function createCheckoutOrderAction(rawInput: unknown): Promise<
         provider: existingOrder.payment_provider ?? "manual",
       },
       message: "تم استرجاع الطلب الموجود مسبقاً.",
+    };
+  }
+
+  // Enforce at most ONE open order per (user_id, course_id) across repeated buy clicks
+  const { data: existingOpenOrder } = await admin
+    .from("orders")
+    .select("*")
+    .eq("user_id", ctx.effectiveUser.userId)
+    .eq("course_id", input.courseId)
+    .in("status", ["created", "pending", "pending_review"])
+    .is("deleted_at", null)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (existingOpenOrder) {
+    return {
+      ok: true,
+      data: {
+        orderId: existingOpenOrder.id,
+        orderNumber: existingOpenOrder.order_number,
+        status: existingOpenOrder.status,
+        totalCents: existingOpenOrder.total_cents,
+        currency: existingOpenOrder.currency,
+        requiresReceipt: existingOpenOrder.payment_provider === "manual",
+        provider: existingOpenOrder.payment_provider ?? "manual",
+      },
+      message: "لديك طلب مفتوح بالفعل لهذه الدورة وتم استرجاعه بأمان.",
     };
   }
 
@@ -316,6 +362,31 @@ export async function createCheckoutOrderAction(rawInput: unknown): Promise<
       .single();
 
     if (ordErr || !orderIns) {
+      if (ordErr?.code === "23505") {
+        const { data: raceOrder } = await admin
+          .from("orders")
+          .select("*")
+          .eq("user_id", ctx.effectiveUser.userId)
+          .eq("course_id", course.id)
+          .in("status", ["created", "pending", "pending_review"])
+          .is("deleted_at", null)
+          .maybeSingle();
+        if (raceOrder) {
+          return {
+            ok: true,
+            data: {
+              orderId: raceOrder.id,
+              orderNumber: raceOrder.order_number,
+              status: raceOrder.status,
+              totalCents: raceOrder.total_cents,
+              currency: raceOrder.currency,
+              requiresReceipt: raceOrder.payment_provider === "manual",
+              provider: raceOrder.payment_provider ?? "manual",
+            },
+            message: "لديك طلب مفتوح بالفعل لهذه الدورة وتم استرجاعه بأمان.",
+          };
+        }
+      }
       return { ok: false, error: "تعذر إنشاء الطلب." };
     }
 
@@ -329,7 +400,7 @@ export async function createCheckoutOrderAction(rawInput: unknown): Promise<
       status: "initiated",
     });
 
-    await applyVerifiedOrderTransition({
+    const freeTransition = await applyVerifiedOrderTransition({
       orderId: orderIns.id,
       targetOrderStatus: "paid",
       targetPaymentStatus: "succeeded",
@@ -337,6 +408,9 @@ export async function createCheckoutOrderAction(rawInput: unknown): Promise<
       impersonatorId: ctx.isImpersonating ? ctx.realUser.userId : null,
       auditAction: "checkout_zero_total_paid",
     });
+    if (!freeTransition.ok) {
+      return { ok: false, error: freeTransition.error };
+    }
 
     revalidateStudentCommerce(course.slug);
     return {
@@ -351,6 +425,16 @@ export async function createCheckoutOrderAction(rawInput: unknown): Promise<
         provider: "free",
       },
       message: "تم تأكيد اشتراكك وتفعيل الدورة بنجاح.",
+    };
+  }
+
+  if (
+    method.provider === "mock" &&
+    !(await isMockPaymentRuntimeAllowed(admin))
+  ) {
+    return {
+      ok: false,
+      error: "بوابة الدفع التجريبية معطّلة نهائياً في بيئة الإنتاج.",
     };
   }
 
@@ -382,6 +466,31 @@ export async function createCheckoutOrderAction(rawInput: unknown): Promise<
     .single();
 
   if (ordErr || !orderIns) {
+    if (ordErr?.code === "23505") {
+      const { data: raceOrder } = await admin
+        .from("orders")
+        .select("*")
+        .eq("user_id", ctx.effectiveUser.userId)
+        .eq("course_id", course.id)
+        .in("status", ["created", "pending", "pending_review"])
+        .is("deleted_at", null)
+        .maybeSingle();
+      if (raceOrder) {
+        return {
+          ok: true,
+          data: {
+            orderId: raceOrder.id,
+            orderNumber: raceOrder.order_number,
+            status: raceOrder.status,
+            totalCents: raceOrder.total_cents,
+            currency: raceOrder.currency,
+            requiresReceipt: raceOrder.payment_provider === "manual",
+            provider: raceOrder.payment_provider ?? "manual",
+          },
+          message: "لديك طلب مفتوح بالفعل لهذه الدورة وتم استرجاعه بأمان.",
+        };
+      }
+    }
     return { ok: false, error: "تعذر إنشاء الطلب في قاعدة البيانات." };
   }
 
@@ -503,7 +612,13 @@ export async function prepareReceiptUploadAction(rawInput: unknown): Promise<
     };
   }
 
-  const storagePath = `${ctx.effectiveUser.userId}/${orderRow.id}/${crypto.randomUUID()}.${decl.extension}`;
+  // Purely random, non-guessable storage path (no user_id, order_id, or client filename)
+  const storagePath = `receipts/${crypto.randomUUID()}-${crypto.randomBytes(8).toString("hex")}.${decl.extension}`;
+  const safeDisplayFileName =
+    parsed.data.fileName
+      .replace(/[/\\]/g, "_")
+      .replace(/[^\w.\-\u0600-\u06FF\s]/g, "_")
+      .slice(0, 140) || `receipt.${decl.extension}`;
 
   const { data: receiptRow, error: insErr } = await admin
     .from("manual_payment_receipts")
@@ -513,7 +628,7 @@ export async function prepareReceiptUploadAction(rawInput: unknown): Promise<
       payment_method_id: orderRow.payment_method_id,
       bucket: "payment-receipts",
       storage_path: storagePath,
-      file_name: parsed.data.fileName,
+      file_name: safeDisplayFileName,
       mime_type: parsed.data.mimeType.trim().toLowerCase(),
       size_bytes: parsed.data.sizeBytes,
       upload_status: "pending",
@@ -570,6 +685,30 @@ export async function finalizeReceiptUploadAction(
 
   if (!receipt || receipt.user_id !== ctx.effectiveUser.userId) {
     return { ok: false, error: "الإيصال غير موجود." };
+  }
+
+  const { data: parentOrder } = await admin
+    .from("orders")
+    .select("id, status")
+    .eq("id", receipt.order_id)
+    .is("deleted_at", null)
+    .maybeSingle();
+
+  if (
+    !parentOrder ||
+    (parentOrder.status !== "created" &&
+      parentOrder.status !== "pending" &&
+      parentOrder.status !== "failed")
+  ) {
+    await admin.storage.from("payment-receipts").remove([receipt.storage_path]);
+    await admin
+      .from("manual_payment_receipts")
+      .update({ upload_status: "failed" })
+      .eq("id", receipt.id);
+    return {
+      ok: false,
+      error: "لا يمكن إرفاق إيصال لطلب مدفوع أو ملغى أو قيد المراجعة بالفعل.",
+    };
   }
 
   const { data: signedRead } = await admin.storage
@@ -637,7 +776,7 @@ export async function finalizeReceiptUploadAction(
     })
     .eq("id", receipt.id);
 
-  await applyVerifiedOrderTransition({
+  const transitionRes = await applyVerifiedOrderTransition({
     orderId: receipt.order_id,
     targetOrderStatus: "pending_review",
     targetPaymentStatus: "pending_review",
@@ -646,12 +785,55 @@ export async function finalizeReceiptUploadAction(
     auditAction: "receipt_submitted_pending_review",
   });
 
+  if (!transitionRes.ok) {
+    return { ok: false, error: transitionRes.error };
+  }
+
   revalidateStudentCommerce();
   return {
     ok: true,
     data: null,
     message:
       "تم رفع الإيصال والتحقق منه بنجاح؛ طلبك الآن قيد المراجعة المالية.",
+  };
+}
+
+export async function getMyReceiptPreviewUrlAction(
+  receiptId: string
+): Promise<ActionResult<{ signedUrl: string }>> {
+  const ctx = await getAuthSessionContext();
+  if (!ctx) return { ok: false, error: "يجب تسجيل الدخول أولاً." };
+
+  const valid = z.string().uuid().safeParse(receiptId);
+  if (!valid.success) return { ok: false, error: "معرّف الإيصال غير صالح." };
+
+  const admin = createSupabaseAdminClient();
+  const { data: receipt } = await admin
+    .from("manual_payment_receipts")
+    .select("user_id, bucket, storage_path, upload_status")
+    .eq("id", valid.data)
+    .maybeSingle();
+
+  if (
+    !receipt ||
+    receipt.user_id !== ctx.effectiveUser.userId ||
+    receipt.upload_status !== "ready"
+  ) {
+    return { ok: false, error: "الإيصال غير موجود أو غير متاح للمعاينة." };
+  }
+
+  const { data: signed, error } = await admin.storage
+    .from(receipt.bucket)
+    .createSignedUrl(receipt.storage_path, 120);
+
+  if (error || !signed?.signedUrl) {
+    return { ok: false, error: "تعذر إنشاء رابط معاينة الإيصال." };
+  }
+
+  return {
+    ok: true,
+    data: { signedUrl: signed.signedUrl },
+    message: "تم إنشاء رابط المعاينة المؤقت.",
   };
 }
 
@@ -675,14 +857,11 @@ export async function triggerMockOrderSimulationAction(rawInput: {
   if (!parsed.success)
     return { ok: false, error: "بيانات المحاكاة غير صالحة." };
 
-  if (
-    process.env.NODE_ENV === "production" &&
-    !process.env.MOCK_WEBHOOK_SECRET
-  ) {
-    return { ok: false, error: "محاكاة الدفع معطّلة في بيئة الإنتاج." };
+  const admin = createSupabaseAdminClient();
+  if (!(await isMockPaymentRuntimeAllowed(admin))) {
+    return { ok: false, error: "محاكاة الدفع معطّلة نهائياً في بيئة الإنتاج." };
   }
 
-  const admin = createSupabaseAdminClient();
   const { data: order } = await admin
     .from("orders")
     .select("*")

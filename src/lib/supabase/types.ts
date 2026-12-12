@@ -1783,6 +1783,36 @@ export type Database = {
       };
     };
     Functions: {
+      apply_order_transition_atomic: {
+        Args: {
+          p_order_id: string;
+          p_target_order_status:
+            | "created"
+            | "pending"
+            | "pending_review"
+            | "paid"
+            | "failed"
+            | "cancelled"
+            | "refunded"
+            | "partially_refunded";
+          p_target_payment_status?:
+            | "initiated"
+            | "pending_review"
+            | "succeeded"
+            | "failed"
+            | "refunded"
+            | "partially_refunded"
+            | null;
+          p_refunded_cents?: number | null;
+          p_reason?: string | null;
+          p_actor_id?: string | null;
+          p_provider_payment_id?: string | null;
+          p_raw_webhook_payload?: Json | null;
+          p_receipt_id?: string | null;
+          p_receipt_review_status?: string | null;
+        };
+        Returns: Json;
+      };
       auth_has_permission: {
         Args: { p_perm_key: string };
         Returns: boolean;

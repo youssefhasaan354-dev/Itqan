@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { isMockPaymentEnvAllowed } from "@/lib/payments/mock-guard";
 import type {
   CreateCheckoutFailure,
   CreateCheckoutInput,
@@ -52,10 +53,7 @@ export class MockPaymentProvider implements PaymentProvider {
   readonly labelAr = "بوابة الدفع التجريبية (Mock)";
 
   isConfigured(): boolean {
-    return (
-      process.env.NODE_ENV !== "production" ||
-      Boolean(process.env.MOCK_WEBHOOK_SECRET)
-    );
+    return isMockPaymentEnvAllowed();
   }
 
   async createCheckout(
@@ -94,6 +92,14 @@ export class MockPaymentProvider implements PaymentProvider {
   }
 
   async verifyWebhook(input: VerifyWebhookInput): Promise<VerifyWebhookResult> {
+    if (!isMockPaymentEnvAllowed()) {
+      return {
+        ok: false,
+        statusCode: 403,
+        error: "بوابة المحاكاة معطّلة نهائياً في بيئة الإنتاج.",
+      };
+    }
+
     const normalizedHeaders: Record<string, string | undefined> = {};
     for (const [k, v] of Object.entries(input.headers)) {
       normalizedHeaders[k.toLowerCase()] = v;

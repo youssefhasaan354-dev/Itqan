@@ -52,7 +52,97 @@ vi.mock("@/lib/audit", () => ({
 
 vi.mock("@/lib/supabase/admin", () => ({
   createSupabaseAdminClient: () => ({
+    rpc: async (
+      fnName: string,
+      args: {
+        p_order_id: string;
+        p_target_order_status: OrderRow["status"];
+        p_refunded_cents?: number | null;
+      }
+    ) => {
+      if (fnName !== "apply_order_transition_atomic") {
+        return { data: null, error: { message: "unknown rpc" } };
+      }
+      const order = state.orders.get(args.p_order_id);
+      if (!order || order.deleted_at) {
+        return {
+          data: { ok: false, conflict: false, error: "الطلب غير موجود." },
+          error: null,
+        };
+      }
+      const allowed: Record<string, string[]> = {
+        created: ["pending", "pending_review", "paid", "failed", "cancelled"],
+        pending: ["pending_review", "paid", "failed", "cancelled"],
+        pending_review: ["paid", "failed", "cancelled"],
+        paid: ["partially_refunded", "refunded"],
+        partially_refunded: ["refunded"],
+        failed: ["pending", "pending_review", "paid", "cancelled"],
+        refunded: [],
+        cancelled: [],
+      };
+      const fromStatus = order.status;
+      if (!allowed[fromStatus]?.includes(args.p_target_order_status)) {
+        return {
+          data: {
+            ok: false,
+            conflict: true,
+            error: "الانتقال غير مسموح به.",
+          },
+          error: null,
+        };
+      }
+      const nextRefunded =
+        args.p_refunded_cents !== undefined && args.p_refunded_cents !== null
+          ? Math.min(
+              order.total_cents,
+              Math.max(order.refunded_cents, args.p_refunded_cents)
+            )
+          : args.p_target_order_status === "refunded"
+            ? order.total_cents
+            : order.refunded_cents;
+      state.orders.set(order.id, {
+        ...order,
+        status: args.p_target_order_status,
+        refunded_cents: nextRefunded,
+      });
+      let enrollmentGranted = false;
+      if (args.p_target_order_status === "paid" && order.course_id) {
+        state.enrollments.set(`${order.user_id}:${order.course_id}`, {
+          id: `enr-${state.enrollments.size + 1}`,
+          user_id: order.user_id,
+          course_id: order.course_id,
+          status: "active",
+        });
+        enrollmentGranted = true;
+      } else if (args.p_target_order_status === "refunded" && order.course_id) {
+        const cur = state.enrollments.get(
+          `${order.user_id}:${order.course_id}`
+        );
+        if (cur) cur.status = "revoked";
+      }
+      return {
+        data: {
+          ok: true,
+          fromStatus,
+          toStatus: args.p_target_order_status,
+          enrollmentGranted,
+        },
+        error: null,
+      };
+    },
     from: (table: string) => {
+      if (table === "site_settings") {
+        return {
+          select: () => ({
+            eq: () => ({
+              maybeSingle: async () => ({
+                data: { project_environment: "development" },
+                error: null,
+              }),
+            }),
+          }),
+        };
+      }
       if (table === "webhook_events") {
         return {
           insert: async (payload: { provider: string; event_id: string }) => {
@@ -274,5 +364,29 @@ describe("Webhook endpoint (/api/webhooks/payments/[provider])", () => {
       params: Promise.resolve({ provider: "mock" }),
     });
     expect(res.status).toBe(429);
+  });
+
+  it("rejects mock webhooks with 403 in production even with a valid signature", async () => {
+    const prevAppEnv = process.env.APP_ENV;
+    process.env.APP_ENV = "production";
+    try {
+      const req = makeSignedRequest({
+        eventId: "evt-prod-blocked",
+        orderId: "ord-100",
+        eventType: "payment.succeeded",
+        amountCents: 15000,
+      });
+      const res = await POST(req, {
+        params: Promise.resolve({ provider: "mock" }),
+      });
+      expect(res.status).toBe(403);
+      expect(state.orders.get("ord-100")?.status).toBe("pending");
+    } finally {
+      if (prevAppEnv === undefined) {
+        delete process.env.APP_ENV;
+      } else {
+        process.env.APP_ENV = prevAppEnv;
+      }
+    }
   });
 });

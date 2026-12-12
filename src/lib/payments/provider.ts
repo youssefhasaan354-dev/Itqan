@@ -56,7 +56,7 @@ export interface VerifiedPaymentEvent {
 
 export type VerifyWebhookResult =
   | { ok: true; event: VerifiedPaymentEvent }
-  | { ok: false; statusCode: 400 | 401; error: string };
+  | { ok: false; statusCode: 400 | 401 | 403; error: string };
 
 export interface NormalizedPaymentTransition {
   orderId: string;

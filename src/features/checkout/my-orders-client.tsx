@@ -3,7 +3,10 @@
 import Link from "next/link";
 import { Receipt } from "lucide-react";
 import { useState, useTransition } from "react";
-import { triggerMockOrderSimulationAction } from "@/features/checkout/checkout-actions";
+import {
+  getMyReceiptPreviewUrlAction,
+  triggerMockOrderSimulationAction,
+} from "@/features/checkout/checkout-actions";
 import { ReceiptUploadWidget } from "@/features/checkout/receipt-upload-widget";
 import {
   formatMinorUnitsEgp,
@@ -131,19 +134,46 @@ export function MyOrdersClient({
               </div>
 
               {order.latestReceipt && (
-                <div className="rounded-xl bg-[var(--bg-primary)] p-3">
-                  <p className="font-semibold">
-                    آخر إيصال مرفوع: {order.latestReceipt.fileName} —{" "}
-                    {order.latestReceipt.reviewStatus === "pending_review"
-                      ? "قيد المراجعة المالية"
-                      : order.latestReceipt.reviewStatus === "approved"
-                        ? "معتمد"
-                        : "مرفوض"}
-                  </p>
-                  {order.latestReceipt.reviewReason && (
-                    <p className="mt-1 text-red-600">
-                      ملاحظة المراجع: {order.latestReceipt.reviewReason}
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[var(--bg-primary)] p-3">
+                  <div>
+                    <p className="font-semibold">
+                      آخر إيصال مرفوع: {order.latestReceipt.fileName} —{" "}
+                      {order.latestReceipt.reviewStatus === "pending_review"
+                        ? "قيد المراجعة المالية"
+                        : order.latestReceipt.reviewStatus === "approved"
+                          ? "معتمد"
+                          : "مرفوض"}
                     </p>
+                    {order.latestReceipt.reviewReason && (
+                      <p className="mt-1 text-red-600">
+                        ملاحظة المراجع: {order.latestReceipt.reviewReason}
+                      </p>
+                    )}
+                  </div>
+                  {order.latestReceipt.uploadStatus === "ready" && (
+                    <button
+                      type="button"
+                      disabled={isPending}
+                      onClick={() =>
+                        startTransition(async () => {
+                          const res = await getMyReceiptPreviewUrlAction(
+                            order.latestReceipt!.id
+                          );
+                          if (!res.ok) {
+                            setFeedback({ type: "err", text: res.error });
+                            return;
+                          }
+                          window.open(
+                            res.data.signedUrl,
+                            "_blank",
+                            "noopener,noreferrer"
+                          );
+                        })
+                      }
+                      className="rounded-xl border border-[var(--border-gold)] px-3 py-1.5 text-[11px] font-semibold text-[var(--accent-gold)]"
+                    >
+                      عرض إيصالي
+                    </button>
                   )}
                 </div>
               )}

@@ -1747,4 +1747,172 @@ describe("Supabase RLS Security Suite", () => {
     expect(finUpdErr).toBeNull();
     expect(finRecUpd).toHaveLength(1);
   });
+
+  it("enforces Phase 3a security hardening: single open order index, published-course gate, and concurrent approval/webhook serialization", async () => {
+    // 1. Partial unique index blocks duplicate open orders for (studentA, courseB)
+    const { error: dupOpenErr } = await adminService.from("orders").insert({
+      order_number: `ITQ-DUP-${runTag}`,
+      user_id: studentA.id,
+      course_id: courseBId,
+      subtotal_cents: 20000,
+      discount_cents: 0,
+      total_cents: 20000,
+      currency: "EGP",
+      payment_provider: "manual",
+      status: "pending",
+    });
+    expect(dupOpenErr?.code).toBe("23505");
+
+    // 2. Non-published course (draftCourseId) CANNOT transition to paid/grant enrollment
+    const { data: draftOrd } = await adminService
+      .from("orders")
+      .insert({
+        order_number: `ITQ-DRAFT-${runTag}`,
+        user_id: studentA.id,
+        course_id: draftCourseId,
+        subtotal_cents: 0,
+        discount_cents: 0,
+        total_cents: 0,
+        currency: "EGP",
+        payment_provider: "free",
+        status: "created",
+      })
+      .select("id")
+      .single();
+    expect(draftOrd?.id).toBeTruthy();
+
+    try {
+      const { data: draftRes, error: draftRpcErr } = await adminService.rpc(
+        "apply_order_transition_atomic",
+        {
+          p_order_id: draftOrd!.id,
+          p_target_order_status: "paid",
+          p_target_payment_status: "succeeded",
+        }
+      );
+      expect(draftRpcErr).toBeNull();
+      expect((draftRes as { ok: boolean; conflict?: boolean }).ok).toBe(false);
+      expect((draftRes as { ok: boolean; conflict?: boolean }).conflict).toBe(
+        true
+      );
+    } finally {
+      await adminService.from("orders").delete().eq("id", draftOrd!.id);
+    }
+
+    // 3. Concurrency race: two simultaneous approvals / webhook vs manual approval on (studentB, courseA)
+    const { data: raceCoupon } = await adminService
+      .from("coupons")
+      .insert({
+        code: `RACE${runTag.slice(-6).toUpperCase()}`,
+        discount_type: "percent",
+        discount_value: 20,
+        course_id: courseAId,
+        is_active: true,
+      })
+      .select("id")
+      .single();
+
+    const { data: raceOrder } = await adminService
+      .from("orders")
+      .insert({
+        order_number: `ITQ-RACE-${runTag}`,
+        user_id: studentB.id,
+        course_id: courseAId,
+        coupon_id: raceCoupon!.id,
+        subtotal_cents: 10000,
+        discount_cents: 2000,
+        total_cents: 8000,
+        currency: "EGP",
+        payment_provider: "manual",
+        status: "pending_review",
+      })
+      .select("id")
+      .single();
+
+    const { data: raceReceipt } = await adminService
+      .from("manual_payment_receipts")
+      .insert({
+        order_id: raceOrder!.id,
+        user_id: studentB.id,
+        bucket: "payment-receipts",
+        storage_path: `receipts/race-${runTag}.png`,
+        file_name: "race.png",
+        mime_type: "image/png",
+        size_bytes: 64,
+        upload_status: "ready",
+        review_status: "pending_review",
+      })
+      .select("id")
+      .single();
+
+    try {
+      const [r1, r2] = await Promise.all([
+        adminService.rpc("apply_order_transition_atomic", {
+          p_order_id: raceOrder!.id,
+          p_target_order_status: "paid",
+          p_target_payment_status: "succeeded",
+          p_actor_id: financeUser.id,
+          p_receipt_id: raceReceipt!.id,
+          p_receipt_review_status: "approved",
+          p_reason: "Concurrent manual approval 1",
+        }),
+        adminService.rpc("apply_order_transition_atomic", {
+          p_order_id: raceOrder!.id,
+          p_target_order_status: "paid",
+          p_target_payment_status: "succeeded",
+          p_actor_id: adminUser.id,
+          p_provider_payment_id: `race_wh_${runTag}`,
+          p_reason: "Concurrent webhook / approval 2",
+        }),
+      ]);
+
+      expect(r1.error).toBeNull();
+      expect(r2.error).toBeNull();
+      const outcomes = [
+        r1.data as {
+          ok: boolean;
+          conflict?: boolean;
+          enrollmentGranted?: boolean;
+        },
+        r2.data as {
+          ok: boolean;
+          conflict?: boolean;
+          enrollmentGranted?: boolean;
+        },
+      ];
+      const winners = outcomes.filter((o) => o.ok);
+      const conflicts = outcomes.filter((o) => !o.ok && o.conflict);
+      expect(winners).toHaveLength(1);
+      expect(winners[0]?.enrollmentGranted).toBe(true);
+      expect(conflicts).toHaveLength(1);
+
+      const [{ data: enrRows }, { data: cpnAfter }] = await Promise.all([
+        adminService
+          .from("enrollments")
+          .select("id, status")
+          .eq("user_id", studentB.id)
+          .eq("course_id", courseAId),
+        adminService
+          .from("coupons")
+          .select("used_count")
+          .eq("id", raceCoupon!.id)
+          .single(),
+      ]);
+      expect(enrRows).toHaveLength(1);
+      expect(enrRows?.[0]?.status).toBe("active");
+      expect(cpnAfter?.used_count).toBe(1);
+    } finally {
+      await adminService
+        .from("enrollments")
+        .delete()
+        .eq("user_id", studentB.id)
+        .eq("course_id", courseAId);
+      await adminService
+        .from("manual_payment_receipts")
+        .delete()
+        .eq("id", raceReceipt!.id);
+      await adminService.from("orders").delete().eq("id", raceOrder!.id);
+      await adminService.from("coupons").delete().eq("id", raceCoupon!.id);
+    }
+  });
 });
