@@ -1,0 +1,62 @@
+# قائمة التحقق قبل الإطلاق الفعلي (`GO-LIVE-CHECKLIST.md`)
+
+تُراجع هذه القائمة وتُستوفى خطوةً بخطوة عند الانتقال من الوضع الاختباري (`MockPaymentProvider` + الدفع اليدوي) إلى بيئة الإنتاج الحقيقية.
+
+---
+
+## 1) قاعدة البيانات وبيئة الإنتاج (`Supabase`)
+
+- [ ] إنشاء مشروع Supabase منفصل تماماً للإنتاج (عدم مشاركة مشروع `itqan-dev`).
+- [ ] تعيين `site_settings.project_environment = 'production'` في قاعدة الإنتاج.
+- [ ] أخذ نسخة احتياطية (Snapshot) قبل تطبيق الترحيلات: `0001` حتى `0019+`.
+- [ ] التحقق من وجود خطط النسخ الاحتياطي اليومية الآلية (`Point-in-Time Recovery`) مفعّلة في لوحة Supabase.
+- [ ] استيراد القرآن الكريم والتحقق منه: `pnpm import-quran` ثم `pnpm verify-quran`، ومراجعة عينة التقرير بشرياً (الفاتحة، آية الكرسي، الصفحة 604، آيات السجدة).
+- [ ] إعادة تحميل خط `uthmanic-hafs.woff2` مباشرة من بوابة مجمع الملك فهد الرسمية (`https://fonts.qurancomplex.gov.sa`) والتحقق من ملف الترخيص (`licenses/`) كما هو موثّق في `DECISIONS.md`.
+- [ ] تهيئة أول مشرف عام عبر `pnpm bootstrap:admin` (لا توجد طريقة تسجيل عامة لهذا الدور) وإضافة حساب المسؤول المالي (`finance`).
+
+## 2) مفاتيح البوابات الحقيقية (`Paymob` / `Stripe`) وروابط `Webhook`
+
+### Paymob (البوابة الأساسية لمصر — EGP)
+
+- [ ] توفير المتغيرات التالية في بيئة Vercel (الإنتاج فقط، وعدم حفظها في Git):
+  - `PAYMOB_API_KEY`
+  - `PAYMOB_INTEGRATION_ID`
+  - `PAYMOB_IFRAME_ID`
+  - `PAYMOB_HMAC_SECRET`
+- [ ] استبدال `PaymobStubProvider` (`src/lib/payments/providers/external-stubs.ts`) بالتنفيذ الفعلي لبوابة Paymob مع توقيع HMAC-SHA512 في `verifyWebhook`.
+- [ ] ضبط رابط Webhook في لوحة Paymob:
+  - `https://<YOUR_DOMAIN>/api/webhooks/payments/paymob`
+- [ ] تفعيل وسيلة `paymob` من `/admin/commerce` -> **طرق الدفع**، وتعطيل `mock_gateway` فوراً في الإنتاج.
+- [ ] **اختبارات Sandbox الإلزامية لـ Paymob:**
+  - [ ] عملية دفع بطاقة ناجحة -> تتحول `orders.status` إلى `paid` ويُمنح التسجيل تلقائياً.
+  - [ ] عملية دفع مرفوضة -> `failed` دون منح وصول للدورة.
+  - [ ] إرسال نفس حدث `webhook` مرتين -> التحقق من تجاهل المكرر عبر `webhook_events` (`duplicate: true`).
+  - [ ] اختبار توقيع HMAC مزوّر -> رفض بـ `401`.
+  - [ ] اختبار استرداد (`refund` كامل وجزئي) من لوحة Paymob وتحديث حالة الطلب + سحب التسجيل عند الاسترداد الكامل.
+
+### Stripe (اختياري — معطّل افتراضياً)
+
+- [ ] عند التفعيل: ضبط `STRIPE_SECRET_KEY`، `STRIPE_WEBHOOK_SECRET`، `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`.
+- [ ] ضبط رابط Webhook: `https://<YOUR_DOMAIN>/api/webhooks/payments/stripe`.
+- [ ] تفعيل `stripe` من `/admin/commerce` -> **طرق الدفع**، وتنفيذ اختبارات البطاقة الناجحة/المرفوضة/المكررة/الاسترداد في Stripe Test Mode.
+
+### طرق الدفع اليدوية (`vodafone_cash`, `instapay`, `bank_transfer`, `fawry_cash`)
+
+- [ ] تحديث أرقام المحافظ، عنوان InstaPay، رقم الـ IBAN، وكود فوري في `/admin/commerce` -> **طرق الدفع**.
+- [ ] التحقق من أن حاوية `payment-receipts` خاصة (`public = false`) وأن المعاينة لا تتم إلا عبر Signed URLs لمالك الإيصال أو حاملي صلاحية `commerce.read`.
+
+## 3) البريد الإلكتروني المخصص (`SMTP`) والنطاق و`Cron`
+
+- [ ] ضبط متغيرات SMTP المخصص (Resend / Postmark / SES) في Vercel:
+  - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`
+- [ ] ربط سجلات DNS للنطاق (`SPF`, `DKIM`, `DMARC`) وتحديث `NEXT_PUBLIC_APP_URL` إلى `https://<YOUR_DOMAIN>`.
+- [ ] ضبط `MOCK_WEBHOOK_SECRET` **غير معرّف** في الإنتاج (لإغلاق `MockPaymentProvider` نهائياً في الإنتاج).
+- [ ] ضبط `CRON_SECRET` لعمل وظيفة تنظيف الوسائط المعلقة `/api/cron/cleanup-media`.
+- [ ] ضبط `UPSTASH_REDIS_REST_URL` و`UPSTASH_REDIS_REST_TOKEN` لتحديد المعدل الموزَّع في الإنتاج (مع استمرار Postgres RPC كبديل مغلق عند التعذر).
+
+## 4) الأمان والتحقق النهائي قبل فتح المنصة للجمهور
+
+- [ ] تفعيل وضع الحماية على النطاق (HTTPS إجباري + Vercel Firewall / Rate Limiting).
+- [ ] التحقق من `ALLOW_TEST_USERS` غير مضبوط في بيئة الإنتاج.
+- [ ] التحقق من نجاح `/api/health`، `/courses`، `/mushaf` (أو `/quran-sources`)، `/orders`، `/admin/commerce`.
+- [ ] فحص سجل التدقيق `/admin/audit-log` للتأكد من تسجيل جميع عمليات الموافقة والاسترداد والتسجيل اليدوي.

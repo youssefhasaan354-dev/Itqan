@@ -39,6 +39,12 @@ export async function Navbar({
             {t("home")}
           </Link>
           <Link
+            href="/courses"
+            className="transition-colors hover:text-[var(--accent-gold)]"
+          >
+            {t("courses")}
+          </Link>
+          <Link
             href="/quran-sources"
             className="transition-colors hover:text-[var(--accent-gold)]"
           >

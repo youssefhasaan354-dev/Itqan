@@ -325,3 +325,37 @@ export function validateMediaHeaderBytes(
 
   return { valid: false, error: "نوع الملف غير مدعوم للتحقق الثنائي." };
 }
+
+export const RECEIPT_MAX_BYTES = 5 * 1024 * 1024; // 5 MB
+export const RECEIPT_ALLOWED_MIMES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "application/pdf",
+]);
+
+export function validateReceiptUploadDeclaration(
+  declaredMime: string,
+  sizeBytes: number
+): { valid: true; extension: string } | { valid: false; error: string } {
+  const mime = declaredMime.trim().toLowerCase();
+  if (!RECEIPT_ALLOWED_MIMES.has(mime)) {
+    return {
+      valid: false,
+      error: "صيغة الإيصال غير مدعومة. الصيغ المسموحة: JPG, PNG, WebP, PDF.",
+    };
+  }
+  if (!Number.isFinite(sizeBytes) || sizeBytes <= 0) {
+    return { valid: false, error: "حجم ملف الإيصال غير صالح." };
+  }
+  if (sizeBytes > RECEIPT_MAX_BYTES) {
+    return {
+      valid: false,
+      error: "حجم الإيصال يتجاوز الحد الأقصى المسموح (٥ ميجابايت).",
+    };
+  }
+  return {
+    valid: true,
+    extension: MIME_DEFAULT_EXT[mime] ?? "bin",
+  };
+}

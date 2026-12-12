@@ -32,6 +32,26 @@ describe("CSV export formula injection neutralization", () => {
     expect(doc.startsWith("\uFEFF")).toBe(true);
     expect(doc).toContain('"\'=SUM(1,2)"');
   });
+
+  it("neutralizes =HYPERLINK(...), @SUM(...), +cmd, and -1+1 across every text column", () => {
+    const doc = buildCsvDocument(
+      ["العمود الأول", "العمود الثاني", "العمود الثالث", "العمود الرابع"],
+      [
+        [
+          '=HYPERLINK("https://evil.test","اضغط")',
+          "@SUM(A1:B2)",
+          "+cmd|' /C calc'!A0",
+          "-1+1",
+        ],
+      ]
+    );
+    const lines = doc.replace("\uFEFF", "").split("\r\n");
+    const rowLine = lines[1] ?? "";
+    expect(rowLine).toContain("\"'=HYPERLINK");
+    expect(rowLine).toContain('"\'@SUM(A1:B2)"');
+    expect(rowLine).toContain("\"'+" + "cmd|' /C calc'!A0\"");
+    expect(rowLine).toContain('"\'-1+1"');
+  });
 });
 
 describe("Phase 2c-3 Zod schemas", () => {

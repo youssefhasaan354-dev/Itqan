@@ -74,3 +74,22 @@
 1. أنشئ مشروع Supabase منفصل للإنتاج وطبق عليه الترحيلات عبر `npx supabase db push --remote`.
 2. شغّل `pnpm import-quran` و`pnpm verify-quran` موجهَين لقاعدة الإنتاج وراجع تقرير العينة يدوياً.
 3. أضف متغيرات البيئة في إعدادات مشروع Vercel (مع تفعيل مزود SMTP مخصص وبوابة Paymob عند الإطلاق).
+
+## دليل التشغيل والنشر للإنتاج (Production Deployment Runbook)
+
+1. **البيئة التجريبية أولاً (Staging / `itqan-dev` First):**
+   - اختبر كل ترحيل قاعدة بيانات أولاً على مشروع التطوير/التجربة (`itqan-dev`) وشغّل `ALLOW_TEST_USERS=true pnpm test:rls` و`pnpm test:e2e`.
+   - يُمنع منعاً باتاً تشغيل `test:rls` أو `seed-demo` أو `check-test-users` ضد قاعدة الإنتاج (محمية بحارس `project_environment = 'production'`).
+2. **النسخ الاحتياطي قبل أي دفع ترحيلات (Backup Before Push):**
+   - أنشئ نسخة احتياطية يدوية (Snapshot) من لوحة Supabase أو عبر `supabase db dump` قبل تطبيق أي ترحيل جديد على الإنتاج.
+   - تأكد من تعيين `site_settings.project_environment = 'production'` على قاعدة الإنتاج.
+3. **ترتيب الترحيلات المعتمد (`0001` → `0019+`):**
+   - طبّق الترحيلات بالترتيب التسلسلي (`pnpm exec supabase db push --remote`).
+   - ملاحظة PostgreSQL: الترحيلات التي تضيف قيماً جديدة لـ `ENUM` (مثل `0013` و`0018`) يجب أن تُنفَّذ في معاملة منفصلة عن الترحيلات التي تستخدمها (`0014` و`0019`).
+4. **بوابات التحقق بعد النشر (Post-Deploy Verification):**
+   - تحقق من `/api/health` وصفحة `/quran-sources` و`/courses`.
+   - نفّذ `pnpm verify-quran` وتأكد من عدم وجود أي مفاتيح مسرّبة (`pnpm check:secrets`).
+5. **خطة التراجع (Rollback Notes):**
+   - **واجهة Next.js (Vercel):** استخدم Instant Rollback في Vercel للعودة فوراً إلى آخر نشر مستقر عند ظهور خطأ برمجي.
+   - **قاعدة البيانات:** لا تحذف أو تعدّل ترحيلاً مطبَّقاً؛ أنشئ ترحيلاً تصحيحياً جديداً، أو استعد النسخة الاحتياطية المأخوذة قبل الترقية عند تغييرات المخطط الحرجة.
+   - **إيقاف الطوارئ:** فعّل وضع الصيانة من `/admin/settings` إذا لزم عزل الزوار أثناء الاستعادة.

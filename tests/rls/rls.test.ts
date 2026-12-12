@@ -59,6 +59,7 @@ let studentB: CreatedUser;
 let teacherA: CreatedUser;
 let teacherB: CreatedUser;
 let adminUser: CreatedUser;
+let financeUser: CreatedUser;
 let superAdminUser: CreatedUser;
 
 let roleIds: Record<string, string> = {};
@@ -94,13 +95,17 @@ let contactMsgTestId = "";
 let announcementDraftId = "";
 let notificationBId = "";
 let emailTplTestId = "";
+let pendingOrderAId = "";
+let receiptBId = "";
+let receiptBStoragePath = "";
+let disabledMethodId = "";
 let paidStoragePath = "";
 let recitationStoragePath = "";
 let auditTestId = "";
 
 async function createAndSignInUser(
   label: string,
-  roleSlug: "student" | "teacher" | "admin" | "super_admin",
+  roleSlug: "student" | "teacher" | "admin" | "finance" | "super_admin",
   isTeacher = false
 ): Promise<CreatedUser> {
   const email = `${runTag}_${label}@example.invalid`;
@@ -160,15 +165,23 @@ beforeAll(async () => {
 
   roleIds = Object.fromEntries(rolesData.map((r) => [r.slug, r.id]));
 
-  [studentA, studentB, teacherA, teacherB, adminUser, superAdminUser] =
-    await Promise.all([
-      createAndSignInUser("student_a", "student"),
-      createAndSignInUser("student_b", "student"),
-      createAndSignInUser("teacher_a", "teacher", true),
-      createAndSignInUser("teacher_b", "teacher", true),
-      createAndSignInUser("admin", "admin"),
-      createAndSignInUser("super_admin", "super_admin"),
-    ]);
+  [
+    studentA,
+    studentB,
+    teacherA,
+    teacherB,
+    adminUser,
+    financeUser,
+    superAdminUser,
+  ] = await Promise.all([
+    createAndSignInUser("student_a", "student"),
+    createAndSignInUser("student_b", "student"),
+    createAndSignInUser("teacher_a", "teacher", true),
+    createAndSignInUser("teacher_b", "teacher", true),
+    createAndSignInUser("admin", "admin"),
+    createAndSignInUser("finance", "finance"),
+    createAndSignInUser("super_admin", "super_admin"),
+  ]);
 
   // Seed throwaway track, courses, module, paid lesson, enrollment, progress, order, private media
   const { data: track, error: trackErr } = await adminService
@@ -733,6 +746,64 @@ beforeAll(async () => {
       body_html: "<p>مرحباً</p>",
     });
   }
+
+  // Phase 3a fixtures: pending order for studentA, receipt for studentB in payment-receipts, disabled payment method
+  receiptBStoragePath = `${studentB.id}/${runTag}-receipt.png`;
+  await adminService.storage
+    .from("payment-receipts")
+    .upload(
+      receiptBStoragePath,
+      Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+      { contentType: "image/png", upsert: true }
+    );
+
+  const [{ data: ordPendingA }, { data: recB }, { data: disMethod }] =
+    await Promise.all([
+      adminService
+        .from("orders")
+        .insert({
+          order_number: `ITQ-RLS-${runTag}`,
+          user_id: studentA.id,
+          course_id: courseBId,
+          subtotal_cents: 20000,
+          discount_cents: 0,
+          total_cents: 20000,
+          currency: "EGP",
+          payment_provider: "manual",
+          status: "pending",
+        })
+        .select("id")
+        .single(),
+      adminService
+        .from("manual_payment_receipts")
+        .insert({
+          order_id: orderBId,
+          user_id: studentB.id,
+          bucket: "payment-receipts",
+          storage_path: receiptBStoragePath,
+          file_name: "receipt.png",
+          mime_type: "image/png",
+          size_bytes: 8,
+          upload_status: "ready",
+          review_status: "pending_review",
+        })
+        .select("id")
+        .single(),
+      adminService
+        .from("payment_methods")
+        .insert({
+          code: `rls_disabled_${runTag}`,
+          provider: "manual",
+          name_ar: "وسيلة معطلة RLS",
+          name_en: "Disabled RLS Method",
+          is_enabled: false,
+        })
+        .select("id")
+        .single(),
+    ]);
+  pendingOrderAId = ordPendingA?.id ?? "";
+  receiptBId = recB?.id ?? "";
+  disabledMethodId = disMethod?.id ?? "";
 });
 
 afterAll(async () => {
@@ -795,6 +866,26 @@ afterAll(async () => {
   if (pendingMediaId) {
     await adminService.from("media_assets").delete().eq("id", pendingMediaId);
   }
+  if (receiptBStoragePath) {
+    await adminService.storage
+      .from("payment-receipts")
+      .remove([receiptBStoragePath]);
+  }
+  if (receiptBId) {
+    await adminService
+      .from("manual_payment_receipts")
+      .delete()
+      .eq("id", receiptBId);
+  }
+  if (pendingOrderAId) {
+    await adminService.from("orders").delete().eq("id", pendingOrderAId);
+  }
+  if (disabledMethodId) {
+    await adminService
+      .from("payment_methods")
+      .delete()
+      .eq("id", disabledMethodId);
+  }
   if (orderBId) {
     await adminService.from("orders").delete().eq("id", orderBId);
   }
@@ -820,6 +911,7 @@ afterAll(async () => {
     teacherA?.id,
     teacherB?.id,
     adminUser?.id,
+    financeUser?.id,
     superAdminUser?.id,
   ].filter((id): id is string => Boolean(id));
 
@@ -1554,5 +1646,105 @@ describe("Supabase RLS Security Suite", () => {
     expect(tchACourseIds).toContain(courseAId);
     expect(tchACourseIds).not.toContain(courseBId);
     expect(tchAStudentIds).not.toContain(studentB.id);
+  });
+
+  it("enforces Phase 3a payment RLS: isolates orders/receipts, blocks student self-pay/amount tampering, restricts approval to finance/admin", async () => {
+    const anonClient = makeClient();
+
+    // 1. Student A CANNOT read student B's receipt row or private receipt file
+    const [{ data: stuReadRecB }, { data: stuSignRec, error: stuSignErr }] =
+      await Promise.all([
+        studentA.client
+          .from("manual_payment_receipts")
+          .select("id")
+          .eq("id", receiptBId),
+        studentA.client.storage
+          .from("payment-receipts")
+          .createSignedUrl(receiptBStoragePath, 60),
+      ]);
+    expect(stuReadRecB ?? []).toHaveLength(0);
+    expect(Boolean(stuSignErr) || !stuSignRec?.signedUrl).toBe(true);
+
+    // 2. Student A CANNOT insert orders, mark own pending order paid, or alter total_cents
+    const [{ error: stuOrdIns }, { data: stuOrdUpd }, { data: stuOrdTamper }] =
+      await Promise.all([
+        studentA.client.from("orders").insert({
+          order_number: `HACK-${runTag}`,
+          user_id: studentA.id,
+          course_id: courseBId,
+          total_cents: 0,
+          status: "paid",
+        }),
+        studentA.client
+          .from("orders")
+          .update({ status: "paid" })
+          .eq("id", pendingOrderAId)
+          .select("id"),
+        studentA.client
+          .from("orders")
+          .update({ total_cents: 1 })
+          .eq("id", pendingOrderAId)
+          .select("id"),
+      ]);
+    expect(stuOrdIns).not.toBeNull();
+    expect(stuOrdUpd ?? []).toHaveLength(0);
+    expect(stuOrdTamper ?? []).toHaveLength(0);
+
+    // 3. Student A & Teacher A CANNOT approve manual receipts or see/modify disabled payment methods
+    const [
+      { data: stuRecUpd },
+      { data: tchRecUpd },
+      { data: anonDisabledPm },
+      { data: stuPmWrite },
+      { error: stuPmInsertErr },
+    ] = await Promise.all([
+      studentA.client
+        .from("manual_payment_receipts")
+        .update({ review_status: "approved" })
+        .eq("id", receiptBId)
+        .select("id"),
+      teacherA.client
+        .from("manual_payment_receipts")
+        .update({ review_status: "approved" })
+        .eq("id", receiptBId)
+        .select("id"),
+      anonClient
+        .from("payment_methods")
+        .select("id")
+        .eq("id", disabledMethodId),
+      studentA.client
+        .from("payment_methods")
+        .update({ is_enabled: true })
+        .eq("id", disabledMethodId)
+        .select("id"),
+      studentA.client.from("payment_methods").insert({
+        code: `hack-pm-${runTag}`,
+        provider: "manual",
+        name_ar: "طريقة مخترقة",
+        name_en: "Hacked Method",
+      }),
+    ]);
+    expect(stuRecUpd ?? []).toHaveLength(0);
+    expect(tchRecUpd ?? []).toHaveLength(0);
+    expect(anonDisabledPm ?? []).toHaveLength(0);
+    expect(stuPmWrite ?? []).toHaveLength(0);
+    expect(stuPmInsertErr).not.toBeNull();
+
+    // 4. Finance role (commerce.read + commerce.write) CAN read and approve manual receipts
+    const [{ data: finRecRead }, { data: finRecUpd, error: finUpdErr }] =
+      await Promise.all([
+        financeUser.client
+          .from("manual_payment_receipts")
+          .select("id")
+          .eq("id", receiptBId),
+        financeUser.client
+          .from("manual_payment_receipts")
+          .update({ review_status: "approved" })
+          .eq("id", receiptBId)
+          .select("id"),
+      ]);
+    expect(finRecRead).toHaveLength(1);
+    expect(finUpdErr).toBeNull();
+    expect(finRecUpd).toHaveLength(1);
   });
 });

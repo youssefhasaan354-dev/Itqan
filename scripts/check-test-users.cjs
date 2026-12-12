@@ -132,7 +132,7 @@ async function main() {
       .from("orders")
       .delete()
       .eq("user_id", u.id)
-      .ilike("order_number", "ORD-rls%");
+      .or("order_number.ilike.ORD-rls%,order_number.ilike.ITQ-RLS-%");
     if (ordErr) console.warn("orders cleanup warn:", ordErr.message);
 
     const { error: crErr1 } = await supabase

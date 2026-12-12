@@ -9,12 +9,20 @@ import {
   type SimpleOption,
 } from "@/features/admin/commerce/coupons-enrollments-tabs";
 import {
+  PaymentMethodsTab,
+  PendingReceiptsTab,
+  type AdminManualReceiptRow,
+  type AdminPaymentMethodRow,
+} from "@/features/admin/commerce/methods-approvals-tabs";
+import {
   OrdersTab,
   type AdminOrderRow,
 } from "@/features/admin/commerce/orders-tab";
 
 export function CommerceClient({
   initialOrders,
+  initialReceipts,
+  initialMethods,
   initialCoupons,
   initialEnrollments,
   users,
@@ -24,6 +32,8 @@ export function CommerceClient({
   canWriteEnrollments,
 }: {
   initialOrders: AdminOrderRow[];
+  initialReceipts: AdminManualReceiptRow[];
+  initialMethods: AdminPaymentMethodRow[];
   initialCoupons: AdminCouponRow[];
   initialEnrollments: AdminEnrollmentRow[];
   users: SimpleOption[];
@@ -33,14 +43,18 @@ export function CommerceClient({
   canWriteEnrollments: boolean;
 }) {
   const defaultTab = canReadCommerce ? "orders" : "enrollments";
-  const [tab, setTab] = useState<"orders" | "coupons" | "enrollments">(
-    defaultTab
-  );
+  const [tab, setTab] = useState<
+    "orders" | "receipts" | "methods" | "coupons" | "enrollments"
+  >(defaultTab);
   const [showDeleted, setShowDeleted] = useState(false);
   const [feedback, setFeedback] = useState<{
     type: "ok" | "err";
     text: string;
   } | null>(null);
+
+  const pendingReceiptsCount = initialReceipts.filter(
+    (r) => r.uploadStatus === "ready" && r.reviewStatus === "pending_review"
+  ).length;
 
   return (
     <div className="space-y-6">
@@ -50,18 +64,18 @@ export function CommerceClient({
             التجارة والمدفوعات والتسجيل اليدوي
           </h1>
           <p className="mt-1 text-sm text-[var(--text-muted)]">
-            متابعة الطلبات والاسترداد، قسائم الخصم، ومنح التسجيل اليدوي الموثّق
-            في سجل التدقيق.
+            مراجعة الإيصالات اليدوية، إدارة طرق الدفع، الطلبات والاسترداد،
+            القسائم، والتسجيل اليدوي الموثّق.
           </p>
         </div>
 
-        {tab === "coupons" && (
+        {(tab === "coupons" || tab === "methods") && (
           <button
             type="button"
             onClick={() => setShowDeleted((v) => !v)}
             className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-2 text-xs font-medium hover:border-[var(--border-gold)]"
           >
-            {showDeleted ? "عرض القسائم النشطة" : "عرض المحذوفات"}
+            {showDeleted ? "عرض العناصر النشطة" : "عرض المحذوفات"}
           </button>
         )}
       </div>
@@ -81,6 +95,38 @@ export function CommerceClient({
             }`}
           >
             الطلبات والمدفوعات
+          </button>
+        )}
+        {canReadCommerce && (
+          <button
+            type="button"
+            onClick={() => {
+              setTab("receipts");
+              setFeedback(null);
+            }}
+            className={`rounded-xl px-4 py-2 text-sm font-medium ${
+              tab === "receipts"
+                ? "bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]"
+                : "bg-[var(--bg-elevated)] text-[var(--text-secondary)]"
+            }`}
+          >
+            مراجعة الإيصالات ({pendingReceiptsCount})
+          </button>
+        )}
+        {canWriteCommerce && (
+          <button
+            type="button"
+            onClick={() => {
+              setTab("methods");
+              setFeedback(null);
+            }}
+            className={`rounded-xl px-4 py-2 text-sm font-medium ${
+              tab === "methods"
+                ? "bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]"
+                : "bg-[var(--bg-elevated)] text-[var(--text-secondary)]"
+            }`}
+          >
+            طرق الدفع
           </button>
         )}
         {canWriteCommerce && (
@@ -134,6 +180,20 @@ export function CommerceClient({
         <OrdersTab
           initialOrders={initialOrders}
           canWriteCommerce={canWriteCommerce}
+          onFeedback={setFeedback}
+        />
+      )}
+      {tab === "receipts" && canReadCommerce && (
+        <PendingReceiptsTab
+          initialReceipts={initialReceipts}
+          canWriteCommerce={canWriteCommerce}
+          onFeedback={setFeedback}
+        />
+      )}
+      {tab === "methods" && canWriteCommerce && (
+        <PaymentMethodsTab
+          initialMethods={initialMethods}
+          showDeleted={showDeleted}
           onFeedback={setFeedback}
         />
       )}

@@ -4,6 +4,7 @@ import { Receipt } from "lucide-react";
 import { useState, useTransition } from "react";
 import { CsvExportButton } from "@/components/admin/csv-export-button";
 import { updateOrderPaymentAction } from "@/features/admin/commerce-actions";
+import type { OrderStatus } from "@/lib/payments/state-machine";
 
 export interface AdminOrderRow {
   id: string;
@@ -12,20 +13,31 @@ export interface AdminOrderRow {
   userLabel: string;
   courseTitle: string;
   totalCents: number;
+  refundedCents: number;
   currency: string;
-  status: "pending" | "paid" | "failed" | "refunded" | "cancelled";
+  status: OrderStatus;
   refundReason: string;
   paymentId: string | null;
   paymentProvider: string;
-  paymentStatus: "initiated" | "succeeded" | "failed" | "refunded" | null;
+  paymentStatus:
+    | "initiated"
+    | "pending_review"
+    | "succeeded"
+    | "failed"
+    | "refunded"
+    | "partially_refunded"
+    | null;
   createdAt: string;
 }
 
-const ORDER_STATUS_LABELS: Record<AdminOrderRow["status"], string> = {
+const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
+  created: "تم الإنشاء",
   pending: "قيد الانتظار",
+  pending_review: "بانتظار المراجعة",
   paid: "مدفوع",
-  failed: "فشل",
-  refunded: "مسترد",
+  failed: "فاشل / مرفوض",
+  refunded: "مسترد بالكامل",
+  partially_refunded: "مسترد جزئياً",
   cancelled: "ملغى",
 };
 
@@ -43,11 +55,17 @@ export function OrdersTab({
   const [selectedOrder, setSelectedOrder] = useState<AdminOrderRow | null>(
     null
   );
-  const [orderStatus, setOrderStatus] =
-    useState<AdminOrderRow["status"]>("pending");
+  const [orderStatus, setOrderStatus] = useState<OrderStatus>("pending");
   const [paymentStatus, setPaymentStatus] = useState<
-    "initiated" | "succeeded" | "failed" | "refunded" | ""
+    | "initiated"
+    | "pending_review"
+    | "succeeded"
+    | "failed"
+    | "refunded"
+    | "partially_refunded"
+    | ""
   >("");
+  const [refundAmountCents, setRefundAmountCents] = useState("");
   const [refundReason, setRefundReason] = useState("");
   const [isPending, startTransition] = useTransition();
 
@@ -60,6 +78,7 @@ export function OrdersTab({
     setOrderStatus(o.status);
     setPaymentStatus(o.paymentStatus ?? "");
     setRefundReason(o.refundReason);
+    setRefundAmountCents("");
   }
 
   function handleSave(e: React.FormEvent) {
@@ -70,6 +89,9 @@ export function OrdersTab({
         orderId: selectedOrder.id,
         orderStatus,
         paymentStatus: paymentStatus || undefined,
+        refundAmountCents: refundAmountCents
+          ? Number(refundAmountCents)
+          : undefined,
         refundReason,
       });
       if (!res.ok) {
@@ -115,7 +137,8 @@ export function OrdersTab({
             "رقم الطلب",
             "المستخدم",
             "الدورة",
-            "المبلغ",
+            "المبلغ (بالقروش)",
+            "المسترد (بالقروش)",
             "العملة",
             "حالة الطلب",
             "بوابة الدفع",
@@ -126,7 +149,8 @@ export function OrdersTab({
             o.orderNumber,
             o.userLabel,
             o.courseTitle,
-            (o.totalCents / 100).toFixed(2),
+            o.totalCents,
+            o.refundedCents,
             o.currency,
             ORDER_STATUS_LABELS[o.status],
             o.paymentProvider,
@@ -192,7 +216,7 @@ export function OrdersTab({
           </h2>
           {!selectedOrder ? (
             <p className="text-xs text-[var(--text-muted)]">
-              اختر طلباً من الجدول لعرض تفاصيل الدفع أو تحديث حالة الاسترداد.
+              اختر طلباً من الجدول لعرض تفاصيل الدفع أو تطبيق انتقال حالة معتمد.
             </p>
           ) : (
             <form onSubmit={handleSave} className="space-y-3 text-xs">
@@ -206,17 +230,22 @@ export function OrdersTab({
               <p>
                 <strong>البوابة:</strong> {selectedOrder.paymentProvider || "-"}
               </p>
+              <p>
+                <strong>المسترد حالياً:</strong>{" "}
+                {(selectedOrder.refundedCents / 100).toFixed(2)}{" "}
+                {selectedOrder.currency}
+              </p>
 
               {canWriteCommerce && (
                 <>
                   <div>
-                    <label className="mb-1 block font-medium">حالة الطلب</label>
+                    <label className="mb-1 block font-medium">
+                      الحالة الجديدة
+                    </label>
                     <select
                       value={orderStatus}
                       onChange={(e) =>
-                        setOrderStatus(
-                          e.target.value as AdminOrderRow["status"]
-                        )
+                        setOrderStatus(e.target.value as OrderStatus)
                       }
                       className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2"
                     >
@@ -235,9 +264,11 @@ export function OrdersTab({
                         setPaymentStatus(
                           e.target.value as
                             | "initiated"
+                            | "pending_review"
                             | "succeeded"
                             | "failed"
                             | "refunded"
+                            | "partially_refunded"
                             | ""
                         )
                       }
@@ -245,11 +276,27 @@ export function OrdersTab({
                     >
                       <option value="">دون تغيير</option>
                       <option value="initiated">مبتدئ (initiated)</option>
+                      <option value="pending_review">بانتظار المراجعة</option>
                       <option value="succeeded">ناجح (succeeded)</option>
                       <option value="failed">فاشل (failed)</option>
+                      <option value="partially_refunded">مسترد جزئياً</option>
                       <option value="refunded">مسترد (refunded)</option>
                     </select>
                   </div>
+                  {orderStatus === "partially_refunded" && (
+                    <div>
+                      <label className="mb-1 block font-medium">
+                        مبلغ الاسترداد الجزئي (بالقروش / minor units)
+                      </label>
+                      <input
+                        type="number"
+                        min={1}
+                        value={refundAmountCents}
+                        onChange={(e) => setRefundAmountCents(e.target.value)}
+                        className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2"
+                      />
+                    </div>
+                  )}
                   <div>
                     <label className="mb-1 block font-medium">
                       سبب الاسترداد (إلزامي عند الاسترداد)

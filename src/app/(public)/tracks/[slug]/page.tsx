@@ -93,8 +93,9 @@ export default async function TrackDetailPage({
         ) : (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {data.courses.map((course) => (
-              <div
+              <Link
                 key={course.id}
+                href={`/courses/${course.slug}`}
                 className="flex flex-col justify-between gap-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-6 transition-colors hover:border-[var(--border-gold)]"
               >
                 <div className="space-y-2">
@@ -129,7 +130,7 @@ export default async function TrackDetailPage({
                     )}
                   </p>
                 )}
-              </div>
+              </Link>
             ))}
           </div>
         )}

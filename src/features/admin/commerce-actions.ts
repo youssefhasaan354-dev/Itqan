@@ -7,16 +7,23 @@ import {
   couponFormSchema,
   manualEnrollmentSchema,
   updateEnrollmentStatusSchema,
-  updateOrderPaymentSchema,
 } from "@/features/admin/phase2c3-schemas";
+import {
+  orderTransitionActionSchema,
+  paymentMethodFormSchema,
+  reviewManualReceiptSchema,
+} from "@/features/admin/phase3a-schemas";
 import type { ActionResult } from "@/features/admin/rbac-actions";
 import { writeAuditLog } from "@/lib/audit";
 import { assertActionPermission } from "@/lib/auth/session";
+import { applyVerifiedOrderTransition } from "@/lib/payments/order-service";
 import { consumeRateLimit } from "@/lib/security/rate-limit";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 function revalidateCommerce() {
   revalidatePath("/admin/commerce");
+  revalidatePath("/orders");
+  revalidatePath("/courses");
 }
 
 export async function upsertCouponAction(
@@ -274,7 +281,7 @@ export async function updateOrderPaymentAction(
     return { ok: false, error: "تجاوزت الحد المسموح لتعديل الطلبات حالياً." };
   }
 
-  const parsed = updateOrderPaymentSchema.safeParse(rawInput);
+  const parsed = orderTransitionActionSchema.safeParse(rawInput);
   if (!parsed.success) {
     return {
       ok: false,
@@ -286,51 +293,325 @@ export async function updateOrderPaymentAction(
   const admin = createSupabaseAdminClient();
   const { data: beforeOrder } = await admin
     .from("orders")
-    .select("*")
+    .select("total_cents, refunded_cents")
     .eq("id", input.orderId)
+    .is("deleted_at", null)
     .maybeSingle();
+
   if (!beforeOrder) return { ok: false, error: "الطلب غير موجود." };
 
-  const now = new Date().toISOString();
-  const isRefund =
-    input.orderStatus === "refunded" || input.paymentStatus === "refunded";
-  const orderPatch = {
-    status: input.orderStatus,
-    refund_reason: input.refundReason || beforeOrder.refund_reason,
-    refunded_at: isRefund ? (beforeOrder.refunded_at ?? now) : null,
+  let nextRefundedCents: number | undefined = undefined;
+  if (input.orderStatus === "refunded") {
+    nextRefundedCents = beforeOrder.total_cents;
+  } else if (input.orderStatus === "partially_refunded") {
+    const candidate =
+      beforeOrder.refunded_cents + (input.refundAmountCents ?? 0);
+    if (candidate > beforeOrder.total_cents) {
+      return {
+        ok: false,
+        error: "مجموع الاسترداد يتجاوز قيمة الطلب المدفوعة.",
+      };
+    }
+    nextRefundedCents = candidate;
+  }
+
+  const applied = await applyVerifiedOrderTransition({
+    orderId: input.orderId,
+    targetOrderStatus: input.orderStatus,
+    targetPaymentStatus: input.paymentStatus,
+    refundedCents: nextRefundedCents,
+    reason: input.refundReason,
+    actorId: auth.ctx.realUser.userId,
+    impersonatorId: auth.ctx.isImpersonating ? auth.ctx.realUser.userId : null,
+  });
+
+  if (!applied.ok) return { ok: false, error: applied.error };
+
+  revalidateCommerce();
+  return { ok: true, data: null, message: "تم تحديث حالة الطلب والدفع بنجاح." };
+}
+
+export async function upsertPaymentMethodAction(
+  rawInput: unknown
+): Promise<ActionResult<{ id: string }>> {
+  const auth = await assertActionPermission("commerce.write");
+  if (!auth.ok) return { ok: false, error: auth.error };
+
+  const parsed = paymentMethodFormSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message ?? "بيانات وسيلة الدفع غير صالحة.",
+    };
+  }
+
+  const input = parsed.data;
+  const admin = createSupabaseAdminClient();
+
+  if (input.id) {
+    const { data: beforeRow } = await admin
+      .from("payment_methods")
+      .select("*")
+      .eq("id", input.id)
+      .is("deleted_at", null)
+      .maybeSingle();
+    if (!beforeRow) return { ok: false, error: "وسيلة الدفع غير موجودة." };
+
+    const patch = {
+      code: input.code,
+      provider: input.provider,
+      name_ar: input.nameAr,
+      name_en: input.nameEn,
+      instructions_ar: input.instructionsAr,
+      account_identifier: input.accountIdentifier || null,
+      currency: input.currency,
+      requires_receipt: input.requiresReceipt,
+      is_enabled: input.isEnabled,
+      sort_order: input.sortOrder,
+    };
+
+    const { error } = await admin
+      .from("payment_methods")
+      .update(patch)
+      .eq("id", input.id);
+    if (error) {
+      return {
+        ok: false,
+        error:
+          error.code === "23505"
+            ? "رمز وسيلة الدفع مستخدم مسبقاً."
+            : "تعذر تحديث وسيلة الدفع.",
+      };
+    }
+
+    await writeAuditLog({
+      actorId: auth.ctx.realUser.userId,
+      impersonatorId: auth.ctx.isImpersonating
+        ? auth.ctx.realUser.userId
+        : null,
+      action: "update",
+      entityType: "payment_methods",
+      entityId: input.id,
+      beforeData: beforeRow,
+      afterData: patch,
+    });
+
+    revalidateCommerce();
+    return {
+      ok: true,
+      data: { id: input.id },
+      message: "تم تحديث وسيلة الدفع بنجاح.",
+    };
+  }
+
+  const insertPayload = {
+    code: input.code,
+    provider: input.provider,
+    name_ar: input.nameAr,
+    name_en: input.nameEn,
+    instructions_ar: input.instructionsAr,
+    account_identifier: input.accountIdentifier || null,
+    currency: input.currency,
+    requires_receipt: input.requiresReceipt,
+    is_enabled: input.isEnabled,
+    sort_order: input.sortOrder,
+    created_by: auth.ctx.realUser.userId,
   };
 
-  const { error: ordErr } = await admin
-    .from("orders")
-    .update(orderPatch)
-    .eq("id", input.orderId);
-  if (ordErr) return { ok: false, error: "تعذر تحديث حالة الطلب." };
-
-  if (input.paymentStatus) {
-    await admin
-      .from("payments")
-      .update({
-        status: input.paymentStatus,
-        refunded_at: input.paymentStatus === "refunded" ? now : null,
-      })
-      .eq("order_id", input.orderId);
+  const { data: created, error } = await admin
+    .from("payment_methods")
+    .insert(insertPayload)
+    .select("id")
+    .single();
+  if (error || !created) {
+    return {
+      ok: false,
+      error:
+        error?.code === "23505"
+          ? "رمز وسيلة الدفع مستخدم مسبقاً."
+          : "تعذر إضافة وسيلة الدفع.",
+    };
   }
 
   await writeAuditLog({
     actorId: auth.ctx.realUser.userId,
     impersonatorId: auth.ctx.isImpersonating ? auth.ctx.realUser.userId : null,
-    action: isRefund ? "refund_status_change" : "order_status_change",
-    entityType: "orders",
-    entityId: input.orderId,
-    beforeData: beforeOrder,
-    afterData: {
-      ...orderPatch,
-      payment_status: input.paymentStatus ?? null,
-    },
+    action: "create",
+    entityType: "payment_methods",
+    entityId: created.id,
+    beforeData: null,
+    afterData: insertPayload,
   });
 
   revalidateCommerce();
-  return { ok: true, data: null, message: "تم تحديث حالة الطلب والدفع." };
+  return {
+    ok: true,
+    data: { id: created.id },
+    message: "تمت إضافة وسيلة الدفع بنجاح.",
+  };
+}
+
+export async function softDeletePaymentMethodAction(
+  id: string
+): Promise<ActionResult<null>> {
+  const auth = await assertActionPermission("commerce.write");
+  if (!auth.ok) return { ok: false, error: auth.error };
+
+  const validId = z.string().uuid().safeParse(id);
+  if (!validId.success) return { ok: false, error: "المعرّف غير صالح." };
+
+  const admin = createSupabaseAdminClient();
+  const { data: beforeRow } = await admin
+    .from("payment_methods")
+    .select("*")
+    .eq("id", validId.data)
+    .is("deleted_at", null)
+    .maybeSingle();
+  if (!beforeRow) return { ok: false, error: "وسيلة الدفع غير موجودة." };
+
+  const now = new Date().toISOString();
+  const { error } = await admin
+    .from("payment_methods")
+    .update({ deleted_at: now, is_enabled: false })
+    .eq("id", validId.data);
+  if (error) return { ok: false, error: "تعذر حذف وسيلة الدفع." };
+
+  await writeAuditLog({
+    actorId: auth.ctx.realUser.userId,
+    impersonatorId: auth.ctx.isImpersonating ? auth.ctx.realUser.userId : null,
+    action: "soft_delete",
+    entityType: "payment_methods",
+    entityId: validId.data,
+    beforeData: beforeRow,
+    afterData: { deleted_at: now, is_enabled: false },
+  });
+
+  revalidateCommerce();
+  return { ok: true, data: null, message: "تم نقل وسيلة الدفع إلى المحذوفات." };
+}
+
+export async function restorePaymentMethodAction(
+  id: string
+): Promise<ActionResult<null>> {
+  const auth = await assertActionPermission("commerce.write");
+  if (!auth.ok) return { ok: false, error: auth.error };
+
+  const validId = z.string().uuid().safeParse(id);
+  if (!validId.success) return { ok: false, error: "المعرّف غير صالح." };
+
+  const admin = createSupabaseAdminClient();
+  const { data: beforeRow } = await admin
+    .from("payment_methods")
+    .select("*")
+    .eq("id", validId.data)
+    .not("deleted_at", "is", null)
+    .maybeSingle();
+  if (!beforeRow)
+    return { ok: false, error: "وسيلة الدفع غير موجودة بالمحذوفات." };
+
+  const { error } = await admin
+    .from("payment_methods")
+    .update({ deleted_at: null })
+    .eq("id", validId.data);
+  if (error) return { ok: false, error: "تعذر استعادة وسيلة الدفع." };
+
+  await writeAuditLog({
+    actorId: auth.ctx.realUser.userId,
+    impersonatorId: auth.ctx.isImpersonating ? auth.ctx.realUser.userId : null,
+    action: "restore",
+    entityType: "payment_methods",
+    entityId: validId.data,
+    beforeData: beforeRow,
+    afterData: { deleted_at: null },
+  });
+
+  revalidateCommerce();
+  return { ok: true, data: null, message: "تمت استعادة وسيلة الدفع." };
+}
+
+export async function getReceiptPreviewUrlAction(
+  receiptId: string
+): Promise<ActionResult<{ signedUrl: string }>> {
+  const auth = await assertActionPermission("commerce.read");
+  if (!auth.ok) return { ok: false, error: auth.error };
+
+  const validId = z.string().uuid().safeParse(receiptId);
+  if (!validId.success) return { ok: false, error: "معرّف الإيصال غير صالح." };
+
+  const admin = createSupabaseAdminClient();
+  const { data: receipt } = await admin
+    .from("manual_payment_receipts")
+    .select("bucket, storage_path")
+    .eq("id", validId.data)
+    .maybeSingle();
+  if (!receipt) return { ok: false, error: "الإيصال غير موجود." };
+
+  const { data, error } = await admin.storage
+    .from(receipt.bucket)
+    .createSignedUrl(receipt.storage_path, 300);
+  if (error || !data?.signedUrl) {
+    return { ok: false, error: "تعذر توليد رابط معاينة الإيصال." };
+  }
+
+  return {
+    ok: true,
+    data: { signedUrl: data.signedUrl },
+    message: "تم إنشاء رابط المعاينة.",
+  };
+}
+
+export async function reviewManualReceiptAction(
+  rawInput: unknown
+): Promise<ActionResult<null>> {
+  const auth = await assertActionPermission("commerce.write");
+  if (!auth.ok) return { ok: false, error: auth.error };
+
+  const parsed = reviewManualReceiptSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message ?? "بيانات المراجعة غير صالحة.",
+    };
+  }
+
+  const input = parsed.data;
+  const admin = createSupabaseAdminClient();
+  const { data: receipt } = await admin
+    .from("manual_payment_receipts")
+    .select("*")
+    .eq("id", input.receiptId)
+    .maybeSingle();
+
+  if (!receipt) return { ok: false, error: "الإيصال غير موجود." };
+  if (receipt.upload_status !== "ready") {
+    return { ok: false, error: "لم يكتمل رفع ملف الإيصال بعد." };
+  }
+
+  const isApprove = input.decision === "approved";
+  const applied = await applyVerifiedOrderTransition({
+    orderId: receipt.order_id,
+    targetOrderStatus: isApprove ? "paid" : "failed",
+    targetPaymentStatus: isApprove ? "succeeded" : "failed",
+    reason: input.reason,
+    actorId: auth.ctx.realUser.userId,
+    impersonatorId: auth.ctx.isImpersonating ? auth.ctx.realUser.userId : null,
+    receiptId: receipt.id,
+    receiptReviewStatus: input.decision,
+    auditAction: isApprove
+      ? "manual_payment_approved"
+      : "manual_payment_rejected",
+  });
+
+  if (!applied.ok) return { ok: false, error: applied.error };
+
+  revalidateCommerce();
+  return {
+    ok: true,
+    data: null,
+    message: isApprove
+      ? "تم اعتماد الإيصال وتفعيل اشتراك الطالب تلقائياً."
+      : "تم رفض الإيصال وتسجيل السبب.",
+  };
 }
 
 export async function grantManualEnrollmentAction(

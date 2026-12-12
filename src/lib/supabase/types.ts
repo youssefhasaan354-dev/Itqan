@@ -667,6 +667,7 @@ export type Database = {
           deleted_at?: string | null;
         };
         Update: {
+          order_id?: string | null;
           source?: "purchase" | "free" | "manual_grant";
           status?: "active" | "revoked" | "expired";
           grant_reason?: string | null;
@@ -1272,13 +1273,30 @@ export type Database = {
           course_id: string | null;
           plan_id: string | null;
           coupon_id: string | null;
+          payment_method_id: string | null;
+          payment_provider:
+            "paymob" | "stripe" | "free" | "manual" | "mock" | null;
+          idempotency_key: string | null;
           subtotal_cents: number;
           discount_cents: number;
           total_cents: number;
+          refunded_cents: number;
           currency: string;
-          status: "pending" | "paid" | "failed" | "refunded" | "cancelled";
+          status:
+            | "created"
+            | "pending"
+            | "pending_review"
+            | "paid"
+            | "failed"
+            | "refunded"
+            | "partially_refunded"
+            | "cancelled";
           refund_reason: string | null;
           refunded_at: string | null;
+          reviewed_by: string | null;
+          reviewed_at: string | null;
+          review_note: string | null;
+          deleted_at: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -1289,18 +1307,51 @@ export type Database = {
           course_id?: string | null;
           plan_id?: string | null;
           coupon_id?: string | null;
+          payment_method_id?: string | null;
+          payment_provider?:
+            "paymob" | "stripe" | "free" | "manual" | "mock" | null;
+          idempotency_key?: string | null;
           subtotal_cents?: number;
           discount_cents?: number;
           total_cents?: number;
+          refunded_cents?: number;
           currency?: string;
-          status?: "pending" | "paid" | "failed" | "refunded" | "cancelled";
+          status?:
+            | "created"
+            | "pending"
+            | "pending_review"
+            | "paid"
+            | "failed"
+            | "refunded"
+            | "partially_refunded"
+            | "cancelled";
           refund_reason?: string | null;
           refunded_at?: string | null;
+          reviewed_by?: string | null;
+          reviewed_at?: string | null;
+          review_note?: string | null;
+          deleted_at?: string | null;
         };
         Update: {
-          status?: "pending" | "paid" | "failed" | "refunded" | "cancelled";
+          payment_method_id?: string | null;
+          payment_provider?:
+            "paymob" | "stripe" | "free" | "manual" | "mock" | null;
+          status?:
+            | "created"
+            | "pending"
+            | "pending_review"
+            | "paid"
+            | "failed"
+            | "refunded"
+            | "partially_refunded"
+            | "cancelled";
+          refunded_cents?: number;
           refund_reason?: string | null;
           refunded_at?: string | null;
+          reviewed_by?: string | null;
+          reviewed_at?: string | null;
+          review_note?: string | null;
+          deleted_at?: string | null;
           updated_at?: string;
         };
         Relationships: [];
@@ -1309,13 +1360,21 @@ export type Database = {
         Row: {
           id: string;
           order_id: string;
-          provider: "paymob" | "stripe" | "free";
+          provider: "paymob" | "stripe" | "free" | "manual" | "mock";
           provider_payment_id: string | null;
           idempotency_key: string;
           amount_cents: number;
+          refunded_cents: number;
           currency: string;
-          status: "initiated" | "succeeded" | "failed" | "refunded";
+          status:
+            | "initiated"
+            | "pending_review"
+            | "succeeded"
+            | "failed"
+            | "refunded"
+            | "partially_refunded";
           raw_webhook_payload: Json | null;
+          provider_metadata: Json;
           refunded_at: string | null;
           created_at: string;
           updated_at: string;
@@ -1323,20 +1382,155 @@ export type Database = {
         Insert: {
           id?: string;
           order_id: string;
-          provider: "paymob" | "stripe" | "free";
+          provider: "paymob" | "stripe" | "free" | "manual" | "mock";
           provider_payment_id?: string | null;
           idempotency_key: string;
           amount_cents: number;
+          refunded_cents?: number;
           currency?: string;
-          status?: "initiated" | "succeeded" | "failed" | "refunded";
+          status?:
+            | "initiated"
+            | "pending_review"
+            | "succeeded"
+            | "failed"
+            | "refunded"
+            | "partially_refunded";
           raw_webhook_payload?: Json | null;
+          provider_metadata?: Json;
           refunded_at?: string | null;
         };
         Update: {
-          status?: "initiated" | "succeeded" | "failed" | "refunded";
+          provider_payment_id?: string | null;
+          status?:
+            | "initiated"
+            | "pending_review"
+            | "succeeded"
+            | "failed"
+            | "refunded"
+            | "partially_refunded";
+          refunded_cents?: number;
+          raw_webhook_payload?: Json | null;
+          provider_metadata?: Json;
           refunded_at?: string | null;
           updated_at?: string;
         };
+        Relationships: [];
+      };
+      payment_methods: {
+        Row: {
+          id: string;
+          code: string;
+          provider: "paymob" | "stripe" | "free" | "manual" | "mock";
+          name_ar: string;
+          name_en: string;
+          instructions_ar: string;
+          account_identifier: string | null;
+          currency: string;
+          requires_receipt: boolean;
+          is_enabled: boolean;
+          sort_order: number;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+          deleted_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          code: string;
+          provider?: "paymob" | "stripe" | "free" | "manual" | "mock";
+          name_ar: string;
+          name_en: string;
+          instructions_ar?: string;
+          account_identifier?: string | null;
+          currency?: string;
+          requires_receipt?: boolean;
+          is_enabled?: boolean;
+          sort_order?: number;
+          created_by?: string | null;
+          deleted_at?: string | null;
+        };
+        Update: {
+          code?: string;
+          provider?: "paymob" | "stripe" | "free" | "manual" | "mock";
+          name_ar?: string;
+          name_en?: string;
+          instructions_ar?: string;
+          account_identifier?: string | null;
+          currency?: string;
+          requires_receipt?: boolean;
+          is_enabled?: boolean;
+          sort_order?: number;
+          deleted_at?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      manual_payment_receipts: {
+        Row: {
+          id: string;
+          order_id: string;
+          payment_id: string | null;
+          user_id: string;
+          payment_method_id: string | null;
+          bucket: string;
+          storage_path: string;
+          file_name: string;
+          mime_type: string;
+          size_bytes: number;
+          sender_reference: string | null;
+          upload_status: "pending" | "ready" | "failed";
+          review_status: "pending_review" | "approved" | "rejected";
+          review_reason: string | null;
+          reviewed_by: string | null;
+          reviewed_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          order_id: string;
+          payment_id?: string | null;
+          user_id: string;
+          payment_method_id?: string | null;
+          bucket?: string;
+          storage_path: string;
+          file_name: string;
+          mime_type: string;
+          size_bytes: number;
+          sender_reference?: string | null;
+          upload_status?: "pending" | "ready" | "failed";
+          review_status?: "pending_review" | "approved" | "rejected";
+          review_reason?: string | null;
+          reviewed_by?: string | null;
+          reviewed_at?: string | null;
+        };
+        Update: {
+          sender_reference?: string | null;
+          size_bytes?: number;
+          upload_status?: "pending" | "ready" | "failed";
+          review_status?: "pending_review" | "approved" | "rejected";
+          review_reason?: string | null;
+          reviewed_by?: string | null;
+          reviewed_at?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      webhook_events: {
+        Row: {
+          id: string;
+          provider: "paymob" | "stripe" | "free" | "manual" | "mock";
+          event_id: string;
+          payload_hash: string;
+          processed_at: string;
+        };
+        Insert: {
+          id?: string;
+          provider: "paymob" | "stripe" | "free" | "manual" | "mock";
+          event_id: string;
+          payload_hash: string;
+        };
+        Update: Record<string, never>;
         Relationships: [];
       };
       contact_messages: {
@@ -1559,6 +1753,31 @@ export type Database = {
           status: "scheduled" | "live" | "completed" | "cancelled";
           is_demo: boolean;
           meeting_provider: string;
+        };
+        Relationships: [];
+      };
+      public_teachers_view: {
+        Row: {
+          id: string;
+          full_name: string;
+          avatar_media_id: string | null;
+          bio_ar: string | null;
+          teacher_title_ar: string | null;
+          teacher_specialties: string[];
+        };
+        Relationships: [];
+      };
+      public_course_syllabus_view: {
+        Row: {
+          id: string;
+          course_id: string;
+          module_id: string;
+          slug: string;
+          title_ar: string;
+          lesson_type: "video" | "audio" | "article" | "quiz";
+          duration_seconds: number | null;
+          is_free_preview: boolean;
+          sort_order: number;
         };
         Relationships: [];
       };

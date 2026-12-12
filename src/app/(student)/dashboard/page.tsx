@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { signOutAction } from "@/app/(auth)/actions";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -34,14 +35,28 @@ export default async function StudentDashboardPage() {
             الثالثة.
           </p>
         </div>
-        <form action={signOutAction}>
-          <button
-            type="submit"
-            className="rounded-full border border-[var(--border-gold)] px-5 py-2 text-sm font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--gold)]"
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/courses"
+            className="rounded-full bg-[var(--accent-primary)] px-5 py-2 text-sm font-medium text-[var(--accent-primary-fg)]"
           >
-            تسجيل الخروج
-          </button>
-        </form>
+            تصفح الدورات
+          </Link>
+          <Link
+            href="/orders"
+            className="rounded-full border border-[var(--border-gold)] px-5 py-2 text-sm font-medium text-[var(--text-primary)]"
+          >
+            طلباتي
+          </Link>
+          <form action={signOutAction}>
+            <button
+              type="submit"
+              className="rounded-full border border-[var(--border-gold)] px-5 py-2 text-sm font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--gold)]"
+            >
+              تسجيل الخروج
+            </button>
+          </form>
+        </div>
       </div>
     </section>
   );
