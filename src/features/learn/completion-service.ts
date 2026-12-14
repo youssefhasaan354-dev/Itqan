@@ -1,8 +1,8 @@
 import "server-only";
 
-import crypto from "node:crypto";
 import { DEFAULT_SITE_CONFIG } from "@/config/site";
 import { writeAuditLog } from "@/lib/audit";
+import { generateCertificateVerificationCode } from "@/lib/certificates/code";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 function formatUtcDateKey(d: Date): string {
@@ -192,7 +192,7 @@ export async function maybeIssueCourseCertificate(params: {
       : Promise.resolve({ data: [] as Array<{ quiz_id: string }> }),
     admin
       .from("profiles")
-      .select("full_name")
+      .select("full_name, hide_name_on_certificates")
       .eq("id", params.userId)
       .maybeSingle(),
   ]);
@@ -213,10 +213,10 @@ export async function maybeIssueCourseCertificate(params: {
     };
   }
 
-  const year = new Date().getUTCFullYear();
-  const code = `ITQ-${year}-${crypto.randomBytes(4).toString("hex").toUpperCase()}`;
+  const code = generateCertificateVerificationCode();
   const studentName =
     profile?.full_name?.trim() || `طالب ${DEFAULT_SITE_CONFIG.platformNameAr}`;
+  const hideName = Boolean(profile?.hide_name_on_certificates);
 
   const { data: inserted, error: insErr } = await admin
     .from("certificates")
@@ -225,6 +225,7 @@ export async function maybeIssueCourseCertificate(params: {
       user_id: params.userId,
       course_id: params.courseId,
       student_name_snapshot: studentName,
+      hide_student_name: hideName,
       course_title_snapshot: course.title_ar,
     })
     .select("verification_code")

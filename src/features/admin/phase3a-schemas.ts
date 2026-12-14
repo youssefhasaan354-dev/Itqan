@@ -1,30 +1,47 @@
 import { z } from "zod";
+import { validateManualMethodCompleteness } from "@/lib/payments/method-validation";
 import { ORDER_STATUSES } from "@/lib/payments/state-machine";
 
-export const paymentMethodFormSchema = z.object({
-  id: z.string().uuid().optional(),
-  code: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .min(2, "رمز وسيلة الدفع مطلوب")
-    .max(50)
-    .regex(
-      /^[a-z0-9_-]+$/,
-      "يُسمح بالحروف الإنجليزية الصغيرة والأرقام والشرطات فقط"
-    ),
-  provider: z
-    .enum(["manual", "mock", "paymob", "stripe", "free"])
-    .default("manual"),
-  nameAr: z.string().trim().min(2, "الاسم بالعربية مطلوب").max(120),
-  nameEn: z.string().trim().min(2, "الاسم بالإنجليزية مطلوب").max(120),
-  instructionsAr: z.string().trim().max(2000).optional().default(""),
-  accountIdentifier: z.string().trim().max(200).optional().default(""),
-  currency: z.string().trim().toUpperCase().min(3).max(6).default("EGP"),
-  requiresReceipt: z.boolean().default(true),
-  isEnabled: z.boolean().default(true),
-  sortOrder: z.coerce.number().int().min(0).max(999).default(0),
-});
+export const paymentMethodFormSchema = z
+  .object({
+    id: z.string().uuid().optional(),
+    code: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .min(2, "رمز وسيلة الدفع مطلوب")
+      .max(50)
+      .regex(
+        /^[a-z0-9_-]+$/,
+        "يُسمح بالحروف الإنجليزية الصغيرة والأرقام والشرطات فقط"
+      ),
+    provider: z
+      .enum(["manual", "mock", "paymob", "stripe", "free"])
+      .default("manual"),
+    nameAr: z.string().trim().min(2, "الاسم بالعربية مطلوب").max(120),
+    nameEn: z.string().trim().min(2, "الاسم بالإنجليزية مطلوب").max(120),
+    instructionsAr: z.string().trim().max(2000).optional().default(""),
+    accountIdentifier: z.string().trim().max(200).optional().default(""),
+    currency: z.string().trim().toUpperCase().min(3).max(6).default("EGP"),
+    requiresReceipt: z.boolean().default(true),
+    isEnabled: z.boolean().default(true),
+    sortOrder: z.coerce.number().int().min(0).max(999).default(0),
+  })
+  .superRefine((d, ctx) => {
+    const check = validateManualMethodCompleteness({
+      provider: d.provider,
+      isEnabled: d.isEnabled,
+      instructionsAr: d.instructionsAr,
+      accountIdentifier: d.accountIdentifier,
+    });
+    if (!check.valid) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: check.error,
+        path: ["isEnabled"],
+      });
+    }
+  });
 
 export const reviewManualReceiptSchema = z
   .object({

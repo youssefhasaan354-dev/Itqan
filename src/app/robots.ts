@@ -12,6 +12,7 @@ export default function robots(): MetadataRoute.Robots {
       allow: [
         "/",
         "/courses",
+        "/mushaf",
         "/tracks",
         "/blog",
         "/live-sessions",

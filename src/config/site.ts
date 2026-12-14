@@ -25,6 +25,7 @@ export interface SiteConfig {
   defaultLocale: "ar" | "en";
   numeralStyle: NumeralStyle;
   googleOAuthEnabled: boolean;
+  publicMushafEnabled: boolean;
   maintenanceMode: boolean;
 }
 
@@ -46,6 +47,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
   defaultLocale: "ar",
   numeralStyle: "arabic_indic",
   googleOAuthEnabled: false,
+  publicMushafEnabled: true,
   maintenanceMode: false,
 };
 

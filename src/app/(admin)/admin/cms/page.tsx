@@ -4,6 +4,7 @@ import type {
   AdminTestimonialRow,
 } from "@/features/admin/cms/faq-testimonials-tabs";
 import type { LegalPageData } from "@/features/admin/cms/legal-pages-tab";
+import type { EditableHomeSection } from "@/features/admin/cms/home-sections-tab";
 import { requireAdminPageAccess } from "@/lib/auth/session";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
@@ -11,35 +12,46 @@ export default async function AdminCmsPage() {
   await requireAdminPageAccess("cms.write");
   const admin = createSupabaseAdminClient();
 
-  const [faqsRes, testimonialsRes, pagesRes, versionsRes, coursesRes] =
-    await Promise.all([
-      admin
-        .from("faqs")
-        .select("*")
-        .order("sort_order", { ascending: true })
-        .limit(200),
-      admin
-        .from("testimonials")
-        .select("*")
-        .order("sort_order", { ascending: true })
-        .limit(200),
-      admin
-        .from("pages_content")
-        .select("*")
-        .in("page_key", ["privacy", "terms"])
-        .eq("section_key", "main"),
-      admin
-        .from("pages_content_versions")
-        .select("*")
-        .in("page_key", ["privacy", "terms"])
-        .order("version_number", { ascending: false })
-        .limit(100),
-      admin
-        .from("courses")
-        .select("id, title_ar")
-        .is("deleted_at", null)
-        .order("title_ar", { ascending: true }),
-    ]);
+  const [
+    faqsRes,
+    testimonialsRes,
+    pagesRes,
+    homeSectionsRes,
+    versionsRes,
+    coursesRes,
+  ] = await Promise.all([
+    admin
+      .from("faqs")
+      .select("*")
+      .order("sort_order", { ascending: true })
+      .limit(200),
+    admin
+      .from("testimonials")
+      .select("*")
+      .order("sort_order", { ascending: true })
+      .limit(200),
+    admin
+      .from("pages_content")
+      .select("*")
+      .in("page_key", ["privacy", "terms"])
+      .eq("section_key", "main"),
+    admin
+      .from("pages_content")
+      .select("*")
+      .eq("page_key", "home")
+      .is("deleted_at", null),
+    admin
+      .from("pages_content_versions")
+      .select("*")
+      .in("page_key", ["privacy", "terms"])
+      .order("version_number", { ascending: false })
+      .limit(100),
+    admin
+      .from("courses")
+      .select("id, title_ar")
+      .is("deleted_at", null)
+      .order("title_ar", { ascending: true }),
+  ]);
 
   const initialFaqs: AdminFaqRow[] = (faqsRes.data ?? []).map((f) => ({
     id: f.id,
@@ -123,11 +135,65 @@ export default async function AdminCmsPage() {
     titleAr: c.title_ar,
   }));
 
+  const homeLabels: Record<EditableHomeSection["sectionKey"], string> = {
+    about: "عن المنصة",
+    what_you_study: "ماذا ستدرس؟",
+    how_it_works: "كيف تسير الدراسة؟",
+    final_cta: "الدعوة الختامية (CTA)",
+  };
+
+  const initialHomeSections: EditableHomeSection[] = (
+    ["about", "what_you_study", "how_it_works", "final_cta"] as const
+  ).map((sectionKey) => {
+    const row = (homeSectionsRes.data ?? []).find(
+      (r) => r.section_key === sectionKey
+    );
+    const c = (row?.content ?? {}) as Record<string, unknown>;
+    const rawArr =
+      sectionKey === "what_you_study"
+        ? c.items
+        : sectionKey === "how_it_works"
+          ? c.steps
+          : [];
+    const items = Array.isArray(rawArr)
+      ? rawArr.map((it) => {
+          const obj = (it ?? {}) as Record<string, unknown>;
+          return {
+            titleAr: typeof obj.title_ar === "string" ? obj.title_ar : "",
+            descriptionAr:
+              typeof obj.description_ar === "string" ? obj.description_ar : "",
+          };
+        })
+      : [];
+
+    return {
+      sectionKey,
+      labelAr: homeLabels[sectionKey],
+      eyebrowAr: typeof c.eyebrow_ar === "string" ? c.eyebrow_ar : "عن المنصة",
+      titleAr: typeof c.title_ar === "string" ? c.title_ar : "",
+      subtitleOrBodyAr:
+        typeof c.body_ar === "string"
+          ? c.body_ar
+          : typeof c.subtitle_ar === "string"
+            ? c.subtitle_ar
+            : "",
+      items,
+      ctaLabelAr: typeof c.cta_label_ar === "string" ? c.cta_label_ar : "",
+      ctaHref: typeof c.cta_href === "string" ? c.cta_href : "/register",
+      secondaryLabelAr:
+        typeof c.secondary_label_ar === "string" ? c.secondary_label_ar : "",
+      secondaryHref:
+        typeof c.secondary_href === "string" ? c.secondary_href : "/mushaf",
+      status: row?.status ?? "published",
+    };
+  });
+
   return (
     <CmsClient
       initialFaqs={initialFaqs}
       initialTestimonials={initialTestimonials}
       initialLegalPages={initialLegalPages}
+      initialHomeSections={initialHomeSections}
       courses={courses}
     />
   );

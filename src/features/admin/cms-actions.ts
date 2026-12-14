@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import {
   faqFormSchema,
+  homeSectionFormSchema,
   legalPageFormSchema,
   testimonialApprovalSchema,
   testimonialFormSchema,
@@ -728,5 +729,121 @@ export async function restoreLegalPageVersionAction(rawInput: {
       versionNumber: nextVersion,
     },
     message: "تمت استعادة الإصدار بنجاح.",
+  };
+}
+
+export async function saveHomeSectionAction(
+  rawInput: unknown
+): Promise<ActionResult<{ id: string }>> {
+  const auth = await assertActionPermission("cms.write");
+  if (!auth.ok) return { ok: false, error: auth.error };
+
+  const rl = await consumeRateLimit({
+    bucketKey: `cms-write:${auth.ctx.realUser.userId}`,
+    limit: 120,
+    windowSeconds: 3600,
+  });
+  if (!rl.allowed) {
+    return { ok: false, error: "تجاوزت الحد المسموح لتعديلات المحتوى حالياً." };
+  }
+
+  const parsed = homeSectionFormSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message ?? "بيانات القسم غير صالحة.",
+    };
+  }
+
+  const input = parsed.data;
+  const cleanText = (s: string) => stripHtmlToPlainText(s).trim();
+
+  let contentPayload: Record<string, unknown>;
+  if (input.sectionKey === "about") {
+    contentPayload = {
+      eyebrow_ar: cleanText(input.eyebrowAr) || "عن المنصة",
+      title_ar: cleanText(input.titleAr),
+      body_ar: cleanText(input.subtitleOrBodyAr),
+    };
+  } else if (input.sectionKey === "what_you_study") {
+    contentPayload = {
+      title_ar: cleanText(input.titleAr),
+      subtitle_ar: cleanText(input.subtitleOrBodyAr),
+      items: input.items.map((it) => ({
+        title_ar: cleanText(it.titleAr),
+        description_ar: cleanText(it.descriptionAr),
+      })),
+    };
+  } else if (input.sectionKey === "how_it_works") {
+    contentPayload = {
+      title_ar: cleanText(input.titleAr),
+      subtitle_ar: cleanText(input.subtitleOrBodyAr),
+      steps: input.items.map((it) => ({
+        title_ar: cleanText(it.titleAr),
+        description_ar: cleanText(it.descriptionAr),
+      })),
+    };
+  } else {
+    const safeHref = (raw: string, fallback: string) =>
+      raw.startsWith("/") ? raw : fallback;
+    contentPayload = {
+      title_ar: cleanText(input.titleAr),
+      body_ar: cleanText(input.subtitleOrBodyAr),
+      cta_label_ar: cleanText(input.ctaLabelAr) || "إنشاء حساب طالب",
+      cta_href: safeHref(input.ctaHref, "/register"),
+      secondary_label_ar:
+        cleanText(input.secondaryLabelAr) || "افتح المصحف الشريف",
+      secondary_href: safeHref(input.secondaryHref, "/mushaf"),
+    };
+  }
+
+  const admin = createSupabaseAdminClient();
+  const { data: beforeRow } = await admin
+    .from("pages_content")
+    .select("*")
+    .eq("page_key", "home")
+    .eq("section_key", input.sectionKey)
+    .maybeSingle();
+
+  const { data: upserted, error } = await admin
+    .from("pages_content")
+    .upsert(
+      {
+        page_key: "home",
+        section_key: input.sectionKey,
+        content: contentPayload as Json,
+        status: input.status,
+        published_at:
+          input.status === "published" ? new Date().toISOString() : null,
+      },
+      { onConflict: "page_key,section_key" }
+    )
+    .select("id")
+    .single();
+
+  if (error || !upserted) {
+    return { ok: false, error: "تعذر حفظ قسم الصفحة الرئيسية." };
+  }
+
+  await writeAuditLog({
+    actorId: auth.ctx.realUser.userId,
+    impersonatorId: auth.ctx.isImpersonating ? auth.ctx.realUser.userId : null,
+    action: beforeRow ? "update" : "create",
+    entityType: "pages_content",
+    entityId: upserted.id,
+    beforeData: beforeRow,
+    afterData: {
+      page_key: "home",
+      section_key: input.sectionKey,
+      content: contentPayload as Json,
+      status: input.status,
+    },
+  });
+
+  revalidateCms();
+  return {
+    ok: true,
+    data: { id: upserted.id },
+    message: "تم حفظ قسم الصفحة الرئيسية وتحديث الموقع العام.",
   };
 }

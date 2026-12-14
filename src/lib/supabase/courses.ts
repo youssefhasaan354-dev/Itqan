@@ -235,6 +235,8 @@ export async function getPublishedCourseDetail(
   };
 }
 
+import { isManualMethodReadyForCheckout } from "@/lib/payments/method-validation";
+
 export async function getEnabledPaymentMethods(): Promise<
   EnabledPaymentMethodInfo[]
 > {
@@ -244,20 +246,29 @@ export async function getEnabledPaymentMethods(): Promise<
   const { data } = await supabase
     .from("payment_methods")
     .select(
-      "id, code, provider, name_ar, instructions_ar, account_identifier, currency, requires_receipt"
+      "id, code, provider, name_ar, instructions_ar, account_identifier, currency, requires_receipt, is_enabled"
     )
     .eq("is_enabled", true)
     .is("deleted_at", null)
     .order("sort_order", { ascending: true });
 
-  return (data ?? []).map((m) => ({
-    id: m.id,
-    code: m.code,
-    provider: m.provider,
-    nameAr: m.name_ar,
-    instructionsAr: m.instructions_ar,
-    accountIdentifier: m.account_identifier,
-    currency: m.currency,
-    requiresReceipt: m.requires_receipt,
-  }));
+  return (data ?? [])
+    .filter((m) =>
+      isManualMethodReadyForCheckout({
+        provider: m.provider,
+        isEnabled: m.is_enabled,
+        instructionsAr: m.instructions_ar,
+        accountIdentifier: m.account_identifier,
+      })
+    )
+    .map((m) => ({
+      id: m.id,
+      code: m.code,
+      provider: m.provider,
+      nameAr: m.name_ar,
+      instructionsAr: m.instructions_ar,
+      accountIdentifier: m.account_identifier,
+      currency: m.currency,
+      requiresReceipt: m.requires_receipt,
+    }));
 }

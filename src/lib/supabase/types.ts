@@ -99,6 +99,7 @@ export type Database = {
           last_active_date: string | null;
           preferred_locale: string;
           preferred_reciter_id: string | null;
+          hide_name_on_certificates: boolean;
           created_at: string;
           updated_at: string;
           deleted_at: string | null;
@@ -133,6 +134,7 @@ export type Database = {
           last_active_date?: string | null;
           preferred_locale?: string;
           preferred_reciter_id?: string | null;
+          hide_name_on_certificates?: boolean;
           deleted_at?: string | null;
         };
         Relationships: [];
@@ -855,7 +857,7 @@ export type Database = {
         Row: {
           id: string;
           user_id: string;
-          target_type: "ayah" | "page" | "lesson" | "course";
+          target_type: "ayah" | "mushaf_page" | "lesson" | "course";
           lesson_id: string | null;
           course_id: string | null;
           surah_number: number | null;
@@ -867,7 +869,7 @@ export type Database = {
         Insert: {
           id?: string;
           user_id: string;
-          target_type: "ayah" | "page" | "lesson" | "course";
+          target_type: "ayah" | "mushaf_page" | "lesson" | "course";
           lesson_id?: string | null;
           course_id?: string | null;
           surah_number?: number | null;
@@ -915,6 +917,7 @@ export type Database = {
           user_id: string;
           course_id: string;
           student_name_snapshot: string;
+          hide_student_name: boolean;
           course_title_snapshot: string;
           issued_at: string;
           pdf_media_id: string | null;
@@ -927,6 +930,7 @@ export type Database = {
           user_id: string;
           course_id: string;
           student_name_snapshot: string;
+          hide_student_name?: boolean;
           course_title_snapshot: string;
           issued_at?: string;
           pdf_media_id?: string | null;
@@ -935,6 +939,7 @@ export type Database = {
         Update: {
           revoked_at?: string | null;
           pdf_media_id?: string | null;
+          hide_student_name?: boolean;
         };
         Relationships: [];
       };

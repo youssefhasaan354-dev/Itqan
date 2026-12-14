@@ -2124,4 +2124,164 @@ describe("Supabase RLS Security Suite", () => {
       await adminService.from("progress").delete().eq("id", progB!.id);
     }
   });
+
+  it("blocks student client forgery on attempts/progress/streaks/certificates/enrollments, keeps notes/bookmarks owner-writable, enforces disabled manual methods & certificate privacy", async () => {
+    const anonClient = makeClient();
+    const privCode = `A7B9-C4D6-E8F2-G3H5`;
+
+    const { data: privCert, error: privCertErr } = await adminService
+      .from("certificates")
+      .insert({
+        verification_code: privCode,
+        user_id: studentB.id,
+        course_id: courseBId,
+        student_name_snapshot: "اسم طالب مخفي",
+        hide_student_name: true,
+        course_title_snapshot: "دورة اختبار الخصوصية",
+      })
+      .select("id")
+      .single();
+    expect(privCertErr).toBeNull();
+
+    try {
+      // 1. Enrolled studentB CANNOT directly insert a passing quiz attempt via Supabase client
+      const { error: forgedAttemptErr } = await studentB.client
+        .from("attempts")
+        .insert({
+          quiz_id: pubQuizId,
+          user_id: studentB.id,
+          answers: {},
+          score_percentage: 100,
+          passed: true,
+        });
+      expect(forgedAttemptErr).not.toBeNull();
+
+      // 2. Enrolled studentB CANNOT directly insert/update progress as completed
+      const { error: forgedProgErr } = await studentB.client
+        .from("progress")
+        .upsert(
+          {
+            user_id: studentB.id,
+            course_id: courseBId,
+            lesson_id: lessonBPaidId,
+            watched_seconds: 999,
+            completed: true,
+          },
+          { onConflict: "user_id,lesson_id" }
+        );
+      expect(forgedProgErr).not.toBeNull();
+
+      // 3. Enrolled studentB CANNOT directly write learning_daily_stats or streak_count on profiles
+      const [
+        { error: forgedDailyErr },
+        { error: forgedStreakErr },
+        { error: forgedCertErr },
+        { error: forgedEnrollErr },
+      ] = await Promise.all([
+        studentB.client.from("learning_daily_stats").insert({
+          user_id: studentB.id,
+          seconds_studied: 9999,
+          lessons_completed: 50,
+          quizzes_submitted: 20,
+        }),
+        studentB.client
+          .from("profiles")
+          .update({ streak_count: 365 })
+          .eq("id", studentB.id),
+        studentB.client.from("certificates").insert({
+          verification_code: "FORG-ED23-4567-89AB",
+          user_id: studentB.id,
+          course_id: courseAId,
+          student_name_snapshot: "مزور",
+          course_title_snapshot: "مزور",
+        }),
+        studentB.client.from("enrollments").insert({
+          user_id: studentB.id,
+          course_id: courseAId,
+          source: "free",
+          status: "active",
+        }),
+      ]);
+      expect(forgedDailyErr).not.toBeNull();
+      expect(forgedStreakErr).not.toBeNull();
+      expect(forgedCertErr).not.toBeNull();
+      expect(forgedEnrollErr).not.toBeNull();
+
+      // 4. StudentB CAN directly write own note & bookmark, while studentA CANNOT overwrite them
+      const [
+        { data: ownNote, error: ownNoteErr },
+        { data: ownBm, error: ownBmErr },
+      ] = await Promise.all([
+        studentB.client
+          .from("notes")
+          .insert({
+            user_id: studentB.id,
+            lesson_id: lessonBPaidId,
+            body_text: `Own direct note ${runTag}`,
+          })
+          .select("id")
+          .single(),
+        studentB.client
+          .from("bookmarks")
+          .insert({
+            user_id: studentB.id,
+            target_type: "lesson",
+            lesson_id: lessonBPaidId,
+            course_id: courseBId,
+            label_ar: "علامة مباشرة",
+          })
+          .select("id")
+          .single(),
+      ]);
+      expect(ownNoteErr).toBeNull();
+      expect(ownBmErr).toBeNull();
+
+      const { data: crossNoteUpdate } = await studentA.client
+        .from("notes")
+        .update({ body_text: "tampered" })
+        .eq("id", ownNote!.id)
+        .select("id");
+      expect(crossNoteUpdate ?? []).toHaveLength(0);
+
+      await adminService.from("notes").delete().eq("id", ownNote!.id);
+      await adminService.from("bookmarks").delete().eq("id", ownBm!.id);
+
+      // 5. All 4 manual payment methods are disabled with empty instructions; enabling incomplete manual method fails DB constraint
+      const { data: manualRows } = await adminService
+        .from("payment_methods")
+        .select("code, is_enabled, instructions_ar, account_identifier")
+        .in("code", [
+          "vodafone_cash",
+          "instapay",
+          "bank_transfer",
+          "fawry_cash",
+        ]);
+      expect(manualRows ?? []).toHaveLength(4);
+      for (const m of manualRows ?? []) {
+        expect(m.is_enabled).toBe(false);
+        expect(m.instructions_ar).toBe("");
+        expect(m.account_identifier).toBeNull();
+      }
+
+      const { error: badManualEnableErr } = await adminService
+        .from("payment_methods")
+        .update({ is_enabled: true })
+        .eq("code", "instapay");
+      expect(badManualEnableErr).not.toBeNull();
+
+      // 6. Certificate RPC enforces >=12 chars & hides student_name_snapshot when hide_student_name=true
+      const [{ data: shortRes }, { data: hiddenRes }] = await Promise.all([
+        anonClient.rpc("verify_certificate_by_code", { p_code: "SHORT-123" }),
+        anonClient.rpc("verify_certificate_by_code", { p_code: privCode }),
+      ]);
+      expect((shortRes as Record<string, unknown>).found).toBe(false);
+      const hiddenObj = hiddenRes as Record<string, unknown>;
+      expect(hiddenObj.found).toBe(true);
+      expect(hiddenObj.hide_student_name).toBe(true);
+      expect(hiddenObj.student_name_snapshot).toBeNull();
+      expect(hiddenObj.user_id).toBeUndefined();
+    } finally {
+      await adminService.from("certificates").delete().eq("id", privCert!.id);
+    }
+  });
 });

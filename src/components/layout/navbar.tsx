@@ -45,10 +45,16 @@ export async function Navbar({
             {t("courses")}
           </Link>
           <Link
-            href="/quran-sources"
+            href="/mushaf"
             className="transition-colors hover:text-[var(--accent-gold)]"
           >
             {t("mushaf")}
+          </Link>
+          <Link
+            href="/quran-sources"
+            className="transition-colors hover:text-[var(--accent-gold)]"
+          >
+            {t("quranSources")}
           </Link>
           {canAccessAdmin && (
             <Link

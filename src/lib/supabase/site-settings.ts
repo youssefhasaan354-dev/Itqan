@@ -86,6 +86,7 @@ async function fetchSiteConfigUncached(): Promise<SiteConfig> {
       numeralStyle:
         data.numeral_style === "western" ? "western" : "arabic_indic",
       googleOAuthEnabled: toggles.google_oauth === true,
+      publicMushafEnabled: toggles.public_mushaf !== false,
       maintenanceMode: data.maintenance_mode === true,
     };
   } catch {

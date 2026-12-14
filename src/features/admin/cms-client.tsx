@@ -12,11 +12,16 @@ import {
   LegalPagesTab,
   type LegalPageData,
 } from "@/features/admin/cms/legal-pages-tab";
+import {
+  HomeSectionsTab,
+  type EditableHomeSection,
+} from "@/features/admin/cms/home-sections-tab";
 
 interface CmsClientProps {
   initialFaqs: AdminFaqRow[];
   initialTestimonials: AdminTestimonialRow[];
   initialLegalPages: LegalPageData[];
+  initialHomeSections: EditableHomeSection[];
   courses: SimpleCourseOption[];
 }
 
@@ -24,9 +29,12 @@ export function CmsClient({
   initialFaqs,
   initialTestimonials,
   initialLegalPages,
+  initialHomeSections,
   courses,
 }: CmsClientProps) {
-  const [tab, setTab] = useState<"faqs" | "testimonials" | "legal">("faqs");
+  const [tab, setTab] = useState<"faqs" | "testimonials" | "legal" | "home">(
+    "faqs"
+  );
   const [showDeleted, setShowDeleted] = useState(false);
   const [feedback, setFeedback] = useState<{
     type: "ok" | "err";
@@ -46,7 +54,7 @@ export function CmsClient({
           </p>
         </div>
 
-        {tab !== "legal" && (
+        {tab !== "legal" && tab !== "home" && (
           <button
             type="button"
             onClick={() => setShowDeleted((v) => !v)}
@@ -100,6 +108,20 @@ export function CmsClient({
         >
           الصفحات القانونية والإصدارات
         </button>
+        <button
+          type="button"
+          onClick={() => {
+            setTab("home");
+            setFeedback(null);
+          }}
+          className={`rounded-xl px-4 py-2 text-sm font-medium ${
+            tab === "home"
+              ? "bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]"
+              : "bg-[var(--bg-elevated)] text-[var(--text-secondary)]"
+          }`}
+        >
+          أقسام الصفحة الرئيسية
+        </button>
       </div>
 
       {feedback && (
@@ -133,6 +155,12 @@ export function CmsClient({
       {tab === "legal" && (
         <LegalPagesTab
           initialPages={initialLegalPages}
+          onFeedback={setFeedback}
+        />
+      )}
+      {tab === "home" && (
+        <HomeSectionsTab
+          initialSections={initialHomeSections}
           onFeedback={setFeedback}
         />
       )}

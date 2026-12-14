@@ -58,7 +58,7 @@ export default async function StudentDashboardPage() {
       .order("updated_at", { ascending: false }),
     admin
       .from("certificates")
-      .select("course_id, verification_code")
+      .select("course_id, verification_code, hide_student_name")
       .eq("user_id", userId)
       .is("revoked_at", null),
     admin
@@ -125,7 +125,13 @@ export default async function StudentDashboardPage() {
     (modulesRes.data ?? []).map((m, idx) => [m.id, idx])
   );
   const certMap = new Map(
-    (certsRes.data ?? []).map((c) => [c.course_id, c.verification_code])
+    (certsRes.data ?? []).map((c) => [
+      c.course_id,
+      {
+        code: c.verification_code,
+        hideStudentName: Boolean(c.hide_student_name),
+      },
+    ])
   );
   const progRows = progressRes.data ?? [];
   const completedLessonsByCourse = new Map<string, Set<string>>();
@@ -183,7 +189,8 @@ export default async function StudentDashboardPage() {
         completedLessons: completedSet.size,
         resumeLessonId: resumeLesson?.id ?? null,
         resumeLessonTitle: resumeLesson?.title_ar ?? null,
-        certificateCode: certMap.get(c.id) ?? null,
+        certificateCode: certMap.get(c.id)?.code ?? null,
+        certificateHideName: certMap.get(c.id)?.hideStudentName ?? false,
       };
     }
   );

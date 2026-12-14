@@ -12,7 +12,10 @@ import {
 } from "lucide-react";
 import { useState, useTransition } from "react";
 import { signOutAction } from "@/app/(auth)/actions";
-import { updateDailyGoalAction } from "@/features/learn/learn-actions";
+import {
+  toggleCertificateNameVisibilityAction,
+  updateDailyGoalAction,
+} from "@/features/learn/learn-actions";
 import { formatDigits } from "@/lib/numerals";
 
 export interface DashboardCourseItem {
@@ -24,6 +27,7 @@ export interface DashboardCourseItem {
   resumeLessonId: string | null;
   resumeLessonTitle: string | null;
   certificateCode: string | null;
+  certificateHideName: boolean;
 }
 
 export interface DashboardSessionItem {
@@ -345,13 +349,39 @@ export function StudentDashboardClient({
                       </Link>
                     )}
                     {course.certificateCode && (
-                      <Link
-                        href={`/certificates/${course.certificateCode}`}
-                        className="inline-flex items-center gap-1 rounded-xl border border-[var(--status-success-border)] bg-[var(--status-success-bg)] px-3 py-2 text-xs font-semibold text-[var(--status-success-text)]"
-                      >
-                        <Award className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>الشهادة</span>
-                      </Link>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Link
+                          href={`/certificates/${course.certificateCode}`}
+                          className="inline-flex items-center gap-1 rounded-xl border border-[var(--status-success-border)] bg-[var(--status-success-bg)] px-3 py-2 text-xs font-semibold text-[var(--status-success-text)]"
+                        >
+                          <Award className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>الشهادة</span>
+                        </Link>
+                        <button
+                          type="button"
+                          disabled={isPending}
+                          onClick={() => {
+                            startTransition(async () => {
+                              const nextHide = !course.certificateHideName;
+                              const res =
+                                await toggleCertificateNameVisibilityAction({
+                                  courseId: course.courseId,
+                                  hideName: nextHide,
+                                });
+                              if (res.ok) {
+                                setGoalFeedback(res.message);
+                              } else {
+                                setGoalFeedback(res.error);
+                              }
+                            });
+                          }}
+                          className="rounded-xl border border-[var(--border-subtle)] px-2.5 py-2 text-[11px] text-[var(--text-muted)] hover:border-[var(--border-gold)]"
+                        >
+                          {course.certificateHideName
+                            ? "إظهار اسمي بالشهادة"
+                            : "إخفاء اسمي بالشهادة"}
+                        </button>
+                      </div>
                     )}
                   </div>
                 </div>

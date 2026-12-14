@@ -12,6 +12,7 @@ import type { ActionResult } from "@/features/admin/rbac-actions";
 import { writeAuditLog } from "@/lib/audit";
 import { getAuthSessionContext } from "@/lib/auth/session";
 import { isMockPaymentRuntimeAllowed } from "@/lib/payments/mock-guard";
+import { isManualMethodReadyForCheckout } from "@/lib/payments/method-validation";
 import { applyVerifiedOrderTransition } from "@/lib/payments/order-service";
 import { signMockWebhookPayload } from "@/lib/payments/providers/mock-provider";
 import { getPaymentProvider } from "@/lib/payments/registry";
@@ -312,7 +313,20 @@ export async function createCheckoutOrderAction(rawInput: unknown): Promise<
   ]);
 
   if (!course) return { ok: false, error: "الدورة غير متاحة." };
-  if (!method) return { ok: false, error: "وسيلة الدفع المختارة غير متاحة." };
+  if (
+    !method ||
+    !isManualMethodReadyForCheckout({
+      provider: method.provider,
+      isEnabled: method.is_enabled,
+      instructionsAr: method.instructions_ar,
+      accountIdentifier: method.account_identifier,
+    })
+  ) {
+    return {
+      ok: false,
+      error: "وسيلة الدفع المختارة غير متاحة أو لم تكتمل بياناتها بعد.",
+    };
+  }
 
   let couponRow = null;
   if (input.couponCode) {

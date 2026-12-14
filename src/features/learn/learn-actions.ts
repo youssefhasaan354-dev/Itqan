@@ -535,3 +535,60 @@ export async function updateDailyGoalAction(
     message: "تم تحديث هدفك اليومي بنجاح.",
   };
 }
+
+export async function toggleCertificateNameVisibilityAction(rawInput: {
+  courseId: string;
+  hideName: boolean;
+}): Promise<ActionResult<{ hideName: boolean }>> {
+  const ctx = await getAuthSessionContext();
+  if (!ctx) return { ok: false, error: "يجب تسجيل الدخول أولاً." };
+
+  const parsed = z
+    .object({
+      courseId: z.string().uuid(),
+      hideName: z.boolean(),
+    })
+    .safeParse(rawInput);
+  if (!parsed.success) {
+    return { ok: false, error: "معرّف الدورة غير صالح." };
+  }
+
+  const userId = ctx.effectiveUser.userId;
+  const rl = await consumeRateLimit({
+    bucketKey: `cert-privacy:${userId}`,
+    limit: 30,
+    windowSeconds: 3600,
+  });
+  if (!rl.allowed) {
+    return { ok: false, error: "تجاوزت الحد المسموح لتعديل الخصوصية حالياً." };
+  }
+
+  const admin = createSupabaseAdminClient();
+  const { data: cert, error } = await admin
+    .from("certificates")
+    .update({ hide_student_name: parsed.data.hideName })
+    .eq("user_id", userId)
+    .eq("course_id", parsed.data.courseId)
+    .select("verification_code")
+    .maybeSingle();
+
+  if (error || !cert) {
+    return { ok: false, error: "تعذر تحديث خصوصية الشهادة." };
+  }
+
+  await admin
+    .from("profiles")
+    .update({ hide_name_on_certificates: parsed.data.hideName })
+    .eq("id", userId);
+
+  revalidatePath("/dashboard");
+  revalidatePath(`/certificates/${cert.verification_code}`);
+
+  return {
+    ok: true,
+    data: { hideName: parsed.data.hideName },
+    message: parsed.data.hideName
+      ? "تم إخفاء اسمك من صفحة التحقق العامة للشهادة."
+      : "تم إظهار اسمك في صفحة التحقق العامة للشهادة.",
+  };
+}

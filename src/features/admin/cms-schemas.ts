@@ -130,6 +130,33 @@ export const legalPageFormSchema = z.object({
 
 export type LegalPageFormInput = z.infer<typeof legalPageFormSchema>;
 
+export const homeSectionKeySchema = z.enum([
+  "about",
+  "what_you_study",
+  "how_it_works",
+  "final_cta",
+]);
+
+export const homeSectionCardSchema = z.object({
+  titleAr: z.string().trim().min(2, "العنوان الفرعي مطلوب").max(160),
+  descriptionAr: z.string().trim().min(5, "الوصف مطلوب").max(600),
+});
+
+export const homeSectionFormSchema = z.object({
+  sectionKey: homeSectionKeySchema,
+  eyebrowAr: z.string().trim().max(80).optional().default(""),
+  titleAr: z.string().trim().min(2, "العنوان مطلوب").max(180),
+  subtitleOrBodyAr: z.string().trim().min(5, "النص مطلوب").max(2000),
+  items: z.array(homeSectionCardSchema).max(6).optional().default([]),
+  ctaLabelAr: z.string().trim().max(80).optional().default(""),
+  ctaHref: z.string().trim().max(120).optional().default(""),
+  secondaryLabelAr: z.string().trim().max(80).optional().default(""),
+  secondaryHref: z.string().trim().max(120).optional().default(""),
+  status: contentStatusSchema.default("published"),
+});
+
+export type HomeSectionFormInput = z.infer<typeof homeSectionFormSchema>;
+
 export const sessionStatusSchema = z.enum([
   "scheduled",
   "live",
