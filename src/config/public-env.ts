@@ -19,10 +19,19 @@ export const publicEnvSchema = z.object({
 
 export type PublicEnv = z.infer<typeof publicEnvSchema>;
 
+export function resolveDefaultAppUrl(): string {
+  const explicit = process.env.NEXT_PUBLIC_APP_URL?.trim();
+  if (explicit) return explicit;
+  const prodHost = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
+  if (prodHost) return `https://${prodHost.replace(/^https?:\/\//, "")}`;
+  const previewHost = process.env.VERCEL_URL?.trim();
+  if (previewHost) return `https://${previewHost.replace(/^https?:\/\//, "")}`;
+  return "http://localhost:3000";
+}
+
 export function getPublicEnv(): PublicEnv {
   return publicEnvSchema.parse({
-    NEXT_PUBLIC_APP_URL:
-      process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000",
+    NEXT_PUBLIC_APP_URL: resolveDefaultAppUrl(),
     NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
     NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
     NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY:
@@ -35,4 +44,21 @@ export function isSupabaseConfigured(): boolean {
   return Boolean(
     env.NEXT_PUBLIC_SUPABASE_URL && env.NEXT_PUBLIC_SUPABASE_ANON_KEY
   );
+}
+
+export function getMissingSupabaseEnvVarNames(): string[] {
+  const missing: string[] = [];
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL?.trim()) {
+    missing.push("NEXT_PUBLIC_SUPABASE_URL");
+  }
+  if (!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim()) {
+    missing.push("NEXT_PUBLIC_SUPABASE_ANON_KEY");
+  }
+  if (
+    typeof window === "undefined" &&
+    !process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()
+  ) {
+    missing.push("SUPABASE_SERVICE_ROLE_KEY");
+  }
+  return missing;
 }

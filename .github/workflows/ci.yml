@@ -39,8 +39,10 @@ jobs:
       - name: Unit tests
         run: pnpm test
 
-      - name: Verify Quran manifest (offline CI gate)
-        run: pnpm verify-quran -- --offline
+      - name: Verify Quran & Custom Editions manifests (offline CI gate)
+        run: |
+          pnpm verify-quran -- --offline
+          pnpm verify-editions -- --offline
 
       - name: Build production bundle & check client bundle for secrets
         run: |

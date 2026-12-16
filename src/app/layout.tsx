@@ -79,8 +79,7 @@ const uthmaniHafs = localFont({
 
 export async function generateMetadata(): Promise<Metadata> {
   const siteConfig = await getSiteConfig();
-  const appUrl =
-    getPublicEnv().NEXT_PUBLIC_APP_URL?.trim() || "http://localhost:3000";
+  const appUrl = getPublicEnv().NEXT_PUBLIC_APP_URL;
   const ogVersion = encodeURIComponent(
     `${siteConfig.platformNameAr}:${siteConfig.logoLightUrl ?? "text"}`
   );

@@ -28,6 +28,19 @@ export const serverEnvSchema = publicEnvSchema.extend({
   BUNNY_STREAM_LIBRARY_ID: optionalNonEmptyString,
   BUNNY_STREAM_CDN_HOSTNAME: optionalNonEmptyString,
   CRON_SECRET: optionalNonEmptyString,
+  ALLOWED_AUDIO_HOSTS: optionalNonEmptyString,
+  AUDIO_STORAGE_PROVIDER: z
+    .enum(["supabase", "r2", "bunny"])
+    .optional()
+    .default("supabase"),
+  R2_ACCOUNT_ID: optionalNonEmptyString,
+  R2_ACCESS_KEY_ID: optionalNonEmptyString,
+  R2_SECRET_ACCESS_KEY: optionalNonEmptyString,
+  R2_AUDIO_BUCKET: optionalNonEmptyString,
+  R2_PUBLIC_BASE_URL: optionalNonEmptyString,
+  BUNNY_STORAGE_ZONE: optionalNonEmptyString,
+  BUNNY_STORAGE_API_KEY: optionalNonEmptyString,
+  BUNNY_AUDIO_CDN_HOSTNAME: optionalNonEmptyString,
   LESSON_SIGNED_URL_TTL_SECONDS: z.coerce
     .number()
     .int()
@@ -74,6 +87,16 @@ export function getServerEnv(): ServerEnv {
     BUNNY_STREAM_LIBRARY_ID: process.env.BUNNY_STREAM_LIBRARY_ID,
     BUNNY_STREAM_CDN_HOSTNAME: process.env.BUNNY_STREAM_CDN_HOSTNAME,
     CRON_SECRET: process.env.CRON_SECRET,
+    ALLOWED_AUDIO_HOSTS: process.env.ALLOWED_AUDIO_HOSTS,
+    AUDIO_STORAGE_PROVIDER: process.env.AUDIO_STORAGE_PROVIDER || "supabase",
+    R2_ACCOUNT_ID: process.env.R2_ACCOUNT_ID,
+    R2_ACCESS_KEY_ID: process.env.R2_ACCESS_KEY_ID,
+    R2_SECRET_ACCESS_KEY: process.env.R2_SECRET_ACCESS_KEY,
+    R2_AUDIO_BUCKET: process.env.R2_AUDIO_BUCKET,
+    R2_PUBLIC_BASE_URL: process.env.R2_PUBLIC_BASE_URL,
+    BUNNY_STORAGE_ZONE: process.env.BUNNY_STORAGE_ZONE,
+    BUNNY_STORAGE_API_KEY: process.env.BUNNY_STORAGE_API_KEY,
+    BUNNY_AUDIO_CDN_HOSTNAME: process.env.BUNNY_AUDIO_CDN_HOSTNAME,
     LESSON_SIGNED_URL_TTL_SECONDS:
       process.env.LESSON_SIGNED_URL_TTL_SECONDS || undefined,
     VIDEO_SIGNED_URL_TTL_SECONDS:

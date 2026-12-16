@@ -2,6 +2,9 @@
   "name": "itqan-academy",
   "version": "0.1.0",
   "private": true,
+  "config": {
+    "supabaseCliVersion": "3.6.0"
+  },
   "scripts": {
     "dev": "next dev --turbopack",
     "build": "tsx scripts/check-prod-safety.ts && tsx scripts/verify-quran.ts -- --offline && next build",
@@ -14,10 +17,12 @@
     "test:watch": "vitest",
     "test:rls": "vitest run --config vitest.rls.config.ts",
     "test:e2e": "playwright test",
+    "test:smoke:deployed": "playwright test tests/e2e/post-deploy-smoke.spec.ts --project=chromium",
     "check:secrets": "tsx scripts/check-secrets.ts",
     "bootstrap:admin": "tsx scripts/bootstrap-super-admin.ts",
     "import-quran": "tsx scripts/import-quran.ts",
     "verify-quran": "tsx scripts/verify-quran.ts",
+    "verify-editions": "tsx scripts/verify-editions.ts",
     "seed:demo": "tsx scripts/seed-demo.ts"
   },
   "dependencies": {

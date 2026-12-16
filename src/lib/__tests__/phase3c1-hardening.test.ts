@@ -11,6 +11,12 @@ const mockCreateSupabaseServerClient = vi.fn();
 const mockGetMushafCatalogData = vi.fn();
 const mockGetMushafSearchIndex = vi.fn();
 
+vi.mock("server-only", () => ({}));
+
+vi.mock("@/lib/auth/session", () => ({
+  getAuthSessionContext: async () => null,
+}));
+
 vi.mock("@/lib/security/rate-limit", () => ({
   consumeRateLimit: (...args: unknown[]) => mockConsumeRateLimit(...args),
 }));

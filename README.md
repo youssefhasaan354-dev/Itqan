@@ -6,7 +6,7 @@
 
 - Node.js >= 22
 - `pnpm` (v10+)
-- مشروع Supabase للتطوير (أو Docker مع Supabase CLI للتشغيل المحلي)
+- `Supabase CLI v3.6.0` (متطابق مع `.github/workflows/ci.yml` و`package.json` `config.supabaseCliVersion`؛ للتطبيق البعيد والتشغيل المحلي مع Docker)
 
 ## دليل التشغيل الأول (First Run Guide)
 

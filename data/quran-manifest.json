@@ -1,11 +1,14 @@
 {
   "version": 1,
-  "generated_at": "2026-12-15T22:07:06.054Z",
+  "generated_at": "2026-12-16T21:34:58.979Z",
   "normalization": "NFC + strip Bidi/ZeroWidth + collapse ASCII whitespace + trim (preserves Uthmani tashkeel)",
   "sources": {
     "primary": "https://api.quran.com/api/v4",
     "cross_check": "https://api.alquran.cloud/v1/quran/quran-uthmani",
-    "audio": ["https://api.quran.com/api/v4", "https://everyayah.com/data"]
+    "audio": [
+      "https://api.quran.com/api/v4",
+      "https://everyayah.com/data"
+    ]
   },
   "totals": {
     "surahs": 114,

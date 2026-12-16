@@ -97,83 +97,115 @@ test.describe("Phase 3c-1 Public Mushaf Reader", () => {
     expect(consoleErrors).toEqual([]);
   });
 
-  for (const width of [1280, 1920]) {
-    test(`checks 15-line Madani desktop frame fit without overflow or wrapping at ${width}px`, async ({
+  for (const width of [1024, 1280, 1366, 1920]) {
+    test(`Addendum C: checks 15-line frame or automatic flowing fallback without overflow across widths (${width}px, default & largest font)`, async ({
       page,
+      isMobile,
     }) => {
+      test.skip(isMobile, "Desktop viewport widths tested on chromium project");
       await page.setViewportSize({ width, height: 900 });
       const targetPages = [1, 2, 50, 255, 400, 604];
 
-      for (const pageNum of targetPages) {
-        await page.goto(`/mushaf?page=${pageNum}`);
-        const frame = page.locator('[data-mushaf-frame="madani"]');
-        await expect(frame).toBeVisible();
+      for (const fontLabel of ["م", "ك+"]) {
+        for (const pageNum of targetPages) {
+          await page.goto(`/mushaf?page=${pageNum}`);
 
-        const metrics = await frame.evaluate((container) => {
-          const lineEls = Array.from(
-            container.querySelectorAll<HTMLElement>("[data-mushaf-line]")
-          );
-          const frameRect = container.getBoundingClientRect();
-          const violations: string[] = [];
-
-          if (lineEls.length === 0 || lineEls.length > 15) {
-            violations.push(`Invalid line slot count: ${lineEls.length}`);
+          if (fontLabel !== "م") {
+            await page
+              .getByRole("button", { name: fontLabel, exact: true })
+              .click();
           }
 
-          for (const el of lineEls) {
-            const lineNum = el.dataset.mushafLine ?? "?";
-            const kind = el.dataset.mushafSlotKind ?? "?";
-            if (el.scrollWidth > el.clientWidth + 2) {
-              violations.push(
-                `Line ${lineNum} (${kind}) horizontal scroll overflow: ${el.scrollWidth} > ${el.clientWidth}`
+          const layoutCheck = await page.evaluate(() => {
+            const madani = document.querySelector<HTMLElement>(
+              '[data-mushaf-frame="madani"]'
+            );
+            const flowing = document.querySelector<HTMLElement>(
+              '[data-mushaf-frame="flowing"]'
+            );
+            const madaniVisible =
+              Boolean(madani) &&
+              window.getComputedStyle(madani!).display !== "none";
+
+            if (madaniVisible && madani) {
+              const frameRect = madani.getBoundingClientRect();
+              const lineEls = Array.from(
+                madani.querySelectorAll<HTMLElement>("[data-mushaf-line]")
               );
-            }
-            const rect = el.getBoundingClientRect();
-            if (rect.width > frameRect.width + 2) {
-              violations.push(
-                `Line ${lineNum} exceeds frame width: ${rect.width} > ${frameRect.width}`
-              );
-            }
-            if (kind === "words") {
-              const children = Array.from(el.children) as HTMLElement[];
-              const tops = new Set(
-                children.map((c) =>
-                  Math.round(c.getBoundingClientRect().top / 8)
-                )
-              );
-              // Allow minor baseline vertical variance (~8-12px between text span and ayah pill),
-              // fail if a whole wrapped second row exists (> 18px difference between token tops).
-              const topValues = children.map(
-                (c) => c.getBoundingClientRect().top
-              );
-              if (topValues.length > 1) {
-                const spread = Math.max(...topValues) - Math.min(...topValues);
-                if (spread > 18) {
+              const violations: string[] = [];
+              if (lineEls.length === 0 || lineEls.length > 15) {
+                violations.push(`Invalid line count: ${lineEls.length}`);
+              }
+              if (madani.scrollWidth > madani.clientWidth + 2) {
+                violations.push(
+                  `Madani frame scroll overflow ${madani.scrollWidth} > ${madani.clientWidth}`
+                );
+              }
+              for (const el of lineEls) {
+                const lineNum = el.dataset.mushafLine ?? "?";
+                const kind = el.dataset.mushafSlotKind ?? "?";
+                if (el.scrollWidth > el.clientWidth + 2) {
                   violations.push(
-                    `Line ${lineNum} wrapped onto multiple visual rows (vertical spread ${spread.toFixed(1)}px, buckets=${tops.size})`
+                    `Line ${lineNum} (${kind}) overflow: ${el.scrollWidth} > ${el.clientWidth}`
                   );
                 }
+                const rect = el.getBoundingClientRect();
+                if (rect.width > frameRect.width + 2) {
+                  violations.push(
+                    `Line ${lineNum} exceeds frame: ${rect.width} > ${frameRect.width}`
+                  );
+                }
+                if (kind === "words") {
+                  const children = Array.from(el.children) as HTMLElement[];
+                  const topValues = children.map(
+                    (c) => c.getBoundingClientRect().top
+                  );
+                  if (topValues.length > 1) {
+                    const spread =
+                      Math.max(...topValues) - Math.min(...topValues);
+                    if (spread > 18) {
+                      violations.push(
+                        `Line ${lineNum} wrapped visually (spread ${spread.toFixed(1)}px)`
+                      );
+                    }
+                  }
+                }
               }
+              return { mode: "madani", violations };
             }
-          }
 
-          return {
-            lineCount: lineEls.length,
-            containerOverflowX:
-              container.scrollWidth > container.clientWidth + 2,
-            violations,
-          };
-        });
+            if (!flowing) {
+              return {
+                mode: "none",
+                violations: ["Neither Madani nor Flowing frame rendered"],
+              };
+            }
+            const flowViolations: string[] = [];
+            if (flowing.scrollWidth > flowing.clientWidth + 4) {
+              flowViolations.push(
+                `Flowing view horizontal overflow: ${flowing.scrollWidth} > ${flowing.clientWidth}`
+              );
+            }
+            return { mode: "flowing", violations: flowViolations };
+          });
 
-        expect(
-          metrics.containerOverflowX,
-          `Page ${pageNum} at ${width}px overflowed container horizontally`
-        ).toBe(false);
-        expect(
-          metrics.violations,
-          `Page ${pageNum} at ${width}px layout violations: ${metrics.violations.join("; ")}`
-        ).toEqual([]);
+          expect(
+            layoutCheck.violations,
+            `Page ${pageNum} at ${width}px (${fontLabel}, mode=${layoutCheck.mode}) overflowed: ${layoutCheck.violations.join("; ")}`
+          ).toEqual([]);
+        }
       }
     });
   }
+
+  test("renders Riwaya/Edition selectors with honest empty state when only Hafs is published", async ({
+    page,
+  }) => {
+    await page.goto("/mushaf?page=1");
+    await expect(page.getByLabel("اختر الرواية")).toBeVisible();
+    await expect(page.getByLabel("اختر طبعة المصحف")).toBeVisible();
+    await expect(
+      page.getByText(/حفص عن عاصم هو المصحف الافتراضي الموثَّق/)
+    ).toBeVisible();
+  });
 });

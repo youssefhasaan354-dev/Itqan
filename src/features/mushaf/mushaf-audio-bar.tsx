@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  ChevronLeft,
+  ChevronRight,
   Pause,
   Play,
   Repeat,
@@ -23,6 +25,8 @@ interface LoadedAyahTrack {
   ayahId: number;
   audioUrl: string;
   durationMs: number | null;
+  startMs: number | null;
+  endMs: number | null;
   segments: AudioSegmentEntry[];
 }
 
@@ -41,10 +45,11 @@ interface MushafAudioBarProps {
   onActiveAyahChange: (ayahId: number | null) => void;
   onActiveWordChange: (highlight: ActiveWordHighlight | null) => void;
   onReciterChange?: (reciterId: string) => void;
+  onNavigateSurahDelta?: (delta: -1 | 1) => void;
   playTriggerRequest?: { ayahId: number; nonce: number } | null;
 }
 
-const SPEED_OPTIONS = [0.75, 1, 1.25, 1.5] as const;
+const SPEED_OPTIONS = [0.75, 1, 1.25, 1.5, 2] as const;
 
 export function MushafAudioBar({
   ayahs,
@@ -55,6 +60,7 @@ export function MushafAudioBar({
   onActiveAyahChange,
   onActiveWordChange,
   onReciterChange,
+  onNavigateSurahDelta,
   playTriggerRequest,
 }: MushafAudioBarProps) {
   const defaultReciter = useMemo(() => {
@@ -73,33 +79,46 @@ export function MushafAudioBar({
   const [loadedKey, setLoadedKey] = useState<string>("");
   const [isLoadingAudio, setIsLoadingAudio] = useState(false);
   const [audioError, setAudioError] = useState<string | null>(null);
+  const [missingSurahReciter, setMissingSurahReciter] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [playingAyahId, setPlayingAyahId] = useState<number | null>(null);
   const [playbackSpeed, setPlaybackSpeed] = useState<number>(1);
-  const [repeatCount, setRepeatCount] = useState<number>(1); // 1, 3, 5, 0 (infinite)
+  const [repeatCount, setRepeatCount] = useState<number>(1);
   const [repeatFromAyahId, setRepeatFromAyahId] = useState<number>(
     ayahs[0]?.id ?? 1
   );
   const [repeatToAyahId, setRepeatToAyahId] = useState<number>(
     ayahs[ayahs.length - 1]?.id ?? 1
   );
+  const [abPointA, setAbPointA] = useState<number | null>(null);
+  const [abPointB, setAbPointB] = useState<number | null>(null);
   const [remainingRepeats, setRemainingRepeats] = useState<number>(1);
   const [progressRatio, setProgressRatio] = useState<number>(0);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const preloadAudioRef = useRef<HTMLAudioElement | null>(null);
   const rafRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!reciters.some((r) => r.id === reciterId)) {
+      setReciterId(defaultReciter);
+      setLoadedKey("");
+    }
+  }, [defaultReciter, reciterId, reciters]);
 
   const currentReciter = useMemo(
     () => reciters.find((r) => r.id === reciterId) ?? null,
     [reciters, reciterId]
   );
 
-  // Keep range defaults updated cleanly on page changes without auto-fetching audio!
   useEffect(() => {
     const first = ayahs[0]?.id ?? 1;
     const last = ayahs[ayahs.length - 1]?.id ?? first;
     setRepeatFromAyahId(first);
     setRepeatToAyahId(last);
+    setAbPointA(null);
+    setAbPointB(null);
+    setMissingSurahReciter(false);
     setPlayingAyahId(null);
     setIsPlaying(false);
     setProgressRatio(0);
@@ -113,25 +132,39 @@ export function MushafAudioBar({
 
   const ensureTracksLoaded = useCallback(
     async (targetReciterId: string): Promise<Map<number, LoadedAyahTrack>> => {
+      const targetMeta = reciters.find((r) => r.id === targetReciterId);
       const ayahIdsCsv = ayahs.map((a) => a.id).join(",");
-      const key = `${targetReciterId}:${ayahIdsCsv}`;
+      const key = `${targetReciterId}:${targetMeta?.setId ?? "builtin"}:${ayahIdsCsv}`;
       if (loadedKey === key && tracksMap.size > 0) {
         return tracksMap;
       }
 
       setIsLoadingAudio(true);
       setAudioError(null);
+      setMissingSurahReciter(false);
       try {
-        const res = await fetch(
-          `/api/mushaf/audio?reciterId=${encodeURIComponent(targetReciterId)}&ayahIds=${encodeURIComponent(ayahIdsCsv)}`
-        );
+        const qs = new URLSearchParams({
+          reciterId: targetReciterId,
+          ayahIds: ayahIdsCsv,
+        });
+        if (targetMeta?.setId) {
+          qs.set("setId", targetMeta.setId);
+        }
+        if (ayahs[0]?.surahNumber) {
+          qs.set("surahNumber", String(ayahs[0].surahNumber));
+        }
+        const res = await fetch(`/api/mushaf/audio?${qs.toString()}`);
         if (!res.ok) {
           throw new Error("تعذر تحميل روابط التلاوة حالياً.");
         }
         const json = (await res.json()) as {
           tracks?: LoadedAyahTrack[];
+          missingForSurah?: boolean;
           error?: string;
         };
+        if (json.missingForSurah) {
+          setMissingSurahReciter(true);
+        }
         const map = new Map<number, LoadedAyahTrack>();
         for (const t of json.tracks ?? []) {
           map.set(t.ayahId, t);
@@ -148,7 +181,7 @@ export function MushafAudioBar({
         setIsLoadingAudio(false);
       }
     },
-    [ayahs, loadedKey, tracksMap]
+    [ayahs, loadedKey, reciters, tracksMap]
   );
 
   const playAyahAtId = useCallback(
@@ -159,16 +192,38 @@ export function MushafAudioBar({
       const map = await ensureTracksLoaded(targetReciter);
       const track = map.get(ayahId);
       if (!track || !audioRef.current) {
-        setAudioError("التلاوة غير متوفرة لهذه الآية عند القارئ المختار.");
+        setMissingSurahReciter(true);
+        setAudioError(
+          "التسجيل غير متوفر لهذه السورة/الآية عند القارئ المختار؛ اختر قارئاً آخر من القائمة."
+        );
         return;
       }
 
       const audio = audioRef.current;
-      audio.src = track.audioUrl;
+      const sameSurahFile =
+        audio.src === track.audioUrl && track.startMs !== null;
+      if (!sameSurahFile) {
+        audio.src = track.audioUrl;
+      }
+      if (track.startMs !== null && Number.isFinite(track.startMs)) {
+        audio.currentTime = track.startMs / 1000;
+      }
       audio.playbackRate = playbackSpeed;
       setPlayingAyahId(ayahId);
       onActiveAyahChange(ayahId);
       setAudioError(null);
+
+      // Preload next ayah track cleanly without auto-playing
+      const idx = ayahs.findIndex((a) => a.id === ayahId);
+      const nextAyah = idx >= 0 ? ayahs[idx + 1] : null;
+      const nextTrack = nextAyah ? map.get(nextAyah.id) : null;
+      if (nextTrack && nextTrack.audioUrl !== track.audioUrl) {
+        if (!preloadAudioRef.current) {
+          preloadAudioRef.current = new Audio();
+        }
+        preloadAudioRef.current.preload = "metadata";
+        preloadAudioRef.current.src = nextTrack.audioUrl;
+      }
 
       try {
         await audio.play();
@@ -180,16 +235,9 @@ export function MushafAudioBar({
         );
       }
     },
-    [
-      ayahs.length,
-      ensureTracksLoaded,
-      onActiveAyahChange,
-      playbackSpeed,
-      reciterId,
-    ]
+    [ayahs, ensureTracksLoaded, onActiveAyahChange, playbackSpeed, reciterId]
   );
 
-  // Trigger play when user clicks an ayah's play button on the page
   useEffect(() => {
     if (!playTriggerRequest) return;
     setRemainingRepeats(repeatCount === 0 ? 0 : repeatCount);
@@ -197,14 +245,13 @@ export function MushafAudioBar({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playTriggerRequest?.nonce]);
 
-  // Apply playback rate dynamically
   useEffect(() => {
     if (audioRef.current) {
       audioRef.current.playbackRate = playbackSpeed;
     }
   }, [playbackSpeed]);
 
-  // Sync word highlighting at ~60fps ONLY while playing for word-sync reciters
+  // Continuous Surah-file ayah progression + word segment sync
   useEffect(() => {
     if (!isPlaying || playingAyahId === null) {
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
@@ -222,6 +269,24 @@ export function MushafAudioBar({
       const dur = audioRef.current.duration;
       if (Number.isFinite(dur) && dur > 0) {
         setProgressRatio(Math.min(1, audioRef.current.currentTime / dur));
+      }
+
+      // If playing surah-level audio with endMs timing cue, advance highlight automatically
+      if (track.endMs !== null && ms >= track.endMs) {
+        const idx = ayahs.findIndex((a) => a.id === playingAyahId);
+        const startLoop =
+          abPointA && abPointB ? Math.min(abPointA, abPointB) : null;
+        const endLoop =
+          abPointA && abPointB ? Math.max(abPointA, abPointB) : null;
+        if (startLoop && endLoop && playingAyahId >= endLoop) {
+          void playAyahAtId(startLoop);
+          return;
+        }
+        const next = idx >= 0 ? ayahs[idx + 1] : null;
+        if (next) {
+          setPlayingAyahId(next.id);
+          onActiveAyahChange(next.id);
+        }
       }
 
       if (currentReciter?.supportsWordSync && track.segments.length > 0) {
@@ -248,9 +313,14 @@ export function MushafAudioBar({
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
     };
   }, [
+    abPointA,
+    abPointB,
+    ayahs,
     currentReciter?.supportsWordSync,
     isPlaying,
+    onActiveAyahChange,
     onActiveWordChange,
+    playAyahAtId,
     playingAyahId,
     tracksMap,
   ]);
@@ -267,7 +337,7 @@ export function MushafAudioBar({
     onActiveWordChange(null);
   }
 
-  function handleTogglePlayPause() {
+  const handleTogglePlayPause = useCallback(() => {
     const audio = audioRef.current;
     if (isPlaying && audio) {
       audio.pause();
@@ -284,24 +354,69 @@ export function MushafAudioBar({
     const targetId =
       selectedAyahId && ayahs.some((a) => a.id === selectedAyahId)
         ? selectedAyahId
-        : repeatFromAyahId;
+        : (abPointA ?? repeatFromAyahId);
     setRemainingRepeats(repeatCount === 0 ? 0 : repeatCount);
     void playAyahAtId(targetId);
-  }
+  }, [
+    abPointA,
+    ayahs,
+    isPlaying,
+    playAyahAtId,
+    playbackSpeed,
+    playingAyahId,
+    repeatCount,
+    repeatFromAyahId,
+    selectedAyahId,
+  ]);
 
-  function handlePrevAyah() {
+  const handlePrevAyah = useCallback(() => {
     if (ayahs.length === 0) return;
     const idx = ayahs.findIndex((a) => a.id === playingAyahId);
     const targetIdx = idx > 0 ? idx - 1 : 0;
     void playAyahAtId(ayahs[targetIdx]!.id);
-  }
+  }, [ayahs, playAyahAtId, playingAyahId]);
 
-  function handleNextAyah() {
+  const handleNextAyah = useCallback(() => {
     if (ayahs.length === 0) return;
     const idx = ayahs.findIndex((a) => a.id === playingAyahId);
     const targetIdx = idx >= 0 && idx + 1 < ayahs.length ? idx + 1 : 0;
     void playAyahAtId(ayahs[targetIdx]!.id);
-  }
+  }, [ayahs, playAyahAtId, playingAyahId]);
+
+  // Media Session API integration for lock-screen / hardware media keys
+  useEffect(() => {
+    if (typeof navigator === "undefined" || !("mediaSession" in navigator)) {
+      return;
+    }
+    const activeAyah = ayahs.find((a) => a.id === playingAyahId);
+    if (!activeAyah || !currentReciter) return;
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: `سورة ${activeAyah.surahNameAr} — آية ${activeAyah.ayahNumber}`,
+      artist: currentReciter.nameAr,
+      album: "أثر القرآن — المصحف الشريف",
+    });
+    navigator.mediaSession.setActionHandler("play", handleTogglePlayPause);
+    navigator.mediaSession.setActionHandler("pause", handleTogglePlayPause);
+    navigator.mediaSession.setActionHandler("previoustrack", handlePrevAyah);
+    navigator.mediaSession.setActionHandler("nexttrack", handleNextAyah);
+    return () => {
+      try {
+        navigator.mediaSession.setActionHandler("play", null);
+        navigator.mediaSession.setActionHandler("pause", null);
+        navigator.mediaSession.setActionHandler("previoustrack", null);
+        navigator.mediaSession.setActionHandler("nexttrack", null);
+      } catch {
+        // Safe cleanup
+      }
+    };
+  }, [
+    ayahs,
+    currentReciter,
+    handleNextAyah,
+    handlePrevAyah,
+    handleTogglePlayPause,
+    playingAyahId,
+  ]);
 
   function handleAudioEnded() {
     if (playingAyahId === null) {
@@ -309,10 +424,17 @@ export function MushafAudioBar({
       return;
     }
 
-    const startId = Math.min(repeatFromAyahId, repeatToAyahId);
-    const endId = Math.max(repeatFromAyahId, repeatToAyahId);
-    const rangeAyahs = ayahs.filter((a) => a.id >= startId && a.id <= endId);
+    // A-B repeat overrides range bounds cleanly when both endpoints are set
+    const startId =
+      abPointA && abPointB
+        ? Math.min(abPointA, abPointB)
+        : Math.min(repeatFromAyahId, repeatToAyahId);
+    const endId =
+      abPointA && abPointB
+        ? Math.max(abPointA, abPointB)
+        : Math.max(repeatFromAyahId, repeatToAyahId);
 
+    const rangeAyahs = ayahs.filter((a) => a.id >= startId && a.id <= endId);
     const currentInRangeIdx = rangeAyahs.findIndex(
       (a) => a.id === playingAyahId
     );
@@ -321,9 +443,7 @@ export function MushafAudioBar({
       return;
     }
 
-    // Reached end of repeat range
-    if (repeatCount === 0) {
-      // Infinite loop within range
+    if ((abPointA && abPointB) || repeatCount === 0) {
       const loopStart = rangeAyahs[0]?.id ?? playingAyahId;
       void playAyahAtId(loopStart);
       return;
@@ -335,7 +455,6 @@ export function MushafAudioBar({
       return;
     }
 
-    // Normal sequential advance if playing single pass outside explicit tight loop, or stop at end of page
     const fullIdx = ayahs.findIndex((a) => a.id === playingAyahId);
     if (repeatCount === 1 && fullIdx >= 0 && fullIdx + 1 < ayahs.length) {
       void playAyahAtId(ayahs[fullIdx + 1]!.id);
@@ -351,6 +470,47 @@ export function MushafAudioBar({
       ? `${found.surahNameAr} — آية ${formatDigits(found.ayahNumber, numeralStyle)}`
       : null;
   }, [ayahs, numeralStyle, playingAyahId]);
+
+  if (reciters.length === 0) {
+    return (
+      <section
+        dir="rtl"
+        aria-label="مشغّل التلاوة الصوتية"
+        className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4 text-xs text-[var(--text-muted)]"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Volume2
+              className="h-4 w-4 text-[var(--accent-gold)]"
+              aria-hidden="true"
+            />
+            <span>
+              لا تتوفر مجموعات تلاوة صوتية منشورة لهذه الرواية بعد. سيتم إتاحة
+              القراء فور رفع تسجيلاتهم ومراجعة حقوق النشر من لوحة الإدارة.
+            </span>
+          </div>
+          {onNavigateSurahDelta && (
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => onNavigateSurahDelta(-1)}
+                className="rounded-lg border border-[var(--border-subtle)] px-2.5 py-1 text-[11px]"
+              >
+                السورة السابقة
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigateSurahDelta(1)}
+                className="rounded-lg border border-[var(--border-subtle)] px-2.5 py-1 text-[11px]"
+              >
+                السورة التالية
+              </button>
+            </div>
+          )}
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section
@@ -368,7 +528,6 @@ export function MushafAudioBar({
       }}
       className="rounded-2xl border border-[var(--border-gold)] bg-[var(--bg-elevated)] p-4 shadow-sm"
     >
-      {/* Hidden native audio element; lazy-loaded only on user click */}
       <audio
         ref={audioRef}
         preload="none"
@@ -383,7 +542,7 @@ export function MushafAudioBar({
       />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        {/* Reciter Picker + Word-sync status */}
+        {/* Reciter Picker + Coverage + Word-sync status */}
         <div className="flex flex-wrap items-center gap-2">
           <Volume2
             className="h-4 w-4 text-[var(--accent-gold)]"
@@ -399,6 +558,7 @@ export function MushafAudioBar({
               const nextId = e.target.value;
               setReciterId(nextId);
               setLoadedKey("");
+              setMissingSurahReciter(false);
               onReciterChange?.(nextId);
               if (playingAyahId !== null) {
                 void playAyahAtId(playingAyahId, nextId);
@@ -409,6 +569,9 @@ export function MushafAudioBar({
             {reciters.map((r) => (
               <option key={r.id} value={r.id}>
                 {r.nameAr} ({r.styleAr})
+                {typeof r.coveredSurahsCount === "number"
+                  ? ` — تغطية ${formatDigits(r.coveredSurahsCount, numeralStyle)}/١١٤`
+                  : ""}
               </option>
             ))}
           </select>
@@ -422,8 +585,20 @@ export function MushafAudioBar({
           )}
         </div>
 
-        {/* Transport Controls */}
-        <div className="flex items-center gap-1.5">
+        {/* Transport Controls + Prev/Next Surah */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          {onNavigateSurahDelta && (
+            <button
+              type="button"
+              onClick={() => onNavigateSurahDelta(-1)}
+              aria-label="السورة السابقة"
+              className="inline-flex items-center gap-0.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2 py-1.5 text-[11px]"
+            >
+              <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">السورة السابقة</span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={handlePrevAyah}
@@ -472,9 +647,21 @@ export function MushafAudioBar({
               <Square className="h-4 w-4" aria-hidden="true" />
             </button>
           )}
+
+          {onNavigateSurahDelta && (
+            <button
+              type="button"
+              onClick={() => onNavigateSurahDelta(1)}
+              aria-label="السورة التالية"
+              className="inline-flex items-center gap-0.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2 py-1.5 text-[11px]"
+            >
+              <span className="hidden sm:inline">السورة التالية</span>
+              <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          )}
         </div>
 
-        {/* Speed + Repeat Range Controls */}
+        {/* Speed + A-B Repeat & Range Controls */}
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <label
             htmlFor="mushaf-speed-select"
@@ -538,8 +725,79 @@ export function MushafAudioBar({
             <option value={5}>تكرار ٥×</option>
             <option value={0}>تكرار مستمر</option>
           </select>
+
+          <button
+            type="button"
+            onClick={() => {
+              const target =
+                selectedAyahId ?? playingAyahId ?? ayahs[0]?.id ?? null;
+              if (target !== null) setAbPointA(target);
+            }}
+            className={`rounded-lg border px-2 py-1 text-[11px] font-semibold ${
+              abPointA
+                ? "border-[var(--border-gold)] bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]"
+                : "border-[var(--border-subtle)] bg-[var(--bg-primary)]"
+            }`}
+          >
+            A
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const target =
+                selectedAyahId ??
+                playingAyahId ??
+                ayahs[ayahs.length - 1]?.id ??
+                null;
+              if (target !== null) setAbPointB(target);
+            }}
+            className={`rounded-lg border px-2 py-1 text-[11px] font-semibold ${
+              abPointB
+                ? "border-[var(--border-gold)] bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]"
+                : "border-[var(--border-subtle)] bg-[var(--bg-primary)]"
+            }`}
+          >
+            B
+          </button>
+          {(abPointA || abPointB) && (
+            <button
+              type="button"
+              onClick={() => {
+                setAbPointA(null);
+                setAbPointB(null);
+              }}
+              className="rounded-lg border border-[var(--border-subtle)] px-2 py-1 text-[11px]"
+            >
+              إلغاء A-B
+            </button>
+          )}
         </div>
       </div>
+
+      {/* Missing Surah Reciter Suggestion */}
+      {missingSurahReciter && reciters.length > 1 && (
+        <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-2.5 text-xs text-amber-800 dark:text-amber-200">
+          <span>هذه السورة غير مكتملة عند القارئ المختار. جرّب قارئاً آخر:</span>
+          {reciters
+            .filter((r) => r.id !== reciterId)
+            .slice(0, 3)
+            .map((alt) => (
+              <button
+                key={alt.id}
+                type="button"
+                onClick={() => {
+                  setReciterId(alt.id);
+                  setLoadedKey("");
+                  setMissingSurahReciter(false);
+                  onReciterChange?.(alt.id);
+                }}
+                className="rounded-lg border border-[var(--border-gold)] bg-[var(--bg-elevated)] px-2.5 py-1 text-[11px] font-semibold"
+              >
+                {alt.nameAr}
+              </button>
+            ))}
+        </div>
+      )}
 
       {/* Progress / Status Row */}
       {(activeAyahLabel || audioError) && (

@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { getAudioStorageProvider } from "@/lib/audio/storage-provider";
 import {
   buildSafeReciterAudioUrl,
   hashClientIpFromRequest,
+  isAllowedSafeAudioUrl,
 } from "@/lib/quran/audio-security";
 import { parseAudioSegments } from "@/lib/quran/mushaf-helpers";
 import { consumeRateLimit } from "@/lib/security/rate-limit";
@@ -16,6 +18,8 @@ const querySchema = z.object({
     .min(1)
     .max(600)
     .regex(/^\d+(,\d+)*$/, "صيغة أرقام الآيات غير صالحة"),
+  setId: z.string().uuid("معرّف المجموعة غير صالح").optional(),
+  surahNumber: z.coerce.number().int().min(1).max(114).optional(),
 });
 
 export async function GET(req: Request) {
@@ -36,6 +40,8 @@ export async function GET(req: Request) {
   const parsed = querySchema.safeParse({
     reciterId: searchParams.get("reciterId") ?? "",
     ayahIds: searchParams.get("ayahIds") ?? "",
+    setId: searchParams.get("setId") || undefined,
+    surahNumber: searchParams.get("surahNumber") || undefined,
   });
 
   if (!parsed.success) {
@@ -70,9 +76,128 @@ export async function GET(req: Request) {
 
   const supabase = await createSupabaseServerClient();
   if (!supabase) {
-    return NextResponse.json({ tracks: [] });
+    return NextResponse.json(
+      { error: "خدمة الصوت غير مهيأة لعدم توفر اتصال قاعدة البيانات." },
+      { status: 503 }
+    );
   }
 
+  // Custom published recitation_set playback path (supports both surah_files & ayah_files)
+  if (parsed.data.setId) {
+    const { data: setRow } = await supabase
+      .from("recitation_sets")
+      .select("id, granularity, storage_provider, reciter_id")
+      .eq("id", parsed.data.setId)
+      .eq("reciter_id", parsed.data.reciterId)
+      .eq("status", "published")
+      .is("deleted_at", null)
+      .maybeSingle();
+
+    if (!setRow) {
+      return NextResponse.json(
+        { error: "مجموعة التلاوة المحددة غير منشورة أو غير متاحة." },
+        { status: 404 }
+      );
+    }
+
+    const providerKind =
+      setRow.storage_provider === "r2" ||
+      setRow.storage_provider === "bunny" ||
+      setRow.storage_provider === "external_cdn"
+        ? setRow.storage_provider
+        : "supabase";
+    const storageProvider = getAudioStorageProvider(providerKind);
+
+    const { data: ayahRows } = await supabase
+      .from("ayahs")
+      .select("id, surah_number, ayah_number")
+      .in("id", ids)
+      .order("id", { ascending: true });
+
+    const surahsInPage = Array.from(
+      new Set((ayahRows ?? []).map((a) => a.surah_number))
+    );
+
+    const { data: files } = await supabase
+      .from("recitation_files")
+      .select("id, surah_number, ayah_number, storage_path, duration_ms")
+      .eq("set_id", setRow.id)
+      .in(
+        "surah_number",
+        surahsInPage.length > 0 ? surahsInPage : [parsed.data.surahNumber ?? 1]
+      );
+
+    if (!files || files.length === 0) {
+      return NextResponse.json({
+        supportsWordSync: false,
+        granularity: setRow.granularity,
+        tracks: [],
+        missingForSurah: true,
+      });
+    }
+
+    const fileIds = files.map((f) => f.id);
+    const { data: timings } = await supabase
+      .from("recitation_timings")
+      .select("file_id, ayah_number, start_ms, end_ms, word_segments")
+      .in("file_id", fileIds);
+
+    const signedUrlByFileId = new Map<string, string>();
+    for (const f of files) {
+      const url = await storageProvider.createPlaybackUrl({
+        storagePath: f.storage_path,
+        expiresInSeconds: 7200,
+      });
+      if (!isAllowedSafeAudioUrl(url)) {
+        return NextResponse.json(
+          { error: "مصدر الملف الصوتي خارج النطاقات المعتمدة." },
+          { status: 400 }
+        );
+      }
+      signedUrlByFileId.set(f.id, url);
+    }
+
+    const tracks = [];
+    for (const a of ayahRows ?? []) {
+      const matchedFile =
+        setRow.granularity === "surah_files"
+          ? files.find(
+              (f) => f.surah_number === a.surah_number && f.ayah_number === null
+            )
+          : files.find(
+              (f) =>
+                f.surah_number === a.surah_number &&
+                f.ayah_number === a.ayah_number
+            );
+      if (!matchedFile) continue;
+
+      const audioUrl = signedUrlByFileId.get(matchedFile.id);
+      if (!audioUrl) continue;
+
+      const cue = (timings ?? []).find(
+        (t) => t.file_id === matchedFile.id && t.ayah_number === a.ayah_number
+      );
+      tracks.push({
+        ayahId: a.id,
+        audioUrl,
+        durationMs: matchedFile.duration_ms ?? null,
+        startMs: cue?.start_ms ?? null,
+        endMs: cue?.end_ms ?? null,
+        segments: cue?.word_segments
+          ? parseAudioSegments(cue.word_segments)
+          : [],
+      });
+    }
+
+    return NextResponse.json({
+      supportsWordSync: tracks.some((t) => t.segments.length > 0),
+      granularity: setRow.granularity,
+      tracks,
+      missingForSurah: tracks.length === 0,
+    });
+  }
+
+  // Built-in verified Hafs reciter tracks
   const [{ data: reciter }, { data: ayahRows }, { data: audioRows }] =
     await Promise.all([
       supabase
@@ -131,6 +256,8 @@ export async function GET(req: Request) {
       ayahId,
       audioUrl: safeUrl,
       durationMs: row?.duration_ms ?? null,
+      startMs: null,
+      endMs: null,
       segments:
         reciter.supports_word_sync && row
           ? parseAudioSegments(row.segments)
@@ -140,6 +267,8 @@ export async function GET(req: Request) {
 
   return NextResponse.json({
     supportsWordSync: reciter.supports_word_sync,
+    granularity: "ayah_files",
     tracks,
+    missingForSurah: false,
   });
 }

@@ -310,6 +310,7 @@ export type Database = {
           page: number;
           sajdah: string | null;
           words_meta: Json | null;
+          text_search_normalized: string | null;
         };
         Insert: {
           id: number;
@@ -325,6 +326,7 @@ export type Database = {
           page: number;
           sajdah?: string | null;
           words_meta?: Json | null;
+          text_search_normalized?: string | null;
         };
         Update: {
           text_uthmani?: string;
@@ -336,6 +338,7 @@ export type Database = {
           page?: number;
           sajdah?: string | null;
           words_meta?: Json | null;
+          text_search_normalized?: string | null;
         };
         Relationships: [];
       };
@@ -344,36 +347,402 @@ export type Database = {
           id: string;
           slug: string;
           name_ar: string;
+          name_en: string;
+          bio_ar: string;
+          photo_path: string | null;
           style_ar: string;
           source_provider: string;
           source_id: string;
           audio_base_url: string;
           supports_word_sync: boolean;
           is_active: boolean;
+          status: "draft" | "published" | "scheduled" | "archived";
           sort_order: number;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+          deleted_at: string | null;
         };
         Insert: {
           id?: string;
           slug: string;
           name_ar: string;
+          name_en?: string;
+          bio_ar?: string;
+          photo_path?: string | null;
           style_ar: string;
           source_provider: string;
           source_id: string;
           audio_base_url: string;
           supports_word_sync?: boolean;
           is_active?: boolean;
+          status?: "draft" | "published" | "scheduled" | "archived";
           sort_order?: number;
+          created_by?: string | null;
         };
         Update: {
           slug?: string;
           name_ar?: string;
+          name_en?: string;
+          bio_ar?: string;
+          photo_path?: string | null;
           style_ar?: string;
           source_provider?: string;
           source_id?: string;
           audio_base_url?: string;
           supports_word_sync?: boolean;
           is_active?: boolean;
+          status?: "draft" | "published" | "scheduled" | "archived";
           sort_order?: number;
+          deleted_at?: string | null;
+        };
+        Relationships: [];
+      };
+      riwayat: {
+        Row: {
+          id: string;
+          slug: string;
+          name_ar: string;
+          name_en: string;
+          imam_ar: string;
+          rawi_ar: string;
+          ayah_count_system: string;
+          description_ar: string | null;
+          status: "draft" | "published" | "scheduled" | "archived";
+          sort_order: number;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+          deleted_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          slug: string;
+          name_ar: string;
+          name_en: string;
+          imam_ar: string;
+          rawi_ar: string;
+          ayah_count_system?: string;
+          description_ar?: string | null;
+          status?: "draft" | "published" | "scheduled" | "archived";
+          sort_order?: number;
+          created_by?: string | null;
+        };
+        Update: {
+          slug?: string;
+          name_ar?: string;
+          name_en?: string;
+          imam_ar?: string;
+          rawi_ar?: string;
+          ayah_count_system?: string;
+          description_ar?: string | null;
+          status?: "draft" | "published" | "scheduled" | "archived";
+          sort_order?: number;
+          deleted_at?: string | null;
+        };
+        Relationships: [];
+      };
+      mushaf_editions: {
+        Row: {
+          id: string;
+          riwaya_id: string;
+          slug: string;
+          name_ar: string;
+          name_en: string;
+          publisher_source: string;
+          license_text: string;
+          layout_source: string;
+          pages_count: number;
+          lines_per_page: number;
+          expected_surah_count: number;
+          expected_ayah_count: number;
+          per_surah_ayah_counts: Json;
+          script_font_asset: string;
+          status: "draft" | "verified" | "published";
+          verified_by: string | null;
+          verified_at: string | null;
+          manifest_checksum: string | null;
+          current_import_version: number;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+          deleted_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          riwaya_id: string;
+          slug: string;
+          name_ar: string;
+          name_en?: string;
+          publisher_source: string;
+          license_text?: string;
+          layout_source: string;
+          pages_count: number;
+          lines_per_page?: number;
+          expected_surah_count?: number;
+          expected_ayah_count: number;
+          per_surah_ayah_counts?: Json;
+          script_font_asset?: string;
+          status?: "draft" | "verified" | "published";
+          verified_by?: string | null;
+          verified_at?: string | null;
+          manifest_checksum?: string | null;
+          current_import_version?: number;
+          created_by?: string | null;
+        };
+        Update: {
+          riwaya_id?: string;
+          slug?: string;
+          name_ar?: string;
+          name_en?: string;
+          publisher_source?: string;
+          license_text?: string;
+          layout_source?: string;
+          pages_count?: number;
+          lines_per_page?: number;
+          expected_surah_count?: number;
+          expected_ayah_count?: number;
+          per_surah_ayah_counts?: Json;
+          script_font_asset?: string;
+          status?: "draft" | "verified" | "published";
+          verified_by?: string | null;
+          verified_at?: string | null;
+          manifest_checksum?: string | null;
+          current_import_version?: number;
+          deleted_at?: string | null;
+        };
+        Relationships: [];
+      };
+      mushaf_edition_imports: {
+        Row: {
+          id: string;
+          edition_id: string;
+          version_number: number;
+          ayah_count: number;
+          manifest_checksum: string;
+          manifest_payload: Json;
+          notes_ar: string | null;
+          imported_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          edition_id: string;
+          version_number: number;
+          ayah_count: number;
+          manifest_checksum: string;
+          manifest_payload: Json;
+          notes_ar?: string | null;
+          imported_by?: string | null;
+        };
+        Update: {
+          notes_ar?: string | null;
+        };
+        Relationships: [];
+      };
+      edition_ayahs: {
+        Row: {
+          id: number;
+          edition_id: string;
+          import_version: number;
+          surah_number: number;
+          ayah_number: number;
+          verse_key: string;
+          text_script: string;
+          normalized_search: string;
+          juz: number;
+          page: number;
+          words_meta: Json | null;
+        };
+        Insert: {
+          edition_id: string;
+          import_version?: number;
+          surah_number: number;
+          ayah_number: number;
+          verse_key: string;
+          text_script: string;
+          normalized_search: string;
+          juz?: number;
+          page: number;
+          words_meta?: Json | null;
+        };
+        Update: {
+          text_script?: string;
+          normalized_search?: string;
+          juz?: number;
+          page?: number;
+          words_meta?: Json | null;
+        };
+        Relationships: [];
+      };
+      ayah_mappings: {
+        Row: {
+          id: number;
+          edition_id: string;
+          edition_surah: number;
+          edition_ayah: number;
+          hafs_ayah_id: number;
+          hafs_verse_key: string;
+          relation_type: "exact" | "split" | "merged";
+        };
+        Insert: {
+          edition_id: string;
+          edition_surah: number;
+          edition_ayah: number;
+          hafs_ayah_id: number;
+          hafs_verse_key: string;
+          relation_type?: "exact" | "split" | "merged";
+        };
+        Update: {
+          relation_type?: "exact" | "split" | "merged";
+        };
+        Relationships: [];
+      };
+      quran_word_roots: {
+        Row: {
+          id: number;
+          root_ar: string;
+          lemma_ar: string | null;
+          surah_number: number;
+          ayah_number: number;
+          word_position: number;
+          source_license: string;
+        };
+        Insert: {
+          root_ar: string;
+          lemma_ar?: string | null;
+          surah_number: number;
+          ayah_number: number;
+          word_position: number;
+          source_license: string;
+        };
+        Update: {
+          root_ar?: string;
+          lemma_ar?: string | null;
+        };
+        Relationships: [];
+      };
+      user_search_history: {
+        Row: {
+          id: string;
+          user_id: string;
+          query_text: string;
+          edition_slug: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          query_text: string;
+          edition_slug?: string;
+        };
+        Update: {
+          query_text?: string;
+        };
+        Relationships: [];
+      };
+      recitation_sets: {
+        Row: {
+          id: string;
+          reciter_id: string;
+          riwaya_id: string;
+          edition_id: string | null;
+          title_ar: string;
+          style: "murattal" | "mujawwad" | "muallim";
+          granularity: "ayah_files" | "surah_files";
+          storage_provider: "supabase" | "r2" | "bunny" | "external_cdn";
+          storage_prefix: string;
+          rights_source_text: string;
+          status: "draft" | "published" | "scheduled" | "archived";
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+          deleted_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          reciter_id: string;
+          riwaya_id: string;
+          edition_id?: string | null;
+          title_ar: string;
+          style: "murattal" | "mujawwad" | "muallim";
+          granularity: "ayah_files" | "surah_files";
+          storage_provider?: "supabase" | "r2" | "bunny" | "external_cdn";
+          storage_prefix: string;
+          rights_source_text?: string;
+          status?: "draft" | "published" | "scheduled" | "archived";
+          created_by?: string | null;
+        };
+        Update: {
+          reciter_id?: string;
+          riwaya_id?: string;
+          edition_id?: string | null;
+          title_ar?: string;
+          style?: "murattal" | "mujawwad" | "muallim";
+          granularity?: "ayah_files" | "surah_files";
+          storage_provider?: "supabase" | "r2" | "bunny" | "external_cdn";
+          storage_prefix?: string;
+          rights_source_text?: string;
+          status?: "draft" | "published" | "scheduled" | "archived";
+          deleted_at?: string | null;
+        };
+        Relationships: [];
+      };
+      recitation_files: {
+        Row: {
+          id: string;
+          set_id: string;
+          surah_number: number;
+          ayah_number: number | null;
+          storage_path: string;
+          duration_ms: number | null;
+          file_size_bytes: number | null;
+          checksum_sha256: string | null;
+          sort_order: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          set_id: string;
+          surah_number: number;
+          ayah_number?: number | null;
+          storage_path: string;
+          duration_ms?: number | null;
+          file_size_bytes?: number | null;
+          checksum_sha256?: string | null;
+          sort_order?: number;
+        };
+        Update: {
+          storage_path?: string;
+          duration_ms?: number | null;
+          file_size_bytes?: number | null;
+          checksum_sha256?: string | null;
+          sort_order?: number;
+        };
+        Relationships: [];
+      };
+      recitation_timings: {
+        Row: {
+          id: string;
+          file_id: string;
+          ayah_number: number;
+          start_ms: number;
+          end_ms: number;
+          word_segments: Json | null;
+        };
+        Insert: {
+          id?: string;
+          file_id: string;
+          ayah_number: number;
+          start_ms: number;
+          end_ms: number;
+          word_segments?: Json | null;
+        };
+        Update: {
+          start_ms?: number;
+          end_ms?: number;
+          word_segments?: Json | null;
         };
         Relationships: [];
       };

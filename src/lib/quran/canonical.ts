@@ -6,6 +6,8 @@ export const CANONICAL_SURAH_COUNT = 114;
 export const CANONICAL_AYAH_COUNT = 6236;
 export const CANONICAL_PAGE_COUNT = 604;
 export const CANONICAL_JUZ_COUNT = 30;
+export const MADANI_PRINTED_LAYOUT_PROVENANCE =
+  "مصحف المدينة النبوية (طبعة مجمع الملك فهد لطباعة المصحف الشريف، ١٤٢١هـ / ٢٠٠٠م — ١٥ سطراً، برواية حفص عن عاصم)، مُصدَّر عبر Quran.com API v4 (mushaf=2) ومُتحقَّق منه عبر AlQuran Cloud (quran-uthmani).";
 
 /**
  * Canonical ayah counts for Surahs 1 through 114 (index 0 = Surah 1).

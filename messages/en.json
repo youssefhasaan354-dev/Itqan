@@ -121,6 +121,8 @@
     "title": "Admin Panel",
     "nav": {
       "overview": "Overview",
+      "mushafEditions": "Riwayat & Mushaf",
+      "recitersAudio": "Reciters & Audio",
       "content": "Content & Media",
       "quizzes": "Quizzes & Question Bank",
       "blog": "Blog & Articles",

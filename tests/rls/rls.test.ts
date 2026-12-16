@@ -2284,4 +2284,314 @@ describe("Supabase RLS Security Suite", () => {
       await adminService.from("certificates").delete().eq("id", privCert!.id);
     }
   });
+
+  it("enforces Addendum B home reviewer guard and multi-riwaya / reciter RLS boundaries", async () => {
+    const anonClient = makeClient();
+
+    // Addendum B: no seeded home section is published without reviewed_by, and all 9 seeded tracks remain draft
+    const [{ data: homeRows }, { data: seededTracks }] = await Promise.all([
+      adminService
+        .from("pages_content")
+        .select("section_key, status, content")
+        .eq("page_key", "home"),
+      adminService
+        .from("tracks")
+        .select("slug, status")
+        .in("slug", [
+          "qaida-nooraniyah",
+          "tajweed-makharij",
+          "tilawah-tasheeh",
+          "hifz-murajaah",
+          "tafseer-muyassar",
+          "uloom-alquran",
+          "ijazah-sanad",
+          "tadabbur-amal",
+          "kids-tahfeez",
+        ]),
+    ]);
+
+    for (const h of homeRows ?? []) {
+      const rev = (h.content as Record<string, unknown> | null)?.reviewed_by;
+      if (h.status === "published") {
+        expect(
+          typeof rev === "string" && rev.trim().length >= 2,
+          `Home section ${h.section_key} published without reviewed_by`
+        ).toBe(true);
+      }
+    }
+    for (const t of seededTracks ?? []) {
+      expect(t.status).toBe("draft");
+    }
+
+    // DB constraint rejects publishing home section without reviewed_by
+    const { error: badHomePubErr } = await adminService
+      .from("pages_content")
+      .update({ status: "published" })
+      .eq("page_key", "home")
+      .eq("section_key", "about");
+    expect(badHomePubErr).not.toBeNull();
+
+    // Create throwaway draft riwaya, edition, edition_ayah, mapping, reciter, set, file, timing
+    let draftRiwayaId: string | null = null;
+    let draftEditionId: string | null = null;
+    let draftReciterId: string | null = null;
+    let draftSetId: string | null = null;
+    let searchHistId: string | null = null;
+
+    try {
+      const { data: rRow, error: rErr } = await adminService
+        .from("riwayat")
+        .insert({
+          slug: `${runTag}-riwaya`,
+          name_ar: "رواية اختبار RLS",
+          name_en: "RLS Test Riwaya",
+          imam_ar: "إمام",
+          rawi_ar: "راو",
+          status: "draft",
+        })
+        .select("id")
+        .single();
+      if (rErr || !rRow) throw rErr;
+      draftRiwayaId = rRow.id;
+
+      const { data: edRow, error: edErr } = await adminService
+        .from("mushaf_editions")
+        .insert({
+          riwaya_id: draftRiwayaId,
+          slug: `${runTag}-edition`,
+          name_ar: "طبعة اختبار RLS",
+          publisher_source: "مصدر اختبار",
+          layout_source: "طبعة اختبار ١٤٤٧هـ",
+          pages_count: 10,
+          expected_ayah_count: 1,
+          current_import_version: 1,
+          status: "draft",
+        })
+        .select("id")
+        .single();
+      if (edErr || !edRow) throw edErr;
+      draftEditionId = edRow.id;
+
+      // DB constraint rejects publishing edition without verified_by/verified_at
+      const { error: badEdPubErr } = await adminService
+        .from("mushaf_editions")
+        .update({ status: "published" })
+        .eq("id", draftEditionId);
+      expect(badEdPubErr).not.toBeNull();
+
+      await adminService.from("edition_ayahs").insert({
+        edition_id: draftEditionId,
+        import_version: 1,
+        surah_number: 1,
+        ayah_number: 1,
+        verse_key: "1:1",
+        text_script: "بسم الله الرحمن الرحيم",
+        normalized_search: "بسم الله الرحمن الرحيم",
+        page: 1,
+      });
+
+      const { data: recRow, error: recErr } = await adminService
+        .from("reciters")
+        .insert({
+          slug: `${runTag}-reciter`,
+          name_ar: "قارئ مسودة RLS",
+          style_ar: "مرتل",
+          source_provider: "platform",
+          source_id: "rls-test",
+          audio_base_url: "https://verses.quran.com",
+          status: "draft",
+          is_active: true,
+        })
+        .select("id")
+        .single();
+      if (recErr || !recRow) throw recErr;
+      draftReciterId = recRow.id;
+
+      const { data: setRow, error: setErr } = await adminService
+        .from("recitation_sets")
+        .insert({
+          reciter_id: draftReciterId,
+          riwaya_id: draftRiwayaId,
+          edition_id: draftEditionId,
+          title_ar: "مجموعة مسودة RLS",
+          style: "murattal",
+          granularity: "surah_files",
+          storage_prefix: `${runTag}/audio`,
+          rights_source_text: "",
+          status: "draft",
+        })
+        .select("id")
+        .single();
+      if (setErr || !setRow) throw setErr;
+      draftSetId = setRow.id;
+
+      // DB constraint rejects publishing recitation_set without rights_source_text
+      const { error: badSetPubErr } = await adminService
+        .from("recitation_sets")
+        .update({ status: "published" })
+        .eq("id", draftSetId);
+      expect(badSetPubErr).not.toBeNull();
+
+      const { data: fileRow, error: fileErr } = await adminService
+        .from("recitation_files")
+        .insert({
+          set_id: draftSetId,
+          surah_number: 1,
+          ayah_number: null,
+          storage_path: `${runTag}/audio/001.mp3`,
+        })
+        .select("id")
+        .single();
+      if (fileErr || !fileRow) throw fileErr;
+
+      await adminService.from("recitation_timings").insert({
+        file_id: fileRow.id,
+        ayah_number: 1,
+        start_ms: 0,
+        end_ms: 4000,
+      });
+
+      // Anon, studentA, and teacherA CANNOT read drafts OR write any multi-riwaya / audio table
+      for (const actor of [
+        { name: "anon", client: anonClient },
+        { name: "student", client: studentA.client },
+        { name: "teacher", client: teacherA.client },
+      ]) {
+        const [
+          { data: dRiw },
+          { data: dEd },
+          { data: dAy },
+          { data: dSet },
+          { data: dFile },
+          { data: dRec },
+        ] = await Promise.all([
+          actor.client.from("riwayat").select("id").eq("id", draftRiwayaId),
+          actor.client
+            .from("mushaf_editions")
+            .select("id")
+            .eq("id", draftEditionId),
+          actor.client
+            .from("edition_ayahs")
+            .select("id")
+            .eq("edition_id", draftEditionId),
+          actor.client
+            .from("recitation_sets")
+            .select("id")
+            .eq("id", draftSetId),
+          actor.client
+            .from("recitation_files")
+            .select("id")
+            .eq("set_id", draftSetId),
+          actor.client.from("reciters").select("id").eq("id", draftReciterId),
+        ]);
+        expect(dRiw ?? [], `${actor.name} read draft riwaya`).toHaveLength(0);
+        expect(dEd ?? [], `${actor.name} read draft edition`).toHaveLength(0);
+        expect(
+          dAy ?? [],
+          `${actor.name} read draft edition_ayahs`
+        ).toHaveLength(0);
+        expect(
+          dSet ?? [],
+          `${actor.name} read draft recitation_set`
+        ).toHaveLength(0);
+        expect(
+          dFile ?? [],
+          `${actor.name} read draft recitation_file`
+        ).toHaveLength(0);
+        expect(dRec ?? [], `${actor.name} read draft reciter`).toHaveLength(0);
+
+        const [
+          { error: wRiwErr },
+          { error: wEdErr },
+          { error: wSetErr },
+          { error: wFileErr },
+        ] = await Promise.all([
+          actor.client.from("riwayat").insert({
+            slug: `${runTag}-${actor.name}-x`,
+            name_ar: "اختراق",
+            name_en: "x",
+            imam_ar: "x",
+            rawi_ar: "x",
+          }),
+          actor.client.from("mushaf_editions").insert({
+            riwaya_id: draftRiwayaId,
+            slug: `${runTag}-${actor.name}-e`,
+            name_ar: "x",
+            publisher_source: "x",
+            layout_source: "x",
+            pages_count: 1,
+            expected_ayah_count: 1,
+          }),
+          actor.client.from("recitation_sets").insert({
+            reciter_id: draftReciterId,
+            riwaya_id: draftRiwayaId,
+            title_ar: "x",
+            style: "murattal",
+            granularity: "ayah_files",
+            storage_prefix: "x",
+          }),
+          actor.client.from("recitation_files").insert({
+            set_id: draftSetId,
+            surah_number: 2,
+            storage_path: "x.mp3",
+          }),
+        ]);
+        expect(wRiwErr, `${actor.name} write riwayat`).not.toBeNull();
+        expect(wEdErr, `${actor.name} write mushaf_editions`).not.toBeNull();
+        expect(wSetErr, `${actor.name} write recitation_sets`).not.toBeNull();
+        expect(wFileErr, `${actor.name} write recitation_files`).not.toBeNull();
+      }
+
+      // Admin user WITH mushaf.write/reciters.write CAN inspect drafts via RLS
+      const { data: adminCanReadDraft } = await adminUser.client
+        .from("mushaf_editions")
+        .select("id")
+        .eq("id", draftEditionId);
+      expect(adminCanReadDraft ?? []).toHaveLength(1);
+
+      // user_search_history is isolated strictly per user
+      const { data: histRow, error: histErr } = await studentB.client
+        .from("user_search_history")
+        .insert({
+          user_id: studentB.id,
+          query_text: "الرحمن",
+          edition_slug: "hafs-default",
+        })
+        .select("id")
+        .single();
+      expect(histErr).toBeNull();
+      searchHistId = histRow!.id;
+
+      const { data: crossHist } = await studentA.client
+        .from("user_search_history")
+        .select("id")
+        .eq("id", searchHistId);
+      expect(crossHist ?? []).toHaveLength(0);
+    } finally {
+      if (searchHistId) {
+        await adminService
+          .from("user_search_history")
+          .delete()
+          .eq("id", searchHistId);
+      }
+      if (draftSetId) {
+        await adminService
+          .from("recitation_sets")
+          .delete()
+          .eq("id", draftSetId);
+      }
+      if (draftReciterId) {
+        await adminService.from("reciters").delete().eq("id", draftReciterId);
+      }
+      if (draftEditionId) {
+        await adminService
+          .from("mushaf_editions")
+          .delete()
+          .eq("id", draftEditionId);
+      }
+      if (draftRiwayaId) {
+        await adminService.from("riwayat").delete().eq("id", draftRiwayaId);
+      }
+    }
+  });
 });

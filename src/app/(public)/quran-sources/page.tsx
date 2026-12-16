@@ -138,6 +138,35 @@ export default async function QuranSourcesPage() {
           </p>
         </article>
 
+        <article className="rounded-2xl border border-[var(--border-gold)] bg-[var(--bg-elevated)] p-6">
+          <h2 className="font-display text-xl font-bold text-[var(--accent-gold)]">
+            الطبعة المرجعية لتخطيط الصفحات (`layout_source`)
+          </h2>
+          <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+            يعتمد تخطيط الصفحات ذو الـ ١٥ سطراً لقراءة حفص عن عاصم على بيانات{" "}
+            <span className="font-mono text-xs">
+              Quran.com API v4 (mushaf=2)
+            </span>{" "}
+            المطابقة لطبعة{" "}
+            <strong>
+              مصحف المدينة النبوية (مجمع الملك فهد لطباعة المصحف الشريف، إصدار
+              ١٤٢١هـ / ٢٠٠٠م، ٦٠٤ صفحات)
+            </strong>
+            ، والمحقَّقة آلياً أمام مصدر{" "}
+            <span className="font-mono text-xs">
+              AlQuran Cloud (quran-uthmani)
+            </span>
+            .
+          </p>
+          <p className="mt-2 text-xs leading-relaxed text-[var(--text-muted)]">
+            لأن مواضع فواصل الصفحات تختلف بين الطبعات الورقية المختلفة، تحتفظ كل
+            طبعة إضافية في جدول{" "}
+            <span className="font-mono">mushaf_editions</span> بحقل{" "}
+            <span className="font-mono">layout_source</span> الخاص بها قبل
+            النشر.
+          </p>
+        </article>
+
         {fatihaAyahs.length === 7 && (
           <article
             id="mushaf-sample-fatiha"

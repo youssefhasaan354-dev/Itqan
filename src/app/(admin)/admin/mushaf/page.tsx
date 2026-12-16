@@ -1,0 +1,74 @@
+import { MushafAdminClient } from "@/features/admin/mushaf-admin-client";
+import { requireAdminPageAccess } from "@/lib/auth/session";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+
+export const dynamic = "force-dynamic";
+
+export default async function AdminMushafPage() {
+  await requireAdminPageAccess("mushaf.write");
+  const admin = createSupabaseAdminClient();
+
+  const [riwayatRes, editionsRes, importsRes] = await Promise.all([
+    admin
+      .from("riwayat")
+      .select("*")
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: true }),
+    admin
+      .from("mushaf_editions")
+      .select("*")
+      .order("created_at", { ascending: false }),
+    admin
+      .from("mushaf_edition_imports")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(60),
+  ]);
+
+  return (
+    <MushafAdminClient
+      initialRiwayat={(riwayatRes.data ?? []).map((r) => ({
+        id: r.id,
+        slug: r.slug,
+        nameAr: r.name_ar,
+        nameEn: r.name_en,
+        imamAr: r.imam_ar,
+        rawiAr: r.rawi_ar,
+        ayahCountSystem: r.ayah_count_system,
+        descriptionAr: r.description_ar ?? "",
+        status: r.status,
+        sortOrder: r.sort_order,
+        deletedAt: r.deleted_at,
+      }))}
+      initialEditions={(editionsRes.data ?? []).map((e) => ({
+        id: e.id,
+        riwayaId: e.riwaya_id,
+        slug: e.slug,
+        nameAr: e.name_ar,
+        nameEn: e.name_en,
+        publisherSource: e.publisher_source,
+        licenseText: e.license_text,
+        layoutSource: e.layout_source,
+        pagesCount: e.pages_count,
+        linesPerPage: e.lines_per_page,
+        expectedAyahCount: e.expected_ayah_count,
+        scriptFontAsset: e.script_font_asset,
+        status: e.status,
+        verifiedBy: e.verified_by ?? "",
+        verifiedAt: e.verified_at,
+        manifestChecksum: e.manifest_checksum,
+        currentImportVersion: e.current_import_version,
+        deletedAt: e.deleted_at,
+      }))}
+      initialImports={(importsRes.data ?? []).map((imp) => ({
+        id: imp.id,
+        editionId: imp.edition_id,
+        versionNumber: imp.version_number,
+        ayahCount: imp.ayah_count,
+        manifestChecksum: imp.manifest_checksum,
+        notesAr: imp.notes_ar ?? "",
+        createdAt: imp.created_at,
+      }))}
+    />
+  );
+}

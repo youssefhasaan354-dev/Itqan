@@ -1,0 +1,662 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { writeAuditLog } from "@/lib/audit";
+import { assertActionPermission } from "@/lib/auth/session";
+import {
+  parseEditionUploadContent,
+  validateEditionImportRows,
+  type EditionImportValidationSummary,
+} from "@/lib/quran/edition-importer";
+import { normalizeArabicQuranForSearch } from "@/lib/quran/search-normalize";
+import { consumeRateLimit } from "@/lib/security/rate-limit";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import type { Json } from "@/lib/supabase/types";
+import {
+  importEditionPayloadSchema,
+  mushafEditionFormSchema,
+  riwayaFormSchema,
+  verifyEditionStatusSchema,
+} from "./mushaf-schemas";
+
+type ActionResult<T = undefined> =
+  { ok: true; data: T; message: string } | { ok: false; error: string };
+
+function revalidateMushafRoutes() {
+  revalidatePath("/admin/mushaf");
+  revalidatePath("/mushaf");
+  revalidatePath("/quran-sources");
+}
+
+export async function upsertRiwayaAction(
+  rawInput: unknown
+): Promise<ActionResult<{ id: string }>> {
+  const auth = await assertActionPermission("mushaf.write");
+  if (!auth.ok) return { ok: false, error: auth.error };
+
+  const rl = await consumeRateLimit({
+    bucketKey: `mushaf-admin:${auth.ctx.realUser.userId}`,
+    limit: 120,
+    windowSeconds: 3600,
+  });
+  if (!rl.allowed) {
+    return { ok: false, error: "تم تجاوز الحد المسموح لتعديلات المصاحف." };
+  }
+
+  const parsed = riwayaFormSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message ?? "بيانات الرواية غير صالحة.",
+    };
+  }
+
+  const input = parsed.data;
+  const admin = createSupabaseAdminClient();
+
+  if (input.id) {
+    const { data: beforeRow } = await admin
+      .from("riwayat")
+      .select("*")
+      .eq("id", input.id)
+      .is("deleted_at", null)
+      .maybeSingle();
+
+    if (!beforeRow) return { ok: false, error: "الرواية غير موجودة." };
+
+    const payload = {
+      slug: input.slug,
+      name_ar: input.nameAr,
+      name_en: input.nameEn,
+      imam_ar: input.imamAr,
+      rawi_ar: input.rawiAr,
+      ayah_count_system: input.ayahCountSystem,
+      description_ar: input.descriptionAr || null,
+      sort_order: input.sortOrder,
+      status: input.status,
+    };
+
+    const { error } = await admin
+      .from("riwayat")
+      .update(payload)
+      .eq("id", input.id);
+
+    if (error) {
+      return {
+        ok: false,
+        error: error.message.includes("duplicate")
+          ? "معرّف الرواية (Slug) مستخدم بالفعل."
+          : "تعذر تحديث بيانات الرواية.",
+      };
+    }
+
+    await writeAuditLog({
+      actorId: auth.ctx.realUser.userId,
+      impersonatorId: auth.ctx.isImpersonating
+        ? auth.ctx.realUser.userId
+        : null,
+      action: "update",
+      entityType: "riwayat",
+      entityId: input.id,
+      beforeData: beforeRow,
+      afterData: payload,
+    });
+
+    revalidateMushafRoutes();
+    return {
+      ok: true,
+      data: { id: input.id },
+      message: "تم تحديث الرواية بنجاح.",
+    };
+  }
+
+  const payload = {
+    slug: input.slug,
+    name_ar: input.nameAr,
+    name_en: input.nameEn,
+    imam_ar: input.imamAr,
+    rawi_ar: input.rawiAr,
+    ayah_count_system: input.ayahCountSystem,
+    description_ar: input.descriptionAr || null,
+    sort_order: input.sortOrder,
+    status: input.status,
+    created_by: auth.ctx.realUser.userId,
+  };
+
+  const { data: created, error } = await admin
+    .from("riwayat")
+    .insert(payload)
+    .select("*")
+    .single();
+
+  if (error || !created) {
+    return {
+      ok: false,
+      error: error?.message.includes("duplicate")
+        ? "معرّف الرواية مستخدم بالفعل."
+        : "تعذر إنشاء الرواية الجديدة.",
+    };
+  }
+
+  await writeAuditLog({
+    actorId: auth.ctx.realUser.userId,
+    impersonatorId: auth.ctx.isImpersonating ? auth.ctx.realUser.userId : null,
+    action: "create",
+    entityType: "riwayat",
+    entityId: created.id,
+    afterData: created,
+  });
+
+  revalidateMushafRoutes();
+  return {
+    ok: true,
+    data: { id: created.id },
+    message: "تمت إضافة الرواية بحالة مسودة.",
+  };
+}
+
+export async function toggleDeleteRiwayaAction(
+  id: string,
+  restore = false
+): Promise<ActionResult> {
+  const auth = await assertActionPermission("mushaf.write");
+  if (!auth.ok) return { ok: false, error: auth.error };
+
+  const idOk = z.string().uuid().safeParse(id);
+  if (!idOk.success) return { ok: false, error: "معرّف غير صالح." };
+
+  const admin = createSupabaseAdminClient();
+  const { data: beforeRow } = await admin
+    .from("riwayat")
+    .select("*")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (!beforeRow) return { ok: false, error: "الرواية غير موجودة." };
+
+  const deletedAt = restore ? null : new Date().toISOString();
+  const { error } = await admin
+    .from("riwayat")
+    .update({ deleted_at: deletedAt })
+    .eq("id", id);
+
+  if (error) return { ok: false, error: "تعذر تنفيذ العملية." };
+
+  await writeAuditLog({
+    actorId: auth.ctx.realUser.userId,
+    impersonatorId: auth.ctx.isImpersonating ? auth.ctx.realUser.userId : null,
+    action: restore ? "restore" : "soft_delete",
+    entityType: "riwayat",
+    entityId: id,
+    beforeData: beforeRow,
+    afterData: { deleted_at: deletedAt },
+  });
+
+  revalidateMushafRoutes();
+  return {
+    ok: true,
+    data: undefined,
+    message: restore
+      ? "تمت استعادة الرواية."
+      : "تم نقل الرواية إلى سلة المحذوفات.",
+  };
+}
+
+export async function upsertMushafEditionAction(
+  rawInput: unknown
+): Promise<ActionResult<{ id: string }>> {
+  const auth = await assertActionPermission("mushaf.write");
+  if (!auth.ok) return { ok: false, error: auth.error };
+
+  const parsed = mushafEditionFormSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message ?? "بيانات طبعة المصحف غير صالحة.",
+    };
+  }
+
+  const input = parsed.data;
+  const admin = createSupabaseAdminClient();
+
+  if (input.id) {
+    const { data: beforeRow } = await admin
+      .from("mushaf_editions")
+      .select("*")
+      .eq("id", input.id)
+      .is("deleted_at", null)
+      .maybeSingle();
+
+    if (!beforeRow) return { ok: false, error: "الطبعة غير موجودة." };
+
+    const payload = {
+      riwaya_id: input.riwayaId,
+      slug: input.slug,
+      name_ar: input.nameAr,
+      name_en: input.nameEn,
+      publisher_source: input.publisherSource,
+      license_text: input.licenseText,
+      layout_source: input.layoutSource,
+      pages_count: input.pagesCount,
+      lines_per_page: input.linesPerPage,
+      expected_surah_count: input.expectedSurahCount,
+      expected_ayah_count: input.expectedAyahCount,
+      script_font_asset: input.scriptFontAsset,
+    };
+
+    const { error } = await admin
+      .from("mushaf_editions")
+      .update(payload)
+      .eq("id", input.id);
+
+    if (error) {
+      return {
+        ok: false,
+        error: error.message.includes("duplicate")
+          ? "معرّف الطبعة مستخدم بالفعل."
+          : "تعذر تحديث طبعة المصحف.",
+      };
+    }
+
+    await writeAuditLog({
+      actorId: auth.ctx.realUser.userId,
+      impersonatorId: auth.ctx.isImpersonating
+        ? auth.ctx.realUser.userId
+        : null,
+      action: "update",
+      entityType: "mushaf_editions",
+      entityId: input.id,
+      beforeData: beforeRow,
+      afterData: payload,
+    });
+
+    revalidateMushafRoutes();
+    return {
+      ok: true,
+      data: { id: input.id },
+      message: "تم تحديث بيانات الطبعة بنجاح.",
+    };
+  }
+
+  const payload = {
+    riwaya_id: input.riwayaId,
+    slug: input.slug,
+    name_ar: input.nameAr,
+    name_en: input.nameEn,
+    publisher_source: input.publisherSource,
+    license_text: input.licenseText,
+    layout_source: input.layoutSource,
+    pages_count: input.pagesCount,
+    lines_per_page: input.linesPerPage,
+    expected_surah_count: input.expectedSurahCount,
+    expected_ayah_count: input.expectedAyahCount,
+    script_font_asset: input.scriptFontAsset,
+    status: "draft" as const,
+    created_by: auth.ctx.realUser.userId,
+  };
+
+  const { data: created, error } = await admin
+    .from("mushaf_editions")
+    .insert(payload)
+    .select("*")
+    .single();
+
+  if (error || !created) {
+    return {
+      ok: false,
+      error: error?.message.includes("duplicate")
+        ? "معرّف الطبعة مستخدم بالفعل."
+        : "تعذر إنشاء طبعة المصحف.",
+    };
+  }
+
+  await writeAuditLog({
+    actorId: auth.ctx.realUser.userId,
+    impersonatorId: auth.ctx.isImpersonating ? auth.ctx.realUser.userId : null,
+    action: "create",
+    entityType: "mushaf_editions",
+    entityId: created.id,
+    afterData: created,
+  });
+
+  revalidateMushafRoutes();
+  return {
+    ok: true,
+    data: { id: created.id },
+    message: "تم إنشاء طبعة المصحف كمسودة (بانتظار الاستيراد والمراجعة).",
+  };
+}
+
+export async function verifyAndPublishEditionAction(
+  rawInput: unknown
+): Promise<ActionResult> {
+  const auth = await assertActionPermission("mushaf.write");
+  if (!auth.ok) return { ok: false, error: auth.error };
+
+  const parsed = verifyEditionStatusSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message ?? "بيانات المراجعة غير صالحة.",
+    };
+  }
+
+  const { editionId, targetStatus, verifiedBy } = parsed.data;
+  const admin = createSupabaseAdminClient();
+  const { data: beforeRow } = await admin
+    .from("mushaf_editions")
+    .select("*")
+    .eq("id", editionId)
+    .is("deleted_at", null)
+    .maybeSingle();
+
+  if (!beforeRow) return { ok: false, error: "الطبعة غير موجودة." };
+
+  if (targetStatus === "published") {
+    if (beforeRow.current_import_version < 1) {
+      return {
+        ok: false,
+        error: "لا يمكن نشر الطبعة قبل استيراد نصها والتحقق منه.",
+      };
+    }
+    const { count } = await admin
+      .from("edition_ayahs")
+      .select("id", { count: "exact", head: true })
+      .eq("edition_id", editionId)
+      .eq("import_version", beforeRow.current_import_version);
+
+    if ((count ?? 0) !== beforeRow.expected_ayah_count) {
+      return {
+        ok: false,
+        error: `عدد الآيات المستوردة (${count ?? 0}) لا يطابق المتوقع (${beforeRow.expected_ayah_count}).`,
+      };
+    }
+  }
+
+  const updatePayload =
+    targetStatus === "draft"
+      ? { status: "draft" as const }
+      : {
+          status: targetStatus,
+          verified_by: verifiedBy.trim(),
+          verified_at: new Date().toISOString(),
+        };
+
+  const { error } = await admin
+    .from("mushaf_editions")
+    .update(updatePayload)
+    .eq("id", editionId);
+
+  if (error) {
+    return { ok: false, error: "تعذر تحديث حالة الاعتماد للطبعة." };
+  }
+
+  await writeAuditLog({
+    actorId: auth.ctx.realUser.userId,
+    impersonatorId: auth.ctx.isImpersonating ? auth.ctx.realUser.userId : null,
+    action: "status_change",
+    entityType: "mushaf_editions",
+    entityId: editionId,
+    beforeData: {
+      status: beforeRow.status,
+      verified_by: beforeRow.verified_by,
+    },
+    afterData: updatePayload,
+  });
+
+  revalidateMushafRoutes();
+  return { ok: true, data: undefined, message: "تم تحديث حالة الطبعة بنجاح." };
+}
+
+export async function dryRunImportEditionAction(
+  rawInput: unknown
+): Promise<ActionResult<EditionImportValidationSummary>> {
+  const auth = await assertActionPermission("mushaf.write");
+  if (!auth.ok) return { ok: false, error: auth.error };
+
+  const parsed = importEditionPayloadSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message ?? "بيانات الملف غير صالحة.",
+    };
+  }
+
+  const admin = createSupabaseAdminClient();
+  const { data: edition } = await admin
+    .from("mushaf_editions")
+    .select("*")
+    .eq("id", parsed.data.editionId)
+    .is("deleted_at", null)
+    .maybeSingle();
+
+  if (!edition) return { ok: false, error: "الطبعة المحددة غير موجودة." };
+
+  const { rows, parseError } = parseEditionUploadContent({
+    format: parsed.data.format,
+    content: parsed.data.content,
+  });
+
+  if (parseError) {
+    return { ok: false, error: parseError };
+  }
+
+  const declared =
+    edition.per_surah_ayah_counts &&
+    typeof edition.per_surah_ayah_counts === "object" &&
+    !Array.isArray(edition.per_surah_ayah_counts)
+      ? (edition.per_surah_ayah_counts as Record<string, number>)
+      : {};
+
+  const summary = validateEditionImportRows({
+    rows,
+    expectedSurahCount: edition.expected_surah_count,
+    expectedAyahCount: edition.expected_ayah_count,
+    pagesCount: edition.pages_count,
+    linesPerPage: edition.lines_per_page,
+    declaredPerSurahCounts: declared,
+  });
+
+  return {
+    ok: true,
+    data: summary,
+    message: summary.valid
+      ? "نجحت المعاينة التجريبية (Dry-Run) — الملف مطابق لشروط الطبعة."
+      : "تم رصد ملاحظات في المعاينة التجريبية؛ يُرجى مراجعة الأخطاء قبل الاستيراد.",
+  };
+}
+
+export async function commitImportEditionAction(
+  rawInput: unknown
+): Promise<ActionResult<{ versionNumber: number; checksum: string }>> {
+  const auth = await assertActionPermission("mushaf.write");
+  if (!auth.ok) return { ok: false, error: auth.error };
+
+  const rl = await consumeRateLimit({
+    bucketKey: `mushaf-import:${auth.ctx.realUser.userId}`,
+    limit: 20,
+    windowSeconds: 3600,
+  });
+  if (!rl.allowed) {
+    return {
+      ok: false,
+      error: "تم تجاوز الحد المسموح لعمليات الاستيراد حالياً.",
+    };
+  }
+
+  const parsed = importEditionPayloadSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message ?? "بيانات الاستيراد غير صالحة.",
+    };
+  }
+
+  const admin = createSupabaseAdminClient();
+  const { data: edition } = await admin
+    .from("mushaf_editions")
+    .select("*")
+    .eq("id", parsed.data.editionId)
+    .is("deleted_at", null)
+    .maybeSingle();
+
+  if (!edition) return { ok: false, error: "الطبعة المحددة غير موجودة." };
+
+  const { rows, parseError } = parseEditionUploadContent({
+    format: parsed.data.format,
+    content: parsed.data.content,
+  });
+  if (parseError) return { ok: false, error: parseError };
+
+  const declared =
+    edition.per_surah_ayah_counts &&
+    typeof edition.per_surah_ayah_counts === "object" &&
+    !Array.isArray(edition.per_surah_ayah_counts)
+      ? (edition.per_surah_ayah_counts as Record<string, number>)
+      : {};
+
+  const summary = validateEditionImportRows({
+    rows,
+    expectedSurahCount: edition.expected_surah_count,
+    expectedAyahCount: edition.expected_ayah_count,
+    pagesCount: edition.pages_count,
+    linesPerPage: edition.lines_per_page,
+    declaredPerSurahCounts: declared,
+  });
+
+  if (!summary.valid) {
+    return {
+      ok: false,
+      error: summary.errors[0] ?? "فشل التحقق من الملف المستورد.",
+    };
+  }
+
+  const nextVersion = (edition.current_import_version ?? 0) + 1;
+
+  // Insert versioned ayah rows in batches
+  const insertRows = rows.map((r) => ({
+    edition_id: edition.id,
+    import_version: nextVersion,
+    surah_number: r.surah,
+    ayah_number: r.ayah,
+    verse_key: `${r.surah}:${r.ayah}`,
+    text_script: r.text.trim(),
+    normalized_search: normalizeArabicQuranForSearch(r.text),
+    juz: r.juz,
+    page: r.page,
+    words_meta: r.line ? ({ line_number: r.line } as Json) : null,
+  }));
+
+  for (let i = 0; i < insertRows.length; i += 500) {
+    const { error: insErr } = await admin
+      .from("edition_ayahs")
+      .insert(insertRows.slice(i, i + 500));
+    if (insErr) {
+      return {
+        ok: false,
+        error: `تعذر إدراج دفعة الآيات أثناء الاستيراد: ${insErr.message}`,
+      };
+    }
+  }
+
+  // Record versioned import manifest snapshot (for rollback & CI verification)
+  await admin.from("mushaf_edition_imports").insert({
+    edition_id: edition.id,
+    version_number: nextVersion,
+    ayah_count: rows.length,
+    manifest_checksum: summary.manifestChecksum,
+    manifest_payload: {
+      surahCount: summary.surahCount,
+      perSurahCounts: summary.perSurahCounts,
+      minPage: summary.minPage,
+      maxPage: summary.maxPage,
+    } as Json,
+    notes_ar: parsed.data.notesAr || null,
+    imported_by: auth.ctx.realUser.userId,
+  });
+
+  // Never auto-publish imported text: reset status to draft until human reviewer marks verified
+  await admin
+    .from("mushaf_editions")
+    .update({
+      current_import_version: nextVersion,
+      manifest_checksum: summary.manifestChecksum,
+      status: "draft",
+      verified_by: null,
+      verified_at: null,
+    })
+    .eq("id", edition.id);
+
+  await writeAuditLog({
+    actorId: auth.ctx.realUser.userId,
+    impersonatorId: auth.ctx.isImpersonating ? auth.ctx.realUser.userId : null,
+    action: "import",
+    entityType: "mushaf_editions",
+    entityId: edition.id,
+    afterData: {
+      import_version: nextVersion,
+      ayah_count: rows.length,
+      manifest_checksum: summary.manifestChecksum,
+    },
+  });
+
+  revalidateMushafRoutes();
+  return {
+    ok: true,
+    data: { versionNumber: nextVersion, checksum: summary.manifestChecksum },
+    message: `تم استيراد الإصدار (${nextVersion}) بحالة مسودة؛ بانتظار المراجعة البشرية قبل النشر.`,
+  };
+}
+
+export async function rollbackEditionImportAction(
+  editionId: string,
+  versionNumber: number
+): Promise<ActionResult> {
+  const auth = await assertActionPermission("mushaf.write");
+  if (!auth.ok) return { ok: false, error: auth.error };
+
+  const admin = createSupabaseAdminClient();
+  const { data: importRow } = await admin
+    .from("mushaf_edition_imports")
+    .select("*")
+    .eq("edition_id", editionId)
+    .eq("version_number", versionNumber)
+    .maybeSingle();
+
+  if (!importRow) {
+    return { ok: false, error: "سجل الإصدار المحدد غير موجود." };
+  }
+
+  const { error } = await admin
+    .from("mushaf_editions")
+    .update({
+      current_import_version: versionNumber,
+      manifest_checksum: importRow.manifest_checksum,
+      status: "draft",
+      verified_by: null,
+      verified_at: null,
+    })
+    .eq("id", editionId);
+
+  if (error) return { ok: false, error: "تعذر التراجع إلى الإصدار المحدد." };
+
+  await writeAuditLog({
+    actorId: auth.ctx.realUser.userId,
+    impersonatorId: auth.ctx.isImpersonating ? auth.ctx.realUser.userId : null,
+    action: "rollback",
+    entityType: "mushaf_editions",
+    entityId: editionId,
+    afterData: {
+      current_import_version: versionNumber,
+      manifest_checksum: importRow.manifest_checksum,
+    },
+  });
+
+  revalidateMushafRoutes();
+  return {
+    ok: true,
+    data: undefined,
+    message: `تم التراجع إلى الإصدار (${versionNumber})؛ يرجى مراجعة الطبعة قبل إعادة النشر.`,
+  };
+}

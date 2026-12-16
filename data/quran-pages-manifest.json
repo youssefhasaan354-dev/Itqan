@@ -1,7 +1,8 @@
 {
   "version": 1,
-  "generated_at": "2026-12-15T22:07:06.073Z",
+  "generated_at": "2026-12-16T21:34:59.000Z",
   "mushaf_id": 2,
+  "layout_source": "مصحف المدينة النبوية (طبعة مجمع الملك فهد لطباعة المصحف الشريف، ١٤٢١هـ / ٢٠٠٠م — ١٥ سطراً، برواية حفص عن عاصم)، مُصدَّر عبر Quran.com API v4 (mushaf=2) ومُتحقَّق منه عبر AlQuran Cloud (quran-uthmani).",
   "independent_source": "https://api.alquran.cloud/v1/quran/quran-uthmani",
   "pages": [
     {
@@ -13,7 +14,9 @@
       "min_line": 2,
       "max_line": 8,
       "has_surah_start": true,
-      "surah_names": ["الفاتحة"]
+      "surah_names": [
+        "الفاتحة"
+      ]
     },
     {
       "page": 2,
@@ -24,7 +27,9 @@
       "min_line": 3,
       "max_line": 8,
       "has_surah_start": true,
-      "surah_names": ["البقرة"]
+      "surah_names": [
+        "البقرة"
+      ]
     },
     {
       "page": 3,
@@ -35,7 +40,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["البقرة"]
+      "surah_names": [
+        "البقرة"
+      ]
     },
     {
       "page": 4,
@@ -46,7 +53,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["البقرة"]
+      "surah_names": [
+        "البقرة"
+      ]
     },
     {
       "page": 5,
@@ -57,7 +66,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["البقرة"]
+      "surah_names": [
+        "البقرة"
+      ]
     },
     {
       "page": 6,
@@ -68,7 +79,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["البقرة"]
+      "surah_names": [
+        "البقرة"
+      ]
     },
     {
       "page": 7,
@@ -79,7 +92,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["البقرة"]
+      "surah_names": [
+        "البقرة"
+      ]
     },
     {
       "page": 8,
@@ -90,7 +105,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["البقرة"]
+      "surah_names": [
+        "البقرة"
+      ]
     },
     {
       "page": 9,
@@ -101,7 +118,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["البقرة"]
+      "surah_names": [
+        "البقرة"
+      ]
     },
     {
       "page": 10,
@@ -112,7 +131,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["البقرة"]
+      "surah_names": [
+        "البقرة"
+      ]
     },
     {
       "page": 11,
@@ -123,7 +144,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["البقرة"]
+      "surah_names": [
+        "البقرة"
+      ]
     },
     {
       "page": 12,
@@ -134,7 +157,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["البقرة"]
+      "surah_names": [
+        "البقرة"
+      ]
     },
     {
       "page": 13,
@@ -145,7 +170,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["البقرة"]
+      "surah_names": [
+        "البقرة"
+      ]
     },
     {
       "page": 14,
@@ -156,7 +183,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["البقرة"]
+      "surah_names": [
+        "البقرة"
+      ]
     },
     {
       "page": 15,
@@ -167,7 +196,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["البقرة"]
+      "surah_names": [
+        "البقرة"
+      ]
     },
     {
       "page": 16,
@@ -178,7 +209,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["البقرة"]
+      "surah_names": [
+        "البقرة"
+      ]
     },
     {
       "page": 17,
@@ -189,7 +222,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["البقرة"]
+      "surah_names": [
+        "البقرة"
+      ]
     },
     {
       "page": 18,
@@ -200,7 +235,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["البقرة"]
+      "surah_names": [
+        "البقرة"
+      ]
     },
     {
       "page": 19,
@@ -211,7 +248,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["البقرة"]
+      "surah_names": [
+        "البقرة"
+      ]
     },
     {
       "page": 20,
@@ -222,7 +261,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["البقرة"]
+      "surah_names": [
+        "البقرة"
+      ]
     },
     {
       "page": 21,
@@ -233,7 +274,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["البقرة"]
+      "surah_names": [
+        "البقرة"
+      ]
     },
     {
       "page": 22,
@@ -244,7 +287,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["البقرة"]
+      "surah_names": [
+        "البقرة"
+      ]
     },
     {
       "page": 23,
@@ -255,7 +300,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["البقرة"]
+      "surah_names": [
+        "البقرة"
+      ]
     },
     {
       "page": 24,
@@ -266,7 +313,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["البقرة"]
+      "surah_names": [
+        "البقرة"
+      ]
     },
     {
       "page": 25,
@@ -277,7 +326,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["البقرة"]
+      "surah_names": [
+        "البقرة"
+      ]
     },
     {
       "page": 26,
@@ -288,7 +339,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["البقرة"]
+      "surah_names": [
+        "البقرة"
+      ]
     },
     {
       "page": 27,
@@ -299,7 +352,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["البقرة"]
+      "surah_names": [
+        "البقرة"
+      ]
     },
     {
       "page": 28,
@@ -310,7 +365,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["البقرة"]
+      "surah_names": [
+        "البقرة"
+      ]
     },
     {
       "page": 29,
@@ -321,7 +378,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["البقرة"]
+      "surah_names": [
+        "البقرة"
+      ]
     },
     {
       "page": 30,
@@ -332,7 +391,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["البقرة"]
+      "surah_names": [
+        "البقرة"
+      ]
     },
     {
       "page": 31,
@@ -343,7 +404,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["البقرة"]
+      "surah_names": [
+        "البقرة"
+      ]
     },
     {
       "page": 32,
@@ -354,7 +417,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["البقرة"]
+      "surah_names": [
+        "البقرة"
+      ]
     },
     {
       "page": 33,
@@ -365,7 +430,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["البقرة"]
+      "surah_names": [
+        "البقرة"
+      ]
     },
     {
       "page": 34,
@@ -376,7 +443,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["البقرة"]
+      "surah_names": [
+        "البقرة"
+      ]
     },
     {
       "page": 35,
@@ -387,7 +456,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["البقرة"]
+      "surah_names": [
+        "البقرة"
+      ]
     },
     {
       "page": 36,
@@ -398,7 +469,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["البقرة"]
+      "surah_names": [
+        "البقرة"
+      ]
     },
     {
       "page": 37,
@@ -409,7 +482,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["البقرة"]
+      "surah_names": [
+        "البقرة"
+      ]
     },
     {
       "page": 38,
@@ -420,7 +495,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["البقرة"]
+      "surah_names": [
+        "البقرة"
+      ]
     },
     {
       "page": 39,
@@ -431,7 +508,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["البقرة"]
+      "surah_names": [
+        "البقرة"
+      ]
     },
     {
       "page": 40,
@@ -442,7 +521,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["البقرة"]
+      "surah_names": [
+        "البقرة"
+      ]
     },
     {
       "page": 41,
@@ -453,7 +534,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["البقرة"]
+      "surah_names": [
+        "البقرة"
+      ]
     },
     {
       "page": 42,
@@ -464,7 +547,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["البقرة"]
+      "surah_names": [
+        "البقرة"
+      ]
     },
     {
       "page": 43,
@@ -475,7 +560,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["البقرة"]
+      "surah_names": [
+        "البقرة"
+      ]
     },
     {
       "page": 44,
@@ -486,7 +573,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["البقرة"]
+      "surah_names": [
+        "البقرة"
+      ]
     },
     {
       "page": 45,
@@ -497,7 +586,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["البقرة"]
+      "surah_names": [
+        "البقرة"
+      ]
     },
     {
       "page": 46,
@@ -508,7 +599,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["البقرة"]
+      "surah_names": [
+        "البقرة"
+      ]
     },
     {
       "page": 47,
@@ -519,7 +612,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["البقرة"]
+      "surah_names": [
+        "البقرة"
+      ]
     },
     {
       "page": 48,
@@ -530,7 +625,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["البقرة"]
+      "surah_names": [
+        "البقرة"
+      ]
     },
     {
       "page": 49,
@@ -541,7 +638,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["البقرة"]
+      "surah_names": [
+        "البقرة"
+      ]
     },
     {
       "page": 50,
@@ -552,7 +651,9 @@
       "min_line": 3,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["آل عمران"]
+      "surah_names": [
+        "آل عمران"
+      ]
     },
     {
       "page": 51,
@@ -563,7 +664,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["آل عمران"]
+      "surah_names": [
+        "آل عمران"
+      ]
     },
     {
       "page": 52,
@@ -574,7 +677,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["آل عمران"]
+      "surah_names": [
+        "آل عمران"
+      ]
     },
     {
       "page": 53,
@@ -585,7 +690,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["آل عمران"]
+      "surah_names": [
+        "آل عمران"
+      ]
     },
     {
       "page": 54,
@@ -596,7 +703,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["آل عمران"]
+      "surah_names": [
+        "آل عمران"
+      ]
     },
     {
       "page": 55,
@@ -607,7 +716,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["آل عمران"]
+      "surah_names": [
+        "آل عمران"
+      ]
     },
     {
       "page": 56,
@@ -618,7 +729,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["آل عمران"]
+      "surah_names": [
+        "آل عمران"
+      ]
     },
     {
       "page": 57,
@@ -629,7 +742,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["آل عمران"]
+      "surah_names": [
+        "آل عمران"
+      ]
     },
     {
       "page": 58,
@@ -640,7 +755,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["آل عمران"]
+      "surah_names": [
+        "آل عمران"
+      ]
     },
     {
       "page": 59,
@@ -651,7 +768,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["آل عمران"]
+      "surah_names": [
+        "آل عمران"
+      ]
     },
     {
       "page": 60,
@@ -662,7 +781,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["آل عمران"]
+      "surah_names": [
+        "آل عمران"
+      ]
     },
     {
       "page": 61,
@@ -673,7 +794,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["آل عمران"]
+      "surah_names": [
+        "آل عمران"
+      ]
     },
     {
       "page": 62,
@@ -684,7 +807,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["آل عمران"]
+      "surah_names": [
+        "آل عمران"
+      ]
     },
     {
       "page": 63,
@@ -695,7 +820,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["آل عمران"]
+      "surah_names": [
+        "آل عمران"
+      ]
     },
     {
       "page": 64,
@@ -706,7 +833,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["آل عمران"]
+      "surah_names": [
+        "آل عمران"
+      ]
     },
     {
       "page": 65,
@@ -717,7 +846,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["آل عمران"]
+      "surah_names": [
+        "آل عمران"
+      ]
     },
     {
       "page": 66,
@@ -728,7 +859,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["آل عمران"]
+      "surah_names": [
+        "آل عمران"
+      ]
     },
     {
       "page": 67,
@@ -739,7 +872,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["آل عمران"]
+      "surah_names": [
+        "آل عمران"
+      ]
     },
     {
       "page": 68,
@@ -750,7 +885,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["آل عمران"]
+      "surah_names": [
+        "آل عمران"
+      ]
     },
     {
       "page": 69,
@@ -761,7 +898,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["آل عمران"]
+      "surah_names": [
+        "آل عمران"
+      ]
     },
     {
       "page": 70,
@@ -772,7 +911,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["آل عمران"]
+      "surah_names": [
+        "آل عمران"
+      ]
     },
     {
       "page": 71,
@@ -783,7 +924,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["آل عمران"]
+      "surah_names": [
+        "آل عمران"
+      ]
     },
     {
       "page": 72,
@@ -794,7 +937,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["آل عمران"]
+      "surah_names": [
+        "آل عمران"
+      ]
     },
     {
       "page": 73,
@@ -805,7 +950,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["آل عمران"]
+      "surah_names": [
+        "آل عمران"
+      ]
     },
     {
       "page": 74,
@@ -816,7 +963,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["آل عمران"]
+      "surah_names": [
+        "آل عمران"
+      ]
     },
     {
       "page": 75,
@@ -827,7 +976,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["آل عمران"]
+      "surah_names": [
+        "آل عمران"
+      ]
     },
     {
       "page": 76,
@@ -838,7 +989,9 @@
       "min_line": 1,
       "max_line": 14,
       "has_surah_start": false,
-      "surah_names": ["آل عمران"]
+      "surah_names": [
+        "آل عمران"
+      ]
     },
     {
       "page": 77,
@@ -849,7 +1002,9 @@
       "min_line": 2,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["النساء"]
+      "surah_names": [
+        "النساء"
+      ]
     },
     {
       "page": 78,
@@ -860,7 +1015,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["النساء"]
+      "surah_names": [
+        "النساء"
+      ]
     },
     {
       "page": 79,
@@ -871,7 +1028,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["النساء"]
+      "surah_names": [
+        "النساء"
+      ]
     },
     {
       "page": 80,
@@ -882,7 +1041,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["النساء"]
+      "surah_names": [
+        "النساء"
+      ]
     },
     {
       "page": 81,
@@ -893,7 +1054,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["النساء"]
+      "surah_names": [
+        "النساء"
+      ]
     },
     {
       "page": 82,
@@ -904,7 +1067,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["النساء"]
+      "surah_names": [
+        "النساء"
+      ]
     },
     {
       "page": 83,
@@ -915,7 +1080,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["النساء"]
+      "surah_names": [
+        "النساء"
+      ]
     },
     {
       "page": 84,
@@ -926,7 +1093,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["النساء"]
+      "surah_names": [
+        "النساء"
+      ]
     },
     {
       "page": 85,
@@ -937,7 +1106,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["النساء"]
+      "surah_names": [
+        "النساء"
+      ]
     },
     {
       "page": 86,
@@ -948,7 +1119,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["النساء"]
+      "surah_names": [
+        "النساء"
+      ]
     },
     {
       "page": 87,
@@ -959,7 +1132,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["النساء"]
+      "surah_names": [
+        "النساء"
+      ]
     },
     {
       "page": 88,
@@ -970,7 +1145,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["النساء"]
+      "surah_names": [
+        "النساء"
+      ]
     },
     {
       "page": 89,
@@ -981,7 +1158,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["النساء"]
+      "surah_names": [
+        "النساء"
+      ]
     },
     {
       "page": 90,
@@ -992,7 +1171,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["النساء"]
+      "surah_names": [
+        "النساء"
+      ]
     },
     {
       "page": 91,
@@ -1003,7 +1184,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["النساء"]
+      "surah_names": [
+        "النساء"
+      ]
     },
     {
       "page": 92,
@@ -1014,7 +1197,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["النساء"]
+      "surah_names": [
+        "النساء"
+      ]
     },
     {
       "page": 93,
@@ -1025,7 +1210,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["النساء"]
+      "surah_names": [
+        "النساء"
+      ]
     },
     {
       "page": 94,
@@ -1036,7 +1223,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["النساء"]
+      "surah_names": [
+        "النساء"
+      ]
     },
     {
       "page": 95,
@@ -1047,7 +1236,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["النساء"]
+      "surah_names": [
+        "النساء"
+      ]
     },
     {
       "page": 96,
@@ -1058,7 +1249,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["النساء"]
+      "surah_names": [
+        "النساء"
+      ]
     },
     {
       "page": 97,
@@ -1069,7 +1262,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["النساء"]
+      "surah_names": [
+        "النساء"
+      ]
     },
     {
       "page": 98,
@@ -1080,7 +1275,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["النساء"]
+      "surah_names": [
+        "النساء"
+      ]
     },
     {
       "page": 99,
@@ -1091,7 +1288,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["النساء"]
+      "surah_names": [
+        "النساء"
+      ]
     },
     {
       "page": 100,
@@ -1102,7 +1301,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["النساء"]
+      "surah_names": [
+        "النساء"
+      ]
     },
     {
       "page": 101,
@@ -1113,7 +1314,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["النساء"]
+      "surah_names": [
+        "النساء"
+      ]
     },
     {
       "page": 102,
@@ -1124,7 +1327,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["النساء"]
+      "surah_names": [
+        "النساء"
+      ]
     },
     {
       "page": 103,
@@ -1135,7 +1340,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["النساء"]
+      "surah_names": [
+        "النساء"
+      ]
     },
     {
       "page": 104,
@@ -1146,7 +1353,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["النساء"]
+      "surah_names": [
+        "النساء"
+      ]
     },
     {
       "page": 105,
@@ -1157,7 +1366,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["النساء"]
+      "surah_names": [
+        "النساء"
+      ]
     },
     {
       "page": 106,
@@ -1168,7 +1379,10 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["النساء", "المائدة"]
+      "surah_names": [
+        "النساء",
+        "المائدة"
+      ]
     },
     {
       "page": 107,
@@ -1179,7 +1393,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["المائدة"]
+      "surah_names": [
+        "المائدة"
+      ]
     },
     {
       "page": 108,
@@ -1190,7 +1406,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["المائدة"]
+      "surah_names": [
+        "المائدة"
+      ]
     },
     {
       "page": 109,
@@ -1201,7 +1419,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["المائدة"]
+      "surah_names": [
+        "المائدة"
+      ]
     },
     {
       "page": 110,
@@ -1212,7 +1432,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["المائدة"]
+      "surah_names": [
+        "المائدة"
+      ]
     },
     {
       "page": 111,
@@ -1223,7 +1445,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["المائدة"]
+      "surah_names": [
+        "المائدة"
+      ]
     },
     {
       "page": 112,
@@ -1234,7 +1458,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["المائدة"]
+      "surah_names": [
+        "المائدة"
+      ]
     },
     {
       "page": 113,
@@ -1245,7 +1471,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["المائدة"]
+      "surah_names": [
+        "المائدة"
+      ]
     },
     {
       "page": 114,
@@ -1256,7 +1484,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["المائدة"]
+      "surah_names": [
+        "المائدة"
+      ]
     },
     {
       "page": 115,
@@ -1267,7 +1497,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["المائدة"]
+      "surah_names": [
+        "المائدة"
+      ]
     },
     {
       "page": 116,
@@ -1278,7 +1510,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["المائدة"]
+      "surah_names": [
+        "المائدة"
+      ]
     },
     {
       "page": 117,
@@ -1289,7 +1523,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["المائدة"]
+      "surah_names": [
+        "المائدة"
+      ]
     },
     {
       "page": 118,
@@ -1300,7 +1536,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["المائدة"]
+      "surah_names": [
+        "المائدة"
+      ]
     },
     {
       "page": 119,
@@ -1311,7 +1549,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["المائدة"]
+      "surah_names": [
+        "المائدة"
+      ]
     },
     {
       "page": 120,
@@ -1322,7 +1562,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["المائدة"]
+      "surah_names": [
+        "المائدة"
+      ]
     },
     {
       "page": 121,
@@ -1333,7 +1575,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["المائدة"]
+      "surah_names": [
+        "المائدة"
+      ]
     },
     {
       "page": 122,
@@ -1344,7 +1588,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["المائدة"]
+      "surah_names": [
+        "المائدة"
+      ]
     },
     {
       "page": 123,
@@ -1355,7 +1601,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["المائدة"]
+      "surah_names": [
+        "المائدة"
+      ]
     },
     {
       "page": 124,
@@ -1366,7 +1614,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["المائدة"]
+      "surah_names": [
+        "المائدة"
+      ]
     },
     {
       "page": 125,
@@ -1377,7 +1627,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["المائدة"]
+      "surah_names": [
+        "المائدة"
+      ]
     },
     {
       "page": 126,
@@ -1388,7 +1640,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["المائدة"]
+      "surah_names": [
+        "المائدة"
+      ]
     },
     {
       "page": 127,
@@ -1399,7 +1653,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["المائدة"]
+      "surah_names": [
+        "المائدة"
+      ]
     },
     {
       "page": 128,
@@ -1410,7 +1666,9 @@
       "min_line": 3,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["الأنعام"]
+      "surah_names": [
+        "الأنعام"
+      ]
     },
     {
       "page": 129,
@@ -1421,7 +1679,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأنعام"]
+      "surah_names": [
+        "الأنعام"
+      ]
     },
     {
       "page": 130,
@@ -1432,7 +1692,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأنعام"]
+      "surah_names": [
+        "الأنعام"
+      ]
     },
     {
       "page": 131,
@@ -1443,7 +1705,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأنعام"]
+      "surah_names": [
+        "الأنعام"
+      ]
     },
     {
       "page": 132,
@@ -1454,7 +1718,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأنعام"]
+      "surah_names": [
+        "الأنعام"
+      ]
     },
     {
       "page": 133,
@@ -1465,7 +1731,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأنعام"]
+      "surah_names": [
+        "الأنعام"
+      ]
     },
     {
       "page": 134,
@@ -1476,7 +1744,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأنعام"]
+      "surah_names": [
+        "الأنعام"
+      ]
     },
     {
       "page": 135,
@@ -1487,7 +1757,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأنعام"]
+      "surah_names": [
+        "الأنعام"
+      ]
     },
     {
       "page": 136,
@@ -1498,7 +1770,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأنعام"]
+      "surah_names": [
+        "الأنعام"
+      ]
     },
     {
       "page": 137,
@@ -1509,7 +1783,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأنعام"]
+      "surah_names": [
+        "الأنعام"
+      ]
     },
     {
       "page": 138,
@@ -1520,7 +1796,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأنعام"]
+      "surah_names": [
+        "الأنعام"
+      ]
     },
     {
       "page": 139,
@@ -1531,7 +1809,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأنعام"]
+      "surah_names": [
+        "الأنعام"
+      ]
     },
     {
       "page": 140,
@@ -1542,7 +1822,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأنعام"]
+      "surah_names": [
+        "الأنعام"
+      ]
     },
     {
       "page": 141,
@@ -1553,7 +1835,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأنعام"]
+      "surah_names": [
+        "الأنعام"
+      ]
     },
     {
       "page": 142,
@@ -1564,7 +1848,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأنعام"]
+      "surah_names": [
+        "الأنعام"
+      ]
     },
     {
       "page": 143,
@@ -1575,7 +1861,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأنعام"]
+      "surah_names": [
+        "الأنعام"
+      ]
     },
     {
       "page": 144,
@@ -1586,7 +1874,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأنعام"]
+      "surah_names": [
+        "الأنعام"
+      ]
     },
     {
       "page": 145,
@@ -1597,7 +1887,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأنعام"]
+      "surah_names": [
+        "الأنعام"
+      ]
     },
     {
       "page": 146,
@@ -1608,7 +1900,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأنعام"]
+      "surah_names": [
+        "الأنعام"
+      ]
     },
     {
       "page": 147,
@@ -1619,7 +1913,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأنعام"]
+      "surah_names": [
+        "الأنعام"
+      ]
     },
     {
       "page": 148,
@@ -1630,7 +1926,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأنعام"]
+      "surah_names": [
+        "الأنعام"
+      ]
     },
     {
       "page": 149,
@@ -1641,7 +1939,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأنعام"]
+      "surah_names": [
+        "الأنعام"
+      ]
     },
     {
       "page": 150,
@@ -1652,7 +1952,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأنعام"]
+      "surah_names": [
+        "الأنعام"
+      ]
     },
     {
       "page": 151,
@@ -1663,7 +1965,9 @@
       "min_line": 3,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["الأعراف"]
+      "surah_names": [
+        "الأعراف"
+      ]
     },
     {
       "page": 152,
@@ -1674,7 +1978,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأعراف"]
+      "surah_names": [
+        "الأعراف"
+      ]
     },
     {
       "page": 153,
@@ -1685,7 +1991,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأعراف"]
+      "surah_names": [
+        "الأعراف"
+      ]
     },
     {
       "page": 154,
@@ -1696,7 +2004,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأعراف"]
+      "surah_names": [
+        "الأعراف"
+      ]
     },
     {
       "page": 155,
@@ -1707,7 +2017,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأعراف"]
+      "surah_names": [
+        "الأعراف"
+      ]
     },
     {
       "page": 156,
@@ -1718,7 +2030,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأعراف"]
+      "surah_names": [
+        "الأعراف"
+      ]
     },
     {
       "page": 157,
@@ -1729,7 +2043,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأعراف"]
+      "surah_names": [
+        "الأعراف"
+      ]
     },
     {
       "page": 158,
@@ -1740,7 +2056,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأعراف"]
+      "surah_names": [
+        "الأعراف"
+      ]
     },
     {
       "page": 159,
@@ -1751,7 +2069,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأعراف"]
+      "surah_names": [
+        "الأعراف"
+      ]
     },
     {
       "page": 160,
@@ -1762,7 +2082,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأعراف"]
+      "surah_names": [
+        "الأعراف"
+      ]
     },
     {
       "page": 161,
@@ -1773,7 +2095,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأعراف"]
+      "surah_names": [
+        "الأعراف"
+      ]
     },
     {
       "page": 162,
@@ -1784,7 +2108,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأعراف"]
+      "surah_names": [
+        "الأعراف"
+      ]
     },
     {
       "page": 163,
@@ -1795,7 +2121,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأعراف"]
+      "surah_names": [
+        "الأعراف"
+      ]
     },
     {
       "page": 164,
@@ -1806,7 +2134,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأعراف"]
+      "surah_names": [
+        "الأعراف"
+      ]
     },
     {
       "page": 165,
@@ -1817,7 +2147,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأعراف"]
+      "surah_names": [
+        "الأعراف"
+      ]
     },
     {
       "page": 166,
@@ -1828,7 +2160,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأعراف"]
+      "surah_names": [
+        "الأعراف"
+      ]
     },
     {
       "page": 167,
@@ -1839,7 +2173,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأعراف"]
+      "surah_names": [
+        "الأعراف"
+      ]
     },
     {
       "page": 168,
@@ -1850,7 +2186,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأعراف"]
+      "surah_names": [
+        "الأعراف"
+      ]
     },
     {
       "page": 169,
@@ -1861,7 +2199,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأعراف"]
+      "surah_names": [
+        "الأعراف"
+      ]
     },
     {
       "page": 170,
@@ -1872,7 +2212,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأعراف"]
+      "surah_names": [
+        "الأعراف"
+      ]
     },
     {
       "page": 171,
@@ -1883,7 +2225,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأعراف"]
+      "surah_names": [
+        "الأعراف"
+      ]
     },
     {
       "page": 172,
@@ -1894,7 +2238,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأعراف"]
+      "surah_names": [
+        "الأعراف"
+      ]
     },
     {
       "page": 173,
@@ -1905,7 +2251,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأعراف"]
+      "surah_names": [
+        "الأعراف"
+      ]
     },
     {
       "page": 174,
@@ -1916,7 +2264,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأعراف"]
+      "surah_names": [
+        "الأعراف"
+      ]
     },
     {
       "page": 175,
@@ -1927,7 +2277,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأعراف"]
+      "surah_names": [
+        "الأعراف"
+      ]
     },
     {
       "page": 176,
@@ -1938,7 +2290,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأعراف"]
+      "surah_names": [
+        "الأعراف"
+      ]
     },
     {
       "page": 177,
@@ -1949,7 +2303,9 @@
       "min_line": 3,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["الأنفال"]
+      "surah_names": [
+        "الأنفال"
+      ]
     },
     {
       "page": 178,
@@ -1960,7 +2316,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأنفال"]
+      "surah_names": [
+        "الأنفال"
+      ]
     },
     {
       "page": 179,
@@ -1971,7 +2329,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأنفال"]
+      "surah_names": [
+        "الأنفال"
+      ]
     },
     {
       "page": 180,
@@ -1982,7 +2342,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأنفال"]
+      "surah_names": [
+        "الأنفال"
+      ]
     },
     {
       "page": 181,
@@ -1993,7 +2355,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأنفال"]
+      "surah_names": [
+        "الأنفال"
+      ]
     },
     {
       "page": 182,
@@ -2004,7 +2368,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأنفال"]
+      "surah_names": [
+        "الأنفال"
+      ]
     },
     {
       "page": 183,
@@ -2015,7 +2381,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأنفال"]
+      "surah_names": [
+        "الأنفال"
+      ]
     },
     {
       "page": 184,
@@ -2026,7 +2394,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأنفال"]
+      "surah_names": [
+        "الأنفال"
+      ]
     },
     {
       "page": 185,
@@ -2037,7 +2407,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأنفال"]
+      "surah_names": [
+        "الأنفال"
+      ]
     },
     {
       "page": 186,
@@ -2048,7 +2420,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأنفال"]
+      "surah_names": [
+        "الأنفال"
+      ]
     },
     {
       "page": 187,
@@ -2059,7 +2433,9 @@
       "min_line": 2,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["التوبة"]
+      "surah_names": [
+        "التوبة"
+      ]
     },
     {
       "page": 188,
@@ -2070,7 +2446,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["التوبة"]
+      "surah_names": [
+        "التوبة"
+      ]
     },
     {
       "page": 189,
@@ -2081,7 +2459,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["التوبة"]
+      "surah_names": [
+        "التوبة"
+      ]
     },
     {
       "page": 190,
@@ -2092,7 +2472,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["التوبة"]
+      "surah_names": [
+        "التوبة"
+      ]
     },
     {
       "page": 191,
@@ -2103,7 +2485,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["التوبة"]
+      "surah_names": [
+        "التوبة"
+      ]
     },
     {
       "page": 192,
@@ -2114,7 +2498,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["التوبة"]
+      "surah_names": [
+        "التوبة"
+      ]
     },
     {
       "page": 193,
@@ -2125,7 +2511,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["التوبة"]
+      "surah_names": [
+        "التوبة"
+      ]
     },
     {
       "page": 194,
@@ -2136,7 +2524,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["التوبة"]
+      "surah_names": [
+        "التوبة"
+      ]
     },
     {
       "page": 195,
@@ -2147,7 +2537,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["التوبة"]
+      "surah_names": [
+        "التوبة"
+      ]
     },
     {
       "page": 196,
@@ -2158,7 +2550,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["التوبة"]
+      "surah_names": [
+        "التوبة"
+      ]
     },
     {
       "page": 197,
@@ -2169,7 +2563,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["التوبة"]
+      "surah_names": [
+        "التوبة"
+      ]
     },
     {
       "page": 198,
@@ -2180,7 +2576,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["التوبة"]
+      "surah_names": [
+        "التوبة"
+      ]
     },
     {
       "page": 199,
@@ -2191,7 +2589,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["التوبة"]
+      "surah_names": [
+        "التوبة"
+      ]
     },
     {
       "page": 200,
@@ -2202,7 +2602,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["التوبة"]
+      "surah_names": [
+        "التوبة"
+      ]
     },
     {
       "page": 201,
@@ -2213,7 +2615,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["التوبة"]
+      "surah_names": [
+        "التوبة"
+      ]
     },
     {
       "page": 202,
@@ -2224,7 +2628,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["التوبة"]
+      "surah_names": [
+        "التوبة"
+      ]
     },
     {
       "page": 203,
@@ -2235,7 +2641,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["التوبة"]
+      "surah_names": [
+        "التوبة"
+      ]
     },
     {
       "page": 204,
@@ -2246,7 +2654,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["التوبة"]
+      "surah_names": [
+        "التوبة"
+      ]
     },
     {
       "page": 205,
@@ -2257,7 +2667,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["التوبة"]
+      "surah_names": [
+        "التوبة"
+      ]
     },
     {
       "page": 206,
@@ -2268,7 +2680,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["التوبة"]
+      "surah_names": [
+        "التوبة"
+      ]
     },
     {
       "page": 207,
@@ -2279,7 +2693,9 @@
       "min_line": 1,
       "max_line": 14,
       "has_surah_start": false,
-      "surah_names": ["التوبة"]
+      "surah_names": [
+        "التوبة"
+      ]
     },
     {
       "page": 208,
@@ -2290,7 +2706,9 @@
       "min_line": 2,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["يونس"]
+      "surah_names": [
+        "يونس"
+      ]
     },
     {
       "page": 209,
@@ -2301,7 +2719,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["يونس"]
+      "surah_names": [
+        "يونس"
+      ]
     },
     {
       "page": 210,
@@ -2312,7 +2732,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["يونس"]
+      "surah_names": [
+        "يونس"
+      ]
     },
     {
       "page": 211,
@@ -2323,7 +2745,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["يونس"]
+      "surah_names": [
+        "يونس"
+      ]
     },
     {
       "page": 212,
@@ -2334,7 +2758,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["يونس"]
+      "surah_names": [
+        "يونس"
+      ]
     },
     {
       "page": 213,
@@ -2345,7 +2771,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["يونس"]
+      "surah_names": [
+        "يونس"
+      ]
     },
     {
       "page": 214,
@@ -2356,7 +2784,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["يونس"]
+      "surah_names": [
+        "يونس"
+      ]
     },
     {
       "page": 215,
@@ -2367,7 +2797,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["يونس"]
+      "surah_names": [
+        "يونس"
+      ]
     },
     {
       "page": 216,
@@ -2378,7 +2810,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["يونس"]
+      "surah_names": [
+        "يونس"
+      ]
     },
     {
       "page": 217,
@@ -2389,7 +2823,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["يونس"]
+      "surah_names": [
+        "يونس"
+      ]
     },
     {
       "page": 218,
@@ -2400,7 +2836,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["يونس"]
+      "surah_names": [
+        "يونس"
+      ]
     },
     {
       "page": 219,
@@ -2411,7 +2849,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["يونس"]
+      "surah_names": [
+        "يونس"
+      ]
     },
     {
       "page": 220,
@@ -2422,7 +2862,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["يونس"]
+      "surah_names": [
+        "يونس"
+      ]
     },
     {
       "page": 221,
@@ -2433,7 +2875,10 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["يونس", "هود"]
+      "surah_names": [
+        "يونس",
+        "هود"
+      ]
     },
     {
       "page": 222,
@@ -2444,7 +2889,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["هود"]
+      "surah_names": [
+        "هود"
+      ]
     },
     {
       "page": 223,
@@ -2455,7 +2902,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["هود"]
+      "surah_names": [
+        "هود"
+      ]
     },
     {
       "page": 224,
@@ -2466,7 +2915,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["هود"]
+      "surah_names": [
+        "هود"
+      ]
     },
     {
       "page": 225,
@@ -2477,7 +2928,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["هود"]
+      "surah_names": [
+        "هود"
+      ]
     },
     {
       "page": 226,
@@ -2488,7 +2941,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["هود"]
+      "surah_names": [
+        "هود"
+      ]
     },
     {
       "page": 227,
@@ -2499,7 +2954,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["هود"]
+      "surah_names": [
+        "هود"
+      ]
     },
     {
       "page": 228,
@@ -2510,7 +2967,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["هود"]
+      "surah_names": [
+        "هود"
+      ]
     },
     {
       "page": 229,
@@ -2521,7 +2980,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["هود"]
+      "surah_names": [
+        "هود"
+      ]
     },
     {
       "page": 230,
@@ -2532,7 +2993,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["هود"]
+      "surah_names": [
+        "هود"
+      ]
     },
     {
       "page": 231,
@@ -2543,7 +3006,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["هود"]
+      "surah_names": [
+        "هود"
+      ]
     },
     {
       "page": 232,
@@ -2554,7 +3019,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["هود"]
+      "surah_names": [
+        "هود"
+      ]
     },
     {
       "page": 233,
@@ -2565,7 +3032,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["هود"]
+      "surah_names": [
+        "هود"
+      ]
     },
     {
       "page": 234,
@@ -2576,7 +3045,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["هود"]
+      "surah_names": [
+        "هود"
+      ]
     },
     {
       "page": 235,
@@ -2587,7 +3058,10 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["هود", "يوسف"]
+      "surah_names": [
+        "هود",
+        "يوسف"
+      ]
     },
     {
       "page": 236,
@@ -2598,7 +3072,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["يوسف"]
+      "surah_names": [
+        "يوسف"
+      ]
     },
     {
       "page": 237,
@@ -2609,7 +3085,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["يوسف"]
+      "surah_names": [
+        "يوسف"
+      ]
     },
     {
       "page": 238,
@@ -2620,7 +3098,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["يوسف"]
+      "surah_names": [
+        "يوسف"
+      ]
     },
     {
       "page": 239,
@@ -2631,7 +3111,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["يوسف"]
+      "surah_names": [
+        "يوسف"
+      ]
     },
     {
       "page": 240,
@@ -2642,7 +3124,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["يوسف"]
+      "surah_names": [
+        "يوسف"
+      ]
     },
     {
       "page": 241,
@@ -2653,7 +3137,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["يوسف"]
+      "surah_names": [
+        "يوسف"
+      ]
     },
     {
       "page": 242,
@@ -2664,7 +3150,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["يوسف"]
+      "surah_names": [
+        "يوسف"
+      ]
     },
     {
       "page": 243,
@@ -2675,7 +3163,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["يوسف"]
+      "surah_names": [
+        "يوسف"
+      ]
     },
     {
       "page": 244,
@@ -2686,7 +3176,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["يوسف"]
+      "surah_names": [
+        "يوسف"
+      ]
     },
     {
       "page": 245,
@@ -2697,7 +3189,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["يوسف"]
+      "surah_names": [
+        "يوسف"
+      ]
     },
     {
       "page": 246,
@@ -2708,7 +3202,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["يوسف"]
+      "surah_names": [
+        "يوسف"
+      ]
     },
     {
       "page": 247,
@@ -2719,7 +3215,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["يوسف"]
+      "surah_names": [
+        "يوسف"
+      ]
     },
     {
       "page": 248,
@@ -2730,7 +3228,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["يوسف"]
+      "surah_names": [
+        "يوسف"
+      ]
     },
     {
       "page": 249,
@@ -2741,7 +3241,9 @@
       "min_line": 3,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["الرعد"]
+      "surah_names": [
+        "الرعد"
+      ]
     },
     {
       "page": 250,
@@ -2752,7 +3254,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الرعد"]
+      "surah_names": [
+        "الرعد"
+      ]
     },
     {
       "page": 251,
@@ -2763,7 +3267,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الرعد"]
+      "surah_names": [
+        "الرعد"
+      ]
     },
     {
       "page": 252,
@@ -2774,7 +3280,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الرعد"]
+      "surah_names": [
+        "الرعد"
+      ]
     },
     {
       "page": 253,
@@ -2785,7 +3293,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الرعد"]
+      "surah_names": [
+        "الرعد"
+      ]
     },
     {
       "page": 254,
@@ -2796,7 +3306,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الرعد"]
+      "surah_names": [
+        "الرعد"
+      ]
     },
     {
       "page": 255,
@@ -2807,7 +3319,10 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["الرعد", "ابراهيم"]
+      "surah_names": [
+        "الرعد",
+        "ابراهيم"
+      ]
     },
     {
       "page": 256,
@@ -2818,7 +3333,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["ابراهيم"]
+      "surah_names": [
+        "ابراهيم"
+      ]
     },
     {
       "page": 257,
@@ -2829,7 +3346,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["ابراهيم"]
+      "surah_names": [
+        "ابراهيم"
+      ]
     },
     {
       "page": 258,
@@ -2840,7 +3359,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["ابراهيم"]
+      "surah_names": [
+        "ابراهيم"
+      ]
     },
     {
       "page": 259,
@@ -2851,7 +3372,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["ابراهيم"]
+      "surah_names": [
+        "ابراهيم"
+      ]
     },
     {
       "page": 260,
@@ -2862,7 +3385,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["ابراهيم"]
+      "surah_names": [
+        "ابراهيم"
+      ]
     },
     {
       "page": 261,
@@ -2873,7 +3398,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["ابراهيم"]
+      "surah_names": [
+        "ابراهيم"
+      ]
     },
     {
       "page": 262,
@@ -2884,7 +3411,9 @@
       "min_line": 3,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["الحجر"]
+      "surah_names": [
+        "الحجر"
+      ]
     },
     {
       "page": 263,
@@ -2895,7 +3424,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الحجر"]
+      "surah_names": [
+        "الحجر"
+      ]
     },
     {
       "page": 264,
@@ -2906,7 +3437,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الحجر"]
+      "surah_names": [
+        "الحجر"
+      ]
     },
     {
       "page": 265,
@@ -2917,7 +3450,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الحجر"]
+      "surah_names": [
+        "الحجر"
+      ]
     },
     {
       "page": 266,
@@ -2928,7 +3463,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الحجر"]
+      "surah_names": [
+        "الحجر"
+      ]
     },
     {
       "page": 267,
@@ -2939,7 +3476,10 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["الحجر", "النحل"]
+      "surah_names": [
+        "الحجر",
+        "النحل"
+      ]
     },
     {
       "page": 268,
@@ -2950,7 +3490,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["النحل"]
+      "surah_names": [
+        "النحل"
+      ]
     },
     {
       "page": 269,
@@ -2961,7 +3503,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["النحل"]
+      "surah_names": [
+        "النحل"
+      ]
     },
     {
       "page": 270,
@@ -2972,7 +3516,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["النحل"]
+      "surah_names": [
+        "النحل"
+      ]
     },
     {
       "page": 271,
@@ -2983,7 +3529,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["النحل"]
+      "surah_names": [
+        "النحل"
+      ]
     },
     {
       "page": 272,
@@ -2994,7 +3542,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["النحل"]
+      "surah_names": [
+        "النحل"
+      ]
     },
     {
       "page": 273,
@@ -3005,7 +3555,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["النحل"]
+      "surah_names": [
+        "النحل"
+      ]
     },
     {
       "page": 274,
@@ -3016,7 +3568,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["النحل"]
+      "surah_names": [
+        "النحل"
+      ]
     },
     {
       "page": 275,
@@ -3027,7 +3581,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["النحل"]
+      "surah_names": [
+        "النحل"
+      ]
     },
     {
       "page": 276,
@@ -3038,7 +3594,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["النحل"]
+      "surah_names": [
+        "النحل"
+      ]
     },
     {
       "page": 277,
@@ -3049,7 +3607,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["النحل"]
+      "surah_names": [
+        "النحل"
+      ]
     },
     {
       "page": 278,
@@ -3060,7 +3620,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["النحل"]
+      "surah_names": [
+        "النحل"
+      ]
     },
     {
       "page": 279,
@@ -3071,7 +3633,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["النحل"]
+      "surah_names": [
+        "النحل"
+      ]
     },
     {
       "page": 280,
@@ -3082,7 +3646,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["النحل"]
+      "surah_names": [
+        "النحل"
+      ]
     },
     {
       "page": 281,
@@ -3093,7 +3659,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["النحل"]
+      "surah_names": [
+        "النحل"
+      ]
     },
     {
       "page": 282,
@@ -3104,7 +3672,9 @@
       "min_line": 3,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["الإسراء"]
+      "surah_names": [
+        "الإسراء"
+      ]
     },
     {
       "page": 283,
@@ -3115,7 +3685,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الإسراء"]
+      "surah_names": [
+        "الإسراء"
+      ]
     },
     {
       "page": 284,
@@ -3126,7 +3698,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الإسراء"]
+      "surah_names": [
+        "الإسراء"
+      ]
     },
     {
       "page": 285,
@@ -3137,7 +3711,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الإسراء"]
+      "surah_names": [
+        "الإسراء"
+      ]
     },
     {
       "page": 286,
@@ -3148,7 +3724,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الإسراء"]
+      "surah_names": [
+        "الإسراء"
+      ]
     },
     {
       "page": 287,
@@ -3159,7 +3737,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الإسراء"]
+      "surah_names": [
+        "الإسراء"
+      ]
     },
     {
       "page": 288,
@@ -3170,7 +3750,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الإسراء"]
+      "surah_names": [
+        "الإسراء"
+      ]
     },
     {
       "page": 289,
@@ -3181,7 +3763,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الإسراء"]
+      "surah_names": [
+        "الإسراء"
+      ]
     },
     {
       "page": 290,
@@ -3192,7 +3776,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الإسراء"]
+      "surah_names": [
+        "الإسراء"
+      ]
     },
     {
       "page": 291,
@@ -3203,7 +3789,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الإسراء"]
+      "surah_names": [
+        "الإسراء"
+      ]
     },
     {
       "page": 292,
@@ -3214,7 +3802,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الإسراء"]
+      "surah_names": [
+        "الإسراء"
+      ]
     },
     {
       "page": 293,
@@ -3225,7 +3815,10 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["الإسراء", "الكهف"]
+      "surah_names": [
+        "الإسراء",
+        "الكهف"
+      ]
     },
     {
       "page": 294,
@@ -3236,7 +3829,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الكهف"]
+      "surah_names": [
+        "الكهف"
+      ]
     },
     {
       "page": 295,
@@ -3247,7 +3842,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الكهف"]
+      "surah_names": [
+        "الكهف"
+      ]
     },
     {
       "page": 296,
@@ -3258,7 +3855,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الكهف"]
+      "surah_names": [
+        "الكهف"
+      ]
     },
     {
       "page": 297,
@@ -3269,7 +3868,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الكهف"]
+      "surah_names": [
+        "الكهف"
+      ]
     },
     {
       "page": 298,
@@ -3280,7 +3881,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الكهف"]
+      "surah_names": [
+        "الكهف"
+      ]
     },
     {
       "page": 299,
@@ -3291,7 +3894,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الكهف"]
+      "surah_names": [
+        "الكهف"
+      ]
     },
     {
       "page": 300,
@@ -3302,7 +3907,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الكهف"]
+      "surah_names": [
+        "الكهف"
+      ]
     },
     {
       "page": 301,
@@ -3313,7 +3920,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الكهف"]
+      "surah_names": [
+        "الكهف"
+      ]
     },
     {
       "page": 302,
@@ -3324,7 +3933,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الكهف"]
+      "surah_names": [
+        "الكهف"
+      ]
     },
     {
       "page": 303,
@@ -3335,7 +3946,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الكهف"]
+      "surah_names": [
+        "الكهف"
+      ]
     },
     {
       "page": 304,
@@ -3346,7 +3959,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الكهف"]
+      "surah_names": [
+        "الكهف"
+      ]
     },
     {
       "page": 305,
@@ -3357,7 +3972,9 @@
       "min_line": 3,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["مريم"]
+      "surah_names": [
+        "مريم"
+      ]
     },
     {
       "page": 306,
@@ -3368,7 +3985,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["مريم"]
+      "surah_names": [
+        "مريم"
+      ]
     },
     {
       "page": 307,
@@ -3379,7 +3998,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["مريم"]
+      "surah_names": [
+        "مريم"
+      ]
     },
     {
       "page": 308,
@@ -3390,7 +4011,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["مريم"]
+      "surah_names": [
+        "مريم"
+      ]
     },
     {
       "page": 309,
@@ -3401,7 +4024,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["مريم"]
+      "surah_names": [
+        "مريم"
+      ]
     },
     {
       "page": 310,
@@ -3412,7 +4037,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["مريم"]
+      "surah_names": [
+        "مريم"
+      ]
     },
     {
       "page": 311,
@@ -3423,7 +4050,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["مريم"]
+      "surah_names": [
+        "مريم"
+      ]
     },
     {
       "page": 312,
@@ -3434,7 +4063,10 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["مريم", "طه"]
+      "surah_names": [
+        "مريم",
+        "طه"
+      ]
     },
     {
       "page": 313,
@@ -3445,7 +4077,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["طه"]
+      "surah_names": [
+        "طه"
+      ]
     },
     {
       "page": 314,
@@ -3456,7 +4090,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["طه"]
+      "surah_names": [
+        "طه"
+      ]
     },
     {
       "page": 315,
@@ -3467,7 +4103,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["طه"]
+      "surah_names": [
+        "طه"
+      ]
     },
     {
       "page": 316,
@@ -3478,7 +4116,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["طه"]
+      "surah_names": [
+        "طه"
+      ]
     },
     {
       "page": 317,
@@ -3489,7 +4129,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["طه"]
+      "surah_names": [
+        "طه"
+      ]
     },
     {
       "page": 318,
@@ -3500,7 +4142,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["طه"]
+      "surah_names": [
+        "طه"
+      ]
     },
     {
       "page": 319,
@@ -3511,7 +4155,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["طه"]
+      "surah_names": [
+        "طه"
+      ]
     },
     {
       "page": 320,
@@ -3522,7 +4168,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["طه"]
+      "surah_names": [
+        "طه"
+      ]
     },
     {
       "page": 321,
@@ -3533,7 +4181,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["طه"]
+      "surah_names": [
+        "طه"
+      ]
     },
     {
       "page": 322,
@@ -3544,7 +4194,9 @@
       "min_line": 3,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["الأنبياء"]
+      "surah_names": [
+        "الأنبياء"
+      ]
     },
     {
       "page": 323,
@@ -3555,7 +4207,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأنبياء"]
+      "surah_names": [
+        "الأنبياء"
+      ]
     },
     {
       "page": 324,
@@ -3566,7 +4220,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأنبياء"]
+      "surah_names": [
+        "الأنبياء"
+      ]
     },
     {
       "page": 325,
@@ -3577,7 +4233,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأنبياء"]
+      "surah_names": [
+        "الأنبياء"
+      ]
     },
     {
       "page": 326,
@@ -3588,7 +4246,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأنبياء"]
+      "surah_names": [
+        "الأنبياء"
+      ]
     },
     {
       "page": 327,
@@ -3599,7 +4259,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأنبياء"]
+      "surah_names": [
+        "الأنبياء"
+      ]
     },
     {
       "page": 328,
@@ -3610,7 +4272,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأنبياء"]
+      "surah_names": [
+        "الأنبياء"
+      ]
     },
     {
       "page": 329,
@@ -3621,7 +4285,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأنبياء"]
+      "surah_names": [
+        "الأنبياء"
+      ]
     },
     {
       "page": 330,
@@ -3632,7 +4298,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأنبياء"]
+      "surah_names": [
+        "الأنبياء"
+      ]
     },
     {
       "page": 331,
@@ -3643,7 +4311,9 @@
       "min_line": 1,
       "max_line": 14,
       "has_surah_start": false,
-      "surah_names": ["الأنبياء"]
+      "surah_names": [
+        "الأنبياء"
+      ]
     },
     {
       "page": 332,
@@ -3654,7 +4324,9 @@
       "min_line": 2,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["الحج"]
+      "surah_names": [
+        "الحج"
+      ]
     },
     {
       "page": 333,
@@ -3665,7 +4337,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الحج"]
+      "surah_names": [
+        "الحج"
+      ]
     },
     {
       "page": 334,
@@ -3676,7 +4350,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الحج"]
+      "surah_names": [
+        "الحج"
+      ]
     },
     {
       "page": 335,
@@ -3687,7 +4363,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الحج"]
+      "surah_names": [
+        "الحج"
+      ]
     },
     {
       "page": 336,
@@ -3698,7 +4376,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الحج"]
+      "surah_names": [
+        "الحج"
+      ]
     },
     {
       "page": 337,
@@ -3709,7 +4389,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الحج"]
+      "surah_names": [
+        "الحج"
+      ]
     },
     {
       "page": 338,
@@ -3720,7 +4402,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الحج"]
+      "surah_names": [
+        "الحج"
+      ]
     },
     {
       "page": 339,
@@ -3731,7 +4415,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الحج"]
+      "surah_names": [
+        "الحج"
+      ]
     },
     {
       "page": 340,
@@ -3742,7 +4428,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الحج"]
+      "surah_names": [
+        "الحج"
+      ]
     },
     {
       "page": 341,
@@ -3753,7 +4441,9 @@
       "min_line": 1,
       "max_line": 14,
       "has_surah_start": false,
-      "surah_names": ["الحج"]
+      "surah_names": [
+        "الحج"
+      ]
     },
     {
       "page": 342,
@@ -3764,7 +4454,9 @@
       "min_line": 2,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["المؤمنون"]
+      "surah_names": [
+        "المؤمنون"
+      ]
     },
     {
       "page": 343,
@@ -3775,7 +4467,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["المؤمنون"]
+      "surah_names": [
+        "المؤمنون"
+      ]
     },
     {
       "page": 344,
@@ -3786,7 +4480,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["المؤمنون"]
+      "surah_names": [
+        "المؤمنون"
+      ]
     },
     {
       "page": 345,
@@ -3797,7 +4493,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["المؤمنون"]
+      "surah_names": [
+        "المؤمنون"
+      ]
     },
     {
       "page": 346,
@@ -3808,7 +4506,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["المؤمنون"]
+      "surah_names": [
+        "المؤمنون"
+      ]
     },
     {
       "page": 347,
@@ -3819,7 +4519,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["المؤمنون"]
+      "surah_names": [
+        "المؤمنون"
+      ]
     },
     {
       "page": 348,
@@ -3830,7 +4532,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["المؤمنون"]
+      "surah_names": [
+        "المؤمنون"
+      ]
     },
     {
       "page": 349,
@@ -3841,7 +4545,9 @@
       "min_line": 1,
       "max_line": 14,
       "has_surah_start": false,
-      "surah_names": ["المؤمنون"]
+      "surah_names": [
+        "المؤمنون"
+      ]
     },
     {
       "page": 350,
@@ -3852,7 +4558,9 @@
       "min_line": 2,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["النور"]
+      "surah_names": [
+        "النور"
+      ]
     },
     {
       "page": 351,
@@ -3863,7 +4571,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["النور"]
+      "surah_names": [
+        "النور"
+      ]
     },
     {
       "page": 352,
@@ -3874,7 +4584,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["النور"]
+      "surah_names": [
+        "النور"
+      ]
     },
     {
       "page": 353,
@@ -3885,7 +4597,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["النور"]
+      "surah_names": [
+        "النور"
+      ]
     },
     {
       "page": 354,
@@ -3896,7 +4610,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["النور"]
+      "surah_names": [
+        "النور"
+      ]
     },
     {
       "page": 355,
@@ -3907,7 +4623,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["النور"]
+      "surah_names": [
+        "النور"
+      ]
     },
     {
       "page": 356,
@@ -3918,7 +4636,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["النور"]
+      "surah_names": [
+        "النور"
+      ]
     },
     {
       "page": 357,
@@ -3929,7 +4649,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["النور"]
+      "surah_names": [
+        "النور"
+      ]
     },
     {
       "page": 358,
@@ -3940,7 +4662,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["النور"]
+      "surah_names": [
+        "النور"
+      ]
     },
     {
       "page": 359,
@@ -3951,7 +4675,10 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["النور", "الفرقان"]
+      "surah_names": [
+        "النور",
+        "الفرقان"
+      ]
     },
     {
       "page": 360,
@@ -3962,7 +4689,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الفرقان"]
+      "surah_names": [
+        "الفرقان"
+      ]
     },
     {
       "page": 361,
@@ -3973,7 +4702,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الفرقان"]
+      "surah_names": [
+        "الفرقان"
+      ]
     },
     {
       "page": 362,
@@ -3984,7 +4715,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الفرقان"]
+      "surah_names": [
+        "الفرقان"
+      ]
     },
     {
       "page": 363,
@@ -3995,7 +4728,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الفرقان"]
+      "surah_names": [
+        "الفرقان"
+      ]
     },
     {
       "page": 364,
@@ -4006,7 +4741,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الفرقان"]
+      "surah_names": [
+        "الفرقان"
+      ]
     },
     {
       "page": 365,
@@ -4017,7 +4754,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الفرقان"]
+      "surah_names": [
+        "الفرقان"
+      ]
     },
     {
       "page": 366,
@@ -4028,7 +4767,9 @@
       "min_line": 1,
       "max_line": 14,
       "has_surah_start": false,
-      "surah_names": ["الفرقان"]
+      "surah_names": [
+        "الفرقان"
+      ]
     },
     {
       "page": 367,
@@ -4039,7 +4780,9 @@
       "min_line": 2,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["الشعراء"]
+      "surah_names": [
+        "الشعراء"
+      ]
     },
     {
       "page": 368,
@@ -4050,7 +4793,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الشعراء"]
+      "surah_names": [
+        "الشعراء"
+      ]
     },
     {
       "page": 369,
@@ -4061,7 +4806,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الشعراء"]
+      "surah_names": [
+        "الشعراء"
+      ]
     },
     {
       "page": 370,
@@ -4072,7 +4819,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الشعراء"]
+      "surah_names": [
+        "الشعراء"
+      ]
     },
     {
       "page": 371,
@@ -4083,7 +4832,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الشعراء"]
+      "surah_names": [
+        "الشعراء"
+      ]
     },
     {
       "page": 372,
@@ -4094,7 +4845,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الشعراء"]
+      "surah_names": [
+        "الشعراء"
+      ]
     },
     {
       "page": 373,
@@ -4105,7 +4858,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الشعراء"]
+      "surah_names": [
+        "الشعراء"
+      ]
     },
     {
       "page": 374,
@@ -4116,7 +4871,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الشعراء"]
+      "surah_names": [
+        "الشعراء"
+      ]
     },
     {
       "page": 375,
@@ -4127,7 +4884,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الشعراء"]
+      "surah_names": [
+        "الشعراء"
+      ]
     },
     {
       "page": 376,
@@ -4138,7 +4897,9 @@
       "min_line": 1,
       "max_line": 14,
       "has_surah_start": false,
-      "surah_names": ["الشعراء"]
+      "surah_names": [
+        "الشعراء"
+      ]
     },
     {
       "page": 377,
@@ -4149,7 +4910,9 @@
       "min_line": 2,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["النمل"]
+      "surah_names": [
+        "النمل"
+      ]
     },
     {
       "page": 378,
@@ -4160,7 +4923,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["النمل"]
+      "surah_names": [
+        "النمل"
+      ]
     },
     {
       "page": 379,
@@ -4171,7 +4936,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["النمل"]
+      "surah_names": [
+        "النمل"
+      ]
     },
     {
       "page": 380,
@@ -4182,7 +4949,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["النمل"]
+      "surah_names": [
+        "النمل"
+      ]
     },
     {
       "page": 381,
@@ -4193,7 +4962,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["النمل"]
+      "surah_names": [
+        "النمل"
+      ]
     },
     {
       "page": 382,
@@ -4204,7 +4975,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["النمل"]
+      "surah_names": [
+        "النمل"
+      ]
     },
     {
       "page": 383,
@@ -4215,7 +4988,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["النمل"]
+      "surah_names": [
+        "النمل"
+      ]
     },
     {
       "page": 384,
@@ -4226,7 +5001,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["النمل"]
+      "surah_names": [
+        "النمل"
+      ]
     },
     {
       "page": 385,
@@ -4237,7 +5014,10 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["النمل", "القصص"]
+      "surah_names": [
+        "النمل",
+        "القصص"
+      ]
     },
     {
       "page": 386,
@@ -4248,7 +5028,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["القصص"]
+      "surah_names": [
+        "القصص"
+      ]
     },
     {
       "page": 387,
@@ -4259,7 +5041,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["القصص"]
+      "surah_names": [
+        "القصص"
+      ]
     },
     {
       "page": 388,
@@ -4270,7 +5054,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["القصص"]
+      "surah_names": [
+        "القصص"
+      ]
     },
     {
       "page": 389,
@@ -4281,7 +5067,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["القصص"]
+      "surah_names": [
+        "القصص"
+      ]
     },
     {
       "page": 390,
@@ -4292,7 +5080,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["القصص"]
+      "surah_names": [
+        "القصص"
+      ]
     },
     {
       "page": 391,
@@ -4303,7 +5093,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["القصص"]
+      "surah_names": [
+        "القصص"
+      ]
     },
     {
       "page": 392,
@@ -4314,7 +5106,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["القصص"]
+      "surah_names": [
+        "القصص"
+      ]
     },
     {
       "page": 393,
@@ -4325,7 +5119,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["القصص"]
+      "surah_names": [
+        "القصص"
+      ]
     },
     {
       "page": 394,
@@ -4336,7 +5132,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["القصص"]
+      "surah_names": [
+        "القصص"
+      ]
     },
     {
       "page": 395,
@@ -4347,7 +5145,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["القصص"]
+      "surah_names": [
+        "القصص"
+      ]
     },
     {
       "page": 396,
@@ -4358,7 +5158,10 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["القصص", "العنكبوت"]
+      "surah_names": [
+        "القصص",
+        "العنكبوت"
+      ]
     },
     {
       "page": 397,
@@ -4369,7 +5172,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["العنكبوت"]
+      "surah_names": [
+        "العنكبوت"
+      ]
     },
     {
       "page": 398,
@@ -4380,7 +5185,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["العنكبوت"]
+      "surah_names": [
+        "العنكبوت"
+      ]
     },
     {
       "page": 399,
@@ -4391,7 +5198,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["العنكبوت"]
+      "surah_names": [
+        "العنكبوت"
+      ]
     },
     {
       "page": 400,
@@ -4402,7 +5211,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["العنكبوت"]
+      "surah_names": [
+        "العنكبوت"
+      ]
     },
     {
       "page": 401,
@@ -4413,7 +5224,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["العنكبوت"]
+      "surah_names": [
+        "العنكبوت"
+      ]
     },
     {
       "page": 402,
@@ -4424,7 +5237,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["العنكبوت"]
+      "surah_names": [
+        "العنكبوت"
+      ]
     },
     {
       "page": 403,
@@ -4435,7 +5250,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["العنكبوت"]
+      "surah_names": [
+        "العنكبوت"
+      ]
     },
     {
       "page": 404,
@@ -4446,7 +5263,10 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["العنكبوت", "الروم"]
+      "surah_names": [
+        "العنكبوت",
+        "الروم"
+      ]
     },
     {
       "page": 405,
@@ -4457,7 +5277,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الروم"]
+      "surah_names": [
+        "الروم"
+      ]
     },
     {
       "page": 406,
@@ -4468,7 +5290,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الروم"]
+      "surah_names": [
+        "الروم"
+      ]
     },
     {
       "page": 407,
@@ -4479,7 +5303,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الروم"]
+      "surah_names": [
+        "الروم"
+      ]
     },
     {
       "page": 408,
@@ -4490,7 +5316,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الروم"]
+      "surah_names": [
+        "الروم"
+      ]
     },
     {
       "page": 409,
@@ -4501,7 +5329,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الروم"]
+      "surah_names": [
+        "الروم"
+      ]
     },
     {
       "page": 410,
@@ -4512,7 +5342,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الروم"]
+      "surah_names": [
+        "الروم"
+      ]
     },
     {
       "page": 411,
@@ -4523,7 +5355,9 @@
       "min_line": 3,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["لقمان"]
+      "surah_names": [
+        "لقمان"
+      ]
     },
     {
       "page": 412,
@@ -4534,7 +5368,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["لقمان"]
+      "surah_names": [
+        "لقمان"
+      ]
     },
     {
       "page": 413,
@@ -4545,7 +5381,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["لقمان"]
+      "surah_names": [
+        "لقمان"
+      ]
     },
     {
       "page": 414,
@@ -4556,7 +5394,9 @@
       "min_line": 1,
       "max_line": 14,
       "has_surah_start": false,
-      "surah_names": ["لقمان"]
+      "surah_names": [
+        "لقمان"
+      ]
     },
     {
       "page": 415,
@@ -4567,7 +5407,9 @@
       "min_line": 2,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["السجدة"]
+      "surah_names": [
+        "السجدة"
+      ]
     },
     {
       "page": 416,
@@ -4578,7 +5420,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["السجدة"]
+      "surah_names": [
+        "السجدة"
+      ]
     },
     {
       "page": 417,
@@ -4589,7 +5433,9 @@
       "min_line": 1,
       "max_line": 14,
       "has_surah_start": false,
-      "surah_names": ["السجدة"]
+      "surah_names": [
+        "السجدة"
+      ]
     },
     {
       "page": 418,
@@ -4600,7 +5446,9 @@
       "min_line": 2,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["الأحزاب"]
+      "surah_names": [
+        "الأحزاب"
+      ]
     },
     {
       "page": 419,
@@ -4611,7 +5459,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأحزاب"]
+      "surah_names": [
+        "الأحزاب"
+      ]
     },
     {
       "page": 420,
@@ -4622,7 +5472,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأحزاب"]
+      "surah_names": [
+        "الأحزاب"
+      ]
     },
     {
       "page": 421,
@@ -4633,7 +5485,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأحزاب"]
+      "surah_names": [
+        "الأحزاب"
+      ]
     },
     {
       "page": 422,
@@ -4644,7 +5498,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأحزاب"]
+      "surah_names": [
+        "الأحزاب"
+      ]
     },
     {
       "page": 423,
@@ -4655,7 +5511,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأحزاب"]
+      "surah_names": [
+        "الأحزاب"
+      ]
     },
     {
       "page": 424,
@@ -4666,7 +5524,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأحزاب"]
+      "surah_names": [
+        "الأحزاب"
+      ]
     },
     {
       "page": 425,
@@ -4677,7 +5537,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأحزاب"]
+      "surah_names": [
+        "الأحزاب"
+      ]
     },
     {
       "page": 426,
@@ -4688,7 +5550,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأحزاب"]
+      "surah_names": [
+        "الأحزاب"
+      ]
     },
     {
       "page": 427,
@@ -4699,7 +5563,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأحزاب"]
+      "surah_names": [
+        "الأحزاب"
+      ]
     },
     {
       "page": 428,
@@ -4710,7 +5576,9 @@
       "min_line": 3,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["سبإ"]
+      "surah_names": [
+        "سبإ"
+      ]
     },
     {
       "page": 429,
@@ -4721,7 +5589,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["سبإ"]
+      "surah_names": [
+        "سبإ"
+      ]
     },
     {
       "page": 430,
@@ -4732,7 +5602,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["سبإ"]
+      "surah_names": [
+        "سبإ"
+      ]
     },
     {
       "page": 431,
@@ -4743,7 +5615,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["سبإ"]
+      "surah_names": [
+        "سبإ"
+      ]
     },
     {
       "page": 432,
@@ -4754,7 +5628,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["سبإ"]
+      "surah_names": [
+        "سبإ"
+      ]
     },
     {
       "page": 433,
@@ -4765,7 +5641,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["سبإ"]
+      "surah_names": [
+        "سبإ"
+      ]
     },
     {
       "page": 434,
@@ -4776,7 +5654,10 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["سبإ", "فاطر"]
+      "surah_names": [
+        "سبإ",
+        "فاطر"
+      ]
     },
     {
       "page": 435,
@@ -4787,7 +5668,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["فاطر"]
+      "surah_names": [
+        "فاطر"
+      ]
     },
     {
       "page": 436,
@@ -4798,7 +5681,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["فاطر"]
+      "surah_names": [
+        "فاطر"
+      ]
     },
     {
       "page": 437,
@@ -4809,7 +5694,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["فاطر"]
+      "surah_names": [
+        "فاطر"
+      ]
     },
     {
       "page": 438,
@@ -4820,7 +5707,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["فاطر"]
+      "surah_names": [
+        "فاطر"
+      ]
     },
     {
       "page": 439,
@@ -4831,7 +5720,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["فاطر"]
+      "surah_names": [
+        "فاطر"
+      ]
     },
     {
       "page": 440,
@@ -4842,7 +5733,10 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["فاطر", "يس"]
+      "surah_names": [
+        "فاطر",
+        "يس"
+      ]
     },
     {
       "page": 441,
@@ -4853,7 +5747,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["يس"]
+      "surah_names": [
+        "يس"
+      ]
     },
     {
       "page": 442,
@@ -4864,7 +5760,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["يس"]
+      "surah_names": [
+        "يس"
+      ]
     },
     {
       "page": 443,
@@ -4875,7 +5773,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["يس"]
+      "surah_names": [
+        "يس"
+      ]
     },
     {
       "page": 444,
@@ -4886,7 +5786,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["يس"]
+      "surah_names": [
+        "يس"
+      ]
     },
     {
       "page": 445,
@@ -4897,7 +5799,9 @@
       "min_line": 1,
       "max_line": 14,
       "has_surah_start": false,
-      "surah_names": ["يس"]
+      "surah_names": [
+        "يس"
+      ]
     },
     {
       "page": 446,
@@ -4908,7 +5812,9 @@
       "min_line": 2,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["الصافات"]
+      "surah_names": [
+        "الصافات"
+      ]
     },
     {
       "page": 447,
@@ -4919,7 +5825,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الصافات"]
+      "surah_names": [
+        "الصافات"
+      ]
     },
     {
       "page": 448,
@@ -4930,7 +5838,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الصافات"]
+      "surah_names": [
+        "الصافات"
+      ]
     },
     {
       "page": 449,
@@ -4941,7 +5851,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الصافات"]
+      "surah_names": [
+        "الصافات"
+      ]
     },
     {
       "page": 450,
@@ -4952,7 +5864,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الصافات"]
+      "surah_names": [
+        "الصافات"
+      ]
     },
     {
       "page": 451,
@@ -4963,7 +5877,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الصافات"]
+      "surah_names": [
+        "الصافات"
+      ]
     },
     {
       "page": 452,
@@ -4974,7 +5890,9 @@
       "min_line": 1,
       "max_line": 14,
       "has_surah_start": false,
-      "surah_names": ["الصافات"]
+      "surah_names": [
+        "الصافات"
+      ]
     },
     {
       "page": 453,
@@ -4985,7 +5903,9 @@
       "min_line": 2,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["ص"]
+      "surah_names": [
+        "ص"
+      ]
     },
     {
       "page": 454,
@@ -4996,7 +5916,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["ص"]
+      "surah_names": [
+        "ص"
+      ]
     },
     {
       "page": 455,
@@ -5007,7 +5929,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["ص"]
+      "surah_names": [
+        "ص"
+      ]
     },
     {
       "page": 456,
@@ -5018,7 +5942,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["ص"]
+      "surah_names": [
+        "ص"
+      ]
     },
     {
       "page": 457,
@@ -5029,7 +5955,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["ص"]
+      "surah_names": [
+        "ص"
+      ]
     },
     {
       "page": 458,
@@ -5040,7 +5968,10 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["ص", "الزمر"]
+      "surah_names": [
+        "ص",
+        "الزمر"
+      ]
     },
     {
       "page": 459,
@@ -5051,7 +5982,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الزمر"]
+      "surah_names": [
+        "الزمر"
+      ]
     },
     {
       "page": 460,
@@ -5062,7 +5995,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الزمر"]
+      "surah_names": [
+        "الزمر"
+      ]
     },
     {
       "page": 461,
@@ -5073,7 +6008,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الزمر"]
+      "surah_names": [
+        "الزمر"
+      ]
     },
     {
       "page": 462,
@@ -5084,7 +6021,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الزمر"]
+      "surah_names": [
+        "الزمر"
+      ]
     },
     {
       "page": 463,
@@ -5095,7 +6034,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الزمر"]
+      "surah_names": [
+        "الزمر"
+      ]
     },
     {
       "page": 464,
@@ -5106,7 +6047,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الزمر"]
+      "surah_names": [
+        "الزمر"
+      ]
     },
     {
       "page": 465,
@@ -5117,7 +6060,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الزمر"]
+      "surah_names": [
+        "الزمر"
+      ]
     },
     {
       "page": 466,
@@ -5128,7 +6073,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الزمر"]
+      "surah_names": [
+        "الزمر"
+      ]
     },
     {
       "page": 467,
@@ -5139,7 +6086,10 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["الزمر", "غافر"]
+      "surah_names": [
+        "الزمر",
+        "غافر"
+      ]
     },
     {
       "page": 468,
@@ -5150,7 +6100,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["غافر"]
+      "surah_names": [
+        "غافر"
+      ]
     },
     {
       "page": 469,
@@ -5161,7 +6113,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["غافر"]
+      "surah_names": [
+        "غافر"
+      ]
     },
     {
       "page": 470,
@@ -5172,7 +6126,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["غافر"]
+      "surah_names": [
+        "غافر"
+      ]
     },
     {
       "page": 471,
@@ -5183,7 +6139,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["غافر"]
+      "surah_names": [
+        "غافر"
+      ]
     },
     {
       "page": 472,
@@ -5194,7 +6152,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["غافر"]
+      "surah_names": [
+        "غافر"
+      ]
     },
     {
       "page": 473,
@@ -5205,7 +6165,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["غافر"]
+      "surah_names": [
+        "غافر"
+      ]
     },
     {
       "page": 474,
@@ -5216,7 +6178,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["غافر"]
+      "surah_names": [
+        "غافر"
+      ]
     },
     {
       "page": 475,
@@ -5227,7 +6191,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["غافر"]
+      "surah_names": [
+        "غافر"
+      ]
     },
     {
       "page": 476,
@@ -5238,7 +6204,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["غافر"]
+      "surah_names": [
+        "غافر"
+      ]
     },
     {
       "page": 477,
@@ -5249,7 +6217,9 @@
       "min_line": 3,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["فصلت"]
+      "surah_names": [
+        "فصلت"
+      ]
     },
     {
       "page": 478,
@@ -5260,7 +6230,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["فصلت"]
+      "surah_names": [
+        "فصلت"
+      ]
     },
     {
       "page": 479,
@@ -5271,7 +6243,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["فصلت"]
+      "surah_names": [
+        "فصلت"
+      ]
     },
     {
       "page": 480,
@@ -5282,7 +6256,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["فصلت"]
+      "surah_names": [
+        "فصلت"
+      ]
     },
     {
       "page": 481,
@@ -5293,7 +6269,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["فصلت"]
+      "surah_names": [
+        "فصلت"
+      ]
     },
     {
       "page": 482,
@@ -5304,7 +6282,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["فصلت"]
+      "surah_names": [
+        "فصلت"
+      ]
     },
     {
       "page": 483,
@@ -5315,7 +6295,9 @@
       "min_line": 3,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["الشورى"]
+      "surah_names": [
+        "الشورى"
+      ]
     },
     {
       "page": 484,
@@ -5326,7 +6308,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الشورى"]
+      "surah_names": [
+        "الشورى"
+      ]
     },
     {
       "page": 485,
@@ -5337,7 +6321,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الشورى"]
+      "surah_names": [
+        "الشورى"
+      ]
     },
     {
       "page": 486,
@@ -5348,7 +6334,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الشورى"]
+      "surah_names": [
+        "الشورى"
+      ]
     },
     {
       "page": 487,
@@ -5359,7 +6347,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الشورى"]
+      "surah_names": [
+        "الشورى"
+      ]
     },
     {
       "page": 488,
@@ -5370,7 +6360,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الشورى"]
+      "surah_names": [
+        "الشورى"
+      ]
     },
     {
       "page": 489,
@@ -5381,7 +6373,10 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["الشورى", "الزخرف"]
+      "surah_names": [
+        "الشورى",
+        "الزخرف"
+      ]
     },
     {
       "page": 490,
@@ -5392,7 +6387,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الزخرف"]
+      "surah_names": [
+        "الزخرف"
+      ]
     },
     {
       "page": 491,
@@ -5403,7 +6400,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الزخرف"]
+      "surah_names": [
+        "الزخرف"
+      ]
     },
     {
       "page": 492,
@@ -5414,7 +6413,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الزخرف"]
+      "surah_names": [
+        "الزخرف"
+      ]
     },
     {
       "page": 493,
@@ -5425,7 +6426,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الزخرف"]
+      "surah_names": [
+        "الزخرف"
+      ]
     },
     {
       "page": 494,
@@ -5436,7 +6439,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الزخرف"]
+      "surah_names": [
+        "الزخرف"
+      ]
     },
     {
       "page": 495,
@@ -5447,7 +6452,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الزخرف"]
+      "surah_names": [
+        "الزخرف"
+      ]
     },
     {
       "page": 496,
@@ -5458,7 +6465,9 @@
       "min_line": 3,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["الدخان"]
+      "surah_names": [
+        "الدخان"
+      ]
     },
     {
       "page": 497,
@@ -5469,7 +6478,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الدخان"]
+      "surah_names": [
+        "الدخان"
+      ]
     },
     {
       "page": 498,
@@ -5480,7 +6491,9 @@
       "min_line": 1,
       "max_line": 14,
       "has_surah_start": false,
-      "surah_names": ["الدخان"]
+      "surah_names": [
+        "الدخان"
+      ]
     },
     {
       "page": 499,
@@ -5491,7 +6504,9 @@
       "min_line": 2,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["الجاثية"]
+      "surah_names": [
+        "الجاثية"
+      ]
     },
     {
       "page": 500,
@@ -5502,7 +6517,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الجاثية"]
+      "surah_names": [
+        "الجاثية"
+      ]
     },
     {
       "page": 501,
@@ -5513,7 +6530,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الجاثية"]
+      "surah_names": [
+        "الجاثية"
+      ]
     },
     {
       "page": 502,
@@ -5524,7 +6543,10 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["الجاثية", "الأحقاف"]
+      "surah_names": [
+        "الجاثية",
+        "الأحقاف"
+      ]
     },
     {
       "page": 503,
@@ -5535,7 +6557,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأحقاف"]
+      "surah_names": [
+        "الأحقاف"
+      ]
     },
     {
       "page": 504,
@@ -5546,7 +6570,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأحقاف"]
+      "surah_names": [
+        "الأحقاف"
+      ]
     },
     {
       "page": 505,
@@ -5557,7 +6583,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الأحقاف"]
+      "surah_names": [
+        "الأحقاف"
+      ]
     },
     {
       "page": 506,
@@ -5568,7 +6596,9 @@
       "min_line": 1,
       "max_line": 14,
       "has_surah_start": false,
-      "surah_names": ["الأحقاف"]
+      "surah_names": [
+        "الأحقاف"
+      ]
     },
     {
       "page": 507,
@@ -5579,7 +6609,9 @@
       "min_line": 2,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["محمد"]
+      "surah_names": [
+        "محمد"
+      ]
     },
     {
       "page": 508,
@@ -5590,7 +6622,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["محمد"]
+      "surah_names": [
+        "محمد"
+      ]
     },
     {
       "page": 509,
@@ -5601,7 +6635,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["محمد"]
+      "surah_names": [
+        "محمد"
+      ]
     },
     {
       "page": 510,
@@ -5612,7 +6648,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["محمد"]
+      "surah_names": [
+        "محمد"
+      ]
     },
     {
       "page": 511,
@@ -5623,7 +6661,9 @@
       "min_line": 3,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["الفتح"]
+      "surah_names": [
+        "الفتح"
+      ]
     },
     {
       "page": 512,
@@ -5634,7 +6674,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الفتح"]
+      "surah_names": [
+        "الفتح"
+      ]
     },
     {
       "page": 513,
@@ -5645,7 +6687,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الفتح"]
+      "surah_names": [
+        "الفتح"
+      ]
     },
     {
       "page": 514,
@@ -5656,7 +6700,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الفتح"]
+      "surah_names": [
+        "الفتح"
+      ]
     },
     {
       "page": 515,
@@ -5667,7 +6713,10 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["الفتح", "الحجرات"]
+      "surah_names": [
+        "الفتح",
+        "الحجرات"
+      ]
     },
     {
       "page": 516,
@@ -5678,7 +6727,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الحجرات"]
+      "surah_names": [
+        "الحجرات"
+      ]
     },
     {
       "page": 517,
@@ -5689,7 +6740,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الحجرات"]
+      "surah_names": [
+        "الحجرات"
+      ]
     },
     {
       "page": 518,
@@ -5700,7 +6753,9 @@
       "min_line": 3,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["ق"]
+      "surah_names": [
+        "ق"
+      ]
     },
     {
       "page": 519,
@@ -5711,7 +6766,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["ق"]
+      "surah_names": [
+        "ق"
+      ]
     },
     {
       "page": 520,
@@ -5722,7 +6779,10 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["ق", "الذاريات"]
+      "surah_names": [
+        "ق",
+        "الذاريات"
+      ]
     },
     {
       "page": 521,
@@ -5733,7 +6793,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الذاريات"]
+      "surah_names": [
+        "الذاريات"
+      ]
     },
     {
       "page": 522,
@@ -5744,7 +6806,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الذاريات"]
+      "surah_names": [
+        "الذاريات"
+      ]
     },
     {
       "page": 523,
@@ -5755,7 +6819,10 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["الذاريات", "الطور"]
+      "surah_names": [
+        "الذاريات",
+        "الطور"
+      ]
     },
     {
       "page": 524,
@@ -5766,7 +6833,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الطور"]
+      "surah_names": [
+        "الطور"
+      ]
     },
     {
       "page": 525,
@@ -5777,7 +6846,9 @@
       "min_line": 1,
       "max_line": 14,
       "has_surah_start": false,
-      "surah_names": ["الطور"]
+      "surah_names": [
+        "الطور"
+      ]
     },
     {
       "page": 526,
@@ -5788,7 +6859,9 @@
       "min_line": 2,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["النجم"]
+      "surah_names": [
+        "النجم"
+      ]
     },
     {
       "page": 527,
@@ -5799,7 +6872,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["النجم"]
+      "surah_names": [
+        "النجم"
+      ]
     },
     {
       "page": 528,
@@ -5810,7 +6885,10 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["النجم", "القمر"]
+      "surah_names": [
+        "النجم",
+        "القمر"
+      ]
     },
     {
       "page": 529,
@@ -5821,7 +6899,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["القمر"]
+      "surah_names": [
+        "القمر"
+      ]
     },
     {
       "page": 530,
@@ -5832,7 +6912,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["القمر"]
+      "surah_names": [
+        "القمر"
+      ]
     },
     {
       "page": 531,
@@ -5843,7 +6925,10 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["القمر", "الرحمن"]
+      "surah_names": [
+        "القمر",
+        "الرحمن"
+      ]
     },
     {
       "page": 532,
@@ -5854,7 +6939,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الرحمن"]
+      "surah_names": [
+        "الرحمن"
+      ]
     },
     {
       "page": 533,
@@ -5865,7 +6952,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الرحمن"]
+      "surah_names": [
+        "الرحمن"
+      ]
     },
     {
       "page": 534,
@@ -5876,7 +6965,10 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["الرحمن", "الواقعة"]
+      "surah_names": [
+        "الرحمن",
+        "الواقعة"
+      ]
     },
     {
       "page": 535,
@@ -5887,7 +6979,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الواقعة"]
+      "surah_names": [
+        "الواقعة"
+      ]
     },
     {
       "page": 536,
@@ -5898,7 +6992,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الواقعة"]
+      "surah_names": [
+        "الواقعة"
+      ]
     },
     {
       "page": 537,
@@ -5909,7 +7005,10 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["الواقعة", "الحديد"]
+      "surah_names": [
+        "الواقعة",
+        "الحديد"
+      ]
     },
     {
       "page": 538,
@@ -5920,7 +7019,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الحديد"]
+      "surah_names": [
+        "الحديد"
+      ]
     },
     {
       "page": 539,
@@ -5931,7 +7032,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الحديد"]
+      "surah_names": [
+        "الحديد"
+      ]
     },
     {
       "page": 540,
@@ -5942,7 +7045,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الحديد"]
+      "surah_names": [
+        "الحديد"
+      ]
     },
     {
       "page": 541,
@@ -5953,7 +7058,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الحديد"]
+      "surah_names": [
+        "الحديد"
+      ]
     },
     {
       "page": 542,
@@ -5964,7 +7071,9 @@
       "min_line": 3,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["المجادلة"]
+      "surah_names": [
+        "المجادلة"
+      ]
     },
     {
       "page": 543,
@@ -5975,7 +7084,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["المجادلة"]
+      "surah_names": [
+        "المجادلة"
+      ]
     },
     {
       "page": 544,
@@ -5986,7 +7097,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["المجادلة"]
+      "surah_names": [
+        "المجادلة"
+      ]
     },
     {
       "page": 545,
@@ -5997,7 +7110,10 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["المجادلة", "الحشر"]
+      "surah_names": [
+        "المجادلة",
+        "الحشر"
+      ]
     },
     {
       "page": 546,
@@ -6008,7 +7124,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الحشر"]
+      "surah_names": [
+        "الحشر"
+      ]
     },
     {
       "page": 547,
@@ -6019,7 +7137,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الحشر"]
+      "surah_names": [
+        "الحشر"
+      ]
     },
     {
       "page": 548,
@@ -6030,7 +7150,9 @@
       "min_line": 1,
       "max_line": 14,
       "has_surah_start": false,
-      "surah_names": ["الحشر"]
+      "surah_names": [
+        "الحشر"
+      ]
     },
     {
       "page": 549,
@@ -6041,7 +7163,9 @@
       "min_line": 2,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["الممتحنة"]
+      "surah_names": [
+        "الممتحنة"
+      ]
     },
     {
       "page": 550,
@@ -6052,7 +7176,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الممتحنة"]
+      "surah_names": [
+        "الممتحنة"
+      ]
     },
     {
       "page": 551,
@@ -6063,7 +7189,10 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["الممتحنة", "الصف"]
+      "surah_names": [
+        "الممتحنة",
+        "الصف"
+      ]
     },
     {
       "page": 552,
@@ -6074,7 +7203,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الصف"]
+      "surah_names": [
+        "الصف"
+      ]
     },
     {
       "page": 553,
@@ -6085,7 +7216,9 @@
       "min_line": 3,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["الجمعة"]
+      "surah_names": [
+        "الجمعة"
+      ]
     },
     {
       "page": 554,
@@ -6096,7 +7229,10 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["الجمعة", "المنافقون"]
+      "surah_names": [
+        "الجمعة",
+        "المنافقون"
+      ]
     },
     {
       "page": 555,
@@ -6107,7 +7243,9 @@
       "min_line": 1,
       "max_line": 14,
       "has_surah_start": false,
-      "surah_names": ["المنافقون"]
+      "surah_names": [
+        "المنافقون"
+      ]
     },
     {
       "page": 556,
@@ -6118,7 +7256,9 @@
       "min_line": 2,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["التغابن"]
+      "surah_names": [
+        "التغابن"
+      ]
     },
     {
       "page": 557,
@@ -6129,7 +7269,9 @@
       "min_line": 1,
       "max_line": 14,
       "has_surah_start": false,
-      "surah_names": ["التغابن"]
+      "surah_names": [
+        "التغابن"
+      ]
     },
     {
       "page": 558,
@@ -6140,7 +7282,9 @@
       "min_line": 2,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["الطلاق"]
+      "surah_names": [
+        "الطلاق"
+      ]
     },
     {
       "page": 559,
@@ -6151,7 +7295,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الطلاق"]
+      "surah_names": [
+        "الطلاق"
+      ]
     },
     {
       "page": 560,
@@ -6162,7 +7308,9 @@
       "min_line": 3,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["التحريم"]
+      "surah_names": [
+        "التحريم"
+      ]
     },
     {
       "page": 561,
@@ -6173,7 +7321,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["التحريم"]
+      "surah_names": [
+        "التحريم"
+      ]
     },
     {
       "page": 562,
@@ -6184,7 +7334,9 @@
       "min_line": 3,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["الملك"]
+      "surah_names": [
+        "الملك"
+      ]
     },
     {
       "page": 563,
@@ -6195,7 +7347,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الملك"]
+      "surah_names": [
+        "الملك"
+      ]
     },
     {
       "page": 564,
@@ -6206,7 +7360,10 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["الملك", "القلم"]
+      "surah_names": [
+        "الملك",
+        "القلم"
+      ]
     },
     {
       "page": 565,
@@ -6217,7 +7374,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["القلم"]
+      "surah_names": [
+        "القلم"
+      ]
     },
     {
       "page": 566,
@@ -6228,7 +7387,10 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["القلم", "الحاقة"]
+      "surah_names": [
+        "القلم",
+        "الحاقة"
+      ]
     },
     {
       "page": 567,
@@ -6239,7 +7401,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الحاقة"]
+      "surah_names": [
+        "الحاقة"
+      ]
     },
     {
       "page": 568,
@@ -6250,7 +7414,10 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["الحاقة", "المعارج"]
+      "surah_names": [
+        "الحاقة",
+        "المعارج"
+      ]
     },
     {
       "page": 569,
@@ -6261,7 +7428,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["المعارج"]
+      "surah_names": [
+        "المعارج"
+      ]
     },
     {
       "page": 570,
@@ -6272,7 +7441,10 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["المعارج", "نوح"]
+      "surah_names": [
+        "المعارج",
+        "نوح"
+      ]
     },
     {
       "page": 571,
@@ -6283,7 +7455,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["نوح"]
+      "surah_names": [
+        "نوح"
+      ]
     },
     {
       "page": 572,
@@ -6294,7 +7468,9 @@
       "min_line": 3,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["الجن"]
+      "surah_names": [
+        "الجن"
+      ]
     },
     {
       "page": 573,
@@ -6305,7 +7481,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الجن"]
+      "surah_names": [
+        "الجن"
+      ]
     },
     {
       "page": 574,
@@ -6316,7 +7494,9 @@
       "min_line": 3,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["المزمل"]
+      "surah_names": [
+        "المزمل"
+      ]
     },
     {
       "page": 575,
@@ -6327,7 +7507,10 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["المزمل", "المدثر"]
+      "surah_names": [
+        "المزمل",
+        "المدثر"
+      ]
     },
     {
       "page": 576,
@@ -6338,7 +7521,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["المدثر"]
+      "surah_names": [
+        "المدثر"
+      ]
     },
     {
       "page": 577,
@@ -6349,7 +7534,10 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["المدثر", "القيامة"]
+      "surah_names": [
+        "المدثر",
+        "القيامة"
+      ]
     },
     {
       "page": 578,
@@ -6360,7 +7548,10 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["القيامة", "الانسان"]
+      "surah_names": [
+        "القيامة",
+        "الانسان"
+      ]
     },
     {
       "page": 579,
@@ -6371,7 +7562,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["الانسان"]
+      "surah_names": [
+        "الانسان"
+      ]
     },
     {
       "page": 580,
@@ -6382,7 +7575,10 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["الانسان", "المرسلات"]
+      "surah_names": [
+        "الانسان",
+        "المرسلات"
+      ]
     },
     {
       "page": 581,
@@ -6393,7 +7589,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["المرسلات"]
+      "surah_names": [
+        "المرسلات"
+      ]
     },
     {
       "page": 582,
@@ -6404,7 +7602,9 @@
       "min_line": 3,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["النبإ"]
+      "surah_names": [
+        "النبإ"
+      ]
     },
     {
       "page": 583,
@@ -6415,7 +7615,10 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["النبإ", "النازعات"]
+      "surah_names": [
+        "النبإ",
+        "النازعات"
+      ]
     },
     {
       "page": 584,
@@ -6426,7 +7629,9 @@
       "min_line": 1,
       "max_line": 14,
       "has_surah_start": false,
-      "surah_names": ["النازعات"]
+      "surah_names": [
+        "النازعات"
+      ]
     },
     {
       "page": 585,
@@ -6437,7 +7642,9 @@
       "min_line": 2,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["عبس"]
+      "surah_names": [
+        "عبس"
+      ]
     },
     {
       "page": 586,
@@ -6448,7 +7655,9 @@
       "min_line": 3,
       "max_line": 14,
       "has_surah_start": true,
-      "surah_names": ["التكوير"]
+      "surah_names": [
+        "التكوير"
+      ]
     },
     {
       "page": 587,
@@ -6459,7 +7668,10 @@
       "min_line": 2,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["الإنفطار", "المطففين"]
+      "surah_names": [
+        "الإنفطار",
+        "المطففين"
+      ]
     },
     {
       "page": 588,
@@ -6470,7 +7682,9 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": false,
-      "surah_names": ["المطففين"]
+      "surah_names": [
+        "المطففين"
+      ]
     },
     {
       "page": 589,
@@ -6481,7 +7695,10 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["المطففين", "الإنشقاق"]
+      "surah_names": [
+        "المطففين",
+        "الإنشقاق"
+      ]
     },
     {
       "page": 590,
@@ -6492,7 +7709,9 @@
       "min_line": 3,
       "max_line": 14,
       "has_surah_start": true,
-      "surah_names": ["البروج"]
+      "surah_names": [
+        "البروج"
+      ]
     },
     {
       "page": 591,
@@ -6503,7 +7722,10 @@
       "min_line": 2,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["الطارق", "الأعلى"]
+      "surah_names": [
+        "الطارق",
+        "الأعلى"
+      ]
     },
     {
       "page": 592,
@@ -6514,7 +7736,10 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["الأعلى", "الغاشية"]
+      "surah_names": [
+        "الأعلى",
+        "الغاشية"
+      ]
     },
     {
       "page": 593,
@@ -6525,7 +7750,9 @@
       "min_line": 3,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["الفجر"]
+      "surah_names": [
+        "الفجر"
+      ]
     },
     {
       "page": 594,
@@ -6536,7 +7763,10 @@
       "min_line": 1,
       "max_line": 14,
       "has_surah_start": true,
-      "surah_names": ["الفجر", "البلد"]
+      "surah_names": [
+        "الفجر",
+        "البلد"
+      ]
     },
     {
       "page": 595,
@@ -6547,7 +7777,10 @@
       "min_line": 2,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["الشمس", "الليل"]
+      "surah_names": [
+        "الشمس",
+        "الليل"
+      ]
     },
     {
       "page": 596,
@@ -6558,7 +7791,11 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["الليل", "الضحى", "الشرح"]
+      "surah_names": [
+        "الليل",
+        "الضحى",
+        "الشرح"
+      ]
     },
     {
       "page": 597,
@@ -6569,7 +7806,10 @@
       "min_line": 3,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["التين", "العلق"]
+      "surah_names": [
+        "التين",
+        "العلق"
+      ]
     },
     {
       "page": 598,
@@ -6580,7 +7820,10 @@
       "min_line": 3,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["القدر", "البينة"]
+      "surah_names": [
+        "القدر",
+        "البينة"
+      ]
     },
     {
       "page": 599,
@@ -6591,7 +7834,11 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["البينة", "الزلزلة", "العاديات"]
+      "surah_names": [
+        "البينة",
+        "الزلزلة",
+        "العاديات"
+      ]
     },
     {
       "page": 600,
@@ -6602,7 +7849,11 @@
       "min_line": 1,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["العاديات", "القارعة", "التكاثر"]
+      "surah_names": [
+        "العاديات",
+        "القارعة",
+        "التكاثر"
+      ]
     },
     {
       "page": 601,
@@ -6613,7 +7864,11 @@
       "min_line": 3,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["العصر", "الهمزة", "الفيل"]
+      "surah_names": [
+        "العصر",
+        "الهمزة",
+        "الفيل"
+      ]
     },
     {
       "page": 602,
@@ -6624,7 +7879,11 @@
       "min_line": 3,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["قريش", "الماعون", "الكوثر"]
+      "surah_names": [
+        "قريش",
+        "الماعون",
+        "الكوثر"
+      ]
     },
     {
       "page": 603,
@@ -6635,7 +7894,11 @@
       "min_line": 3,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["الكافرون", "النصر", "المسد"]
+      "surah_names": [
+        "الكافرون",
+        "النصر",
+        "المسد"
+      ]
     },
     {
       "page": 604,
@@ -6646,7 +7909,11 @@
       "min_line": 3,
       "max_line": 15,
       "has_surah_start": true,
-      "surah_names": ["الإخلاص", "الفلق", "الناس"]
+      "surah_names": [
+        "الإخلاص",
+        "الفلق",
+        "الناس"
+      ]
     }
   ],
   "ayah_pages": {

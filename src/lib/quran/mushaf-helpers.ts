@@ -48,6 +48,31 @@ export interface MushafReciterInfo {
   nameAr: string;
   styleAr: string;
   supportsWordSync: boolean;
+  setId?: string | null;
+  granularity?: "ayah_files" | "surah_files";
+  coveredSurahsCount?: number;
+}
+
+export interface PublishedRiwayaOption {
+  id: string;
+  slug: string;
+  nameAr: string;
+  imamAr: string;
+  rawiAr: string;
+  isBuiltInDefault: boolean;
+}
+
+export interface PublishedEditionOption {
+  id: string;
+  riwayaId: string;
+  riwayaSlug: string;
+  slug: string;
+  nameAr: string;
+  layoutSource: string;
+  pagesCount: number;
+  linesPerPage: number;
+  scriptFontAsset: string;
+  isBuiltInDefault: boolean;
 }
 
 export type MadaniLineSlot =

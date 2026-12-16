@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   ArrowRight,
   BarChart3,
+  BookMarked,
   BookOpen,
   CheckSquare,
   CreditCard,
@@ -13,6 +14,7 @@ import {
   LayoutDashboard,
   Mail,
   Menu,
+  Mic,
   Newspaper,
   Search,
   Settings,
@@ -36,6 +38,8 @@ interface NavItem {
   href: string;
   labelKey:
     | "overview"
+    | "mushafEditions"
+    | "recitersAudio"
     | "content"
     | "quizzes"
     | "blog"
@@ -53,6 +57,18 @@ interface NavItem {
 
 const ADMIN_NAV_ITEMS: NavItem[] = [
   { href: "/admin", labelKey: "overview", icon: LayoutDashboard },
+  {
+    href: "/admin/mushaf",
+    labelKey: "mushafEditions",
+    icon: BookMarked,
+    requiredPerm: "mushaf.write",
+  },
+  {
+    href: "/admin/reciters",
+    labelKey: "recitersAudio",
+    icon: Mic,
+    requiredPerm: "reciters.write",
+  },
   {
     href: "/admin/content",
     labelKey: "content",

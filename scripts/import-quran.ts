@@ -88,10 +88,14 @@ export interface QuranPageBoundary {
   surah_names: string[];
 }
 
+export const MADANI_PRINTED_LAYOUT_PROVENANCE =
+  "مصحف المدينة النبوية (طبعة مجمع الملك فهد لطباعة المصحف الشريف، ١٤٢١هـ / ٢٠٠٠م — ١٥ سطراً، برواية حفص عن عاصم)، مُصدَّر عبر Quran.com API v4 (mushaf=2) ومُتحقَّق منه عبر AlQuran Cloud (quran-uthmani).";
+
 export interface QuranPagesManifest {
   version: number;
   generated_at: string;
   mushaf_id: number;
+  layout_source: string;
   independent_source: string;
   pages: QuranPageBoundary[];
   ayah_pages: Record<string, number>;
@@ -521,6 +525,7 @@ async function main() {
     version: 1,
     generated_at: new Date().toISOString(),
     mushaf_id: 2,
+    layout_source: MADANI_PRINTED_LAYOUT_PROVENANCE,
     independent_source: "https://api.alquran.cloud/v1/quran/quran-uthmani",
     pages: pageBoundaries,
     ayah_pages: ayahPagesRecord,
@@ -532,8 +537,9 @@ async function main() {
     "utf8"
   );
 
-  // Printable review sheets (CSV & Markdown)
+  // Printable review sheets (CSV & Markdown) with explicit printed-edition provenance header
   const csvLines = [
+    `# layout_source: ${MADANI_PRINTED_LAYOUT_PROVENANCE}`,
     "page,first_ayah,last_ayah,distinct_lines,min_line,max_line,surah_names",
     ...pageBoundaries.map((pb) => {
       const surahJoined = pb.surah_names.join(" | ").replace(/"/g, '""');
@@ -549,7 +555,9 @@ async function main() {
   const mdLines = [
     "# جدول المراجعة البصرية لصفحات المصحف الشريف (٦٠٤ صفحات)",
     "",
-    "المرجع: `Quran.com API v4 (mushaf=2)` مع مطابقة الحدود لـ `AlQuran Cloud (quran-uthmani)`.",
+    `- **الطبعة المرجعية (\`layout_source\`):** ${MADANI_PRINTED_LAYOUT_PROVENANCE}`,
+    "- **المصدر المستقل لمطابقة الفواصل:** `https://api.alquran.cloud/v1/quran/quran-uthmani`",
+    "- **ملاحظة:** تختلف مواضع نهايات الصفحات وعدد الأسطر بين طبعات المصاحف المختلفة؛ يوثق هذا الجدول التخطيط المدني ذي ١٥ سطراً المذكور أعلاه.",
     "",
     "| الصفحة | أول آية | آخر آية | عدد السطور | نطاق السطور | السور |",
     "| :---: | :---: | :---: | :---: | :---: | :--- |",
