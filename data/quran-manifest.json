@@ -5,10 +5,7 @@
   "sources": {
     "primary": "https://api.quran.com/api/v4",
     "cross_check": "https://api.alquran.cloud/v1/quran/quran-uthmani",
-    "audio": [
-      "https://api.quran.com/api/v4",
-      "https://everyayah.com/data"
-    ]
+    "audio": ["https://api.quran.com/api/v4", "https://everyayah.com/data"]
   },
   "totals": {
     "surahs": 114,
