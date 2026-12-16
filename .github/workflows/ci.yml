@@ -53,7 +53,8 @@ jobs:
       - name: Start local Supabase & run RLS security suite
         uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: v3.6.0
+          github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Run Supabase RLS suite (fails if any policy fails)
         run: |
