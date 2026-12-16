@@ -96,4 +96,84 @@ test.describe("Phase 3c-1 Public Mushaf Reader", () => {
 
     expect(consoleErrors).toEqual([]);
   });
+
+  for (const width of [1280, 1920]) {
+    test(`checks 15-line Madani desktop frame fit without overflow or wrapping at ${width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      const targetPages = [1, 2, 50, 255, 400, 604];
+
+      for (const pageNum of targetPages) {
+        await page.goto(`/mushaf?page=${pageNum}`);
+        const frame = page.locator('[data-mushaf-frame="madani"]');
+        await expect(frame).toBeVisible();
+
+        const metrics = await frame.evaluate((container) => {
+          const lineEls = Array.from(
+            container.querySelectorAll<HTMLElement>("[data-mushaf-line]")
+          );
+          const frameRect = container.getBoundingClientRect();
+          const violations: string[] = [];
+
+          if (lineEls.length === 0 || lineEls.length > 15) {
+            violations.push(`Invalid line slot count: ${lineEls.length}`);
+          }
+
+          for (const el of lineEls) {
+            const lineNum = el.dataset.mushafLine ?? "?";
+            const kind = el.dataset.mushafSlotKind ?? "?";
+            if (el.scrollWidth > el.clientWidth + 2) {
+              violations.push(
+                `Line ${lineNum} (${kind}) horizontal scroll overflow: ${el.scrollWidth} > ${el.clientWidth}`
+              );
+            }
+            const rect = el.getBoundingClientRect();
+            if (rect.width > frameRect.width + 2) {
+              violations.push(
+                `Line ${lineNum} exceeds frame width: ${rect.width} > ${frameRect.width}`
+              );
+            }
+            if (kind === "words") {
+              const children = Array.from(el.children) as HTMLElement[];
+              const tops = new Set(
+                children.map((c) =>
+                  Math.round(c.getBoundingClientRect().top / 8)
+                )
+              );
+              // Allow minor baseline vertical variance (~8-12px between text span and ayah pill),
+              // fail if a whole wrapped second row exists (> 18px difference between token tops).
+              const topValues = children.map(
+                (c) => c.getBoundingClientRect().top
+              );
+              if (topValues.length > 1) {
+                const spread = Math.max(...topValues) - Math.min(...topValues);
+                if (spread > 18) {
+                  violations.push(
+                    `Line ${lineNum} wrapped onto multiple visual rows (vertical spread ${spread.toFixed(1)}px, buckets=${tops.size})`
+                  );
+                }
+              }
+            }
+          }
+
+          return {
+            lineCount: lineEls.length,
+            containerOverflowX:
+              container.scrollWidth > container.clientWidth + 2,
+            violations,
+          };
+        });
+
+        expect(
+          metrics.containerOverflowX,
+          `Page ${pageNum} at ${width}px overflowed container horizontally`
+        ).toBe(false);
+        expect(
+          metrics.violations,
+          `Page ${pageNum} at ${width}px layout violations: ${metrics.violations.join("; ")}`
+        ).toEqual([]);
+      }
+    });
+  }
 });

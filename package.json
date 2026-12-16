@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev --turbopack",
-    "build": "tsx scripts/check-prod-safety.ts && next build",
+    "build": "tsx scripts/check-prod-safety.ts && tsx scripts/verify-quran.ts -- --offline && next build",
     "start": "next start",
     "lint": "eslint . --max-warnings=0",
     "format:check": "prettier --check .",

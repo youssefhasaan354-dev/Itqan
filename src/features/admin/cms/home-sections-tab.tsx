@@ -20,6 +20,8 @@ export interface EditableHomeSection {
   secondaryLabelAr: string;
   secondaryHref: string;
   status: "draft" | "published" | "scheduled" | "archived";
+  reviewedConfirmed: boolean;
+  reviewedBy: string;
 }
 
 export function HomeSectionsTab({
@@ -51,6 +53,10 @@ export function HomeSectionsTab({
   const [status, setStatus] = useState<EditableHomeSection["status"]>(
     current.status
   );
+  const [reviewedConfirmed, setReviewedConfirmed] = useState(
+    current.reviewedConfirmed
+  );
+  const [reviewedBy, setReviewedBy] = useState(current.reviewedBy);
   const [isPending, startTransition] = useTransition();
 
   function selectSection(key: EditableHomeSection["sectionKey"]) {
@@ -66,6 +72,8 @@ export function HomeSectionsTab({
     setSecondaryLabelAr(next.secondaryLabelAr);
     setSecondaryHref(next.secondaryHref);
     setStatus(next.status);
+    setReviewedConfirmed(next.reviewedConfirmed);
+    setReviewedBy(next.reviewedBy);
   }
 
   function handleSave(e: React.FormEvent) {
@@ -82,6 +90,8 @@ export function HomeSectionsTab({
         secondaryLabelAr,
         secondaryHref,
         status,
+        reviewedConfirmed,
+        reviewedBy,
       });
       if (!res.ok) {
         onFeedback({ type: "err", text: res.error });
@@ -101,6 +111,8 @@ export function HomeSectionsTab({
                 secondaryLabelAr,
                 secondaryHref,
                 status,
+                reviewedConfirmed,
+                reviewedBy,
               }
             : s
         )
@@ -280,6 +292,29 @@ export function HomeSectionsTab({
             />
           </div>
         )}
+
+        <div className="space-y-3 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3">
+          <label className="flex items-center gap-2 text-xs font-medium text-[var(--text-primary)]">
+            <input
+              type="checkbox"
+              checked={reviewedConfirmed}
+              onChange={(e) => setReviewedConfirmed(e.target.checked)}
+              className="h-4 w-4 accent-[var(--accent-primary)]"
+            />
+            <span>
+              تمت مراجعة نص القسم واعتماده علمياً ولغوياً قبل النشر (مطلوب عند
+              الحالة «منشور»)
+            </span>
+          </label>
+          <input
+            type="text"
+            placeholder="تمت المراجعة بواسطة (الاسم أو الجهة المراجعة)"
+            value={reviewedBy}
+            onChange={(e) => setReviewedBy(e.target.value)}
+            required={status === "published"}
+            className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-xs"
+          />
+        </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
           <select

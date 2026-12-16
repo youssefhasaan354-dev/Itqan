@@ -56,8 +56,8 @@ export function TracksTab({
   const [trackIconName, setTrackIconName] = useState("BookOpen");
   const [trackAccent, setTrackAccent] = useState<"emerald" | "gold">("emerald");
   const [trackSortOrder, setTrackSortOrder] = useState(tracks.length + 1);
-  const [trackStatus, setTrackStatus] =
-    useState<ContentStatusValue>("published");
+  const [trackStatus, setTrackStatus] = useState<ContentStatusValue>("draft");
+  const [trackRequiresReview, setTrackRequiresReview] = useState(false);
 
   const statusLabels: Record<ContentStatusValue, string> = {
     draft: t("statusDraft"),
@@ -75,7 +75,8 @@ export function TracksTab({
     setTrackIconName("BookOpen");
     setTrackAccent("emerald");
     setTrackSortOrder(tracks.length + 1);
-    setTrackStatus("published");
+    setTrackStatus("draft");
+    setTrackRequiresReview(false);
   };
 
   const handleTrackSubmit = (e: React.FormEvent) => {
@@ -92,6 +93,7 @@ export function TracksTab({
         accentToken: trackAccent,
         sortOrder: trackSortOrder,
         status: trackStatus,
+        requiresScholarReview: trackRequiresReview,
       });
       if (res.ok) resetTrackForm();
       notifyResult(res);
@@ -204,6 +206,19 @@ export function TracksTab({
             className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-sm"
           />
 
+          <label className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
+            <input
+              type="checkbox"
+              checked={trackRequiresReview}
+              onChange={(e) => setTrackRequiresReview(e.target.checked)}
+              className="h-4 w-4 accent-[var(--accent-primary)]"
+            />
+            <span>
+              يتطلب مراجعة شرعية وعلمية قبل النشر (يمنع النشر حتى اعتماد
+              المراجعة)
+            </span>
+          </label>
+
           <button
             type="submit"
             disabled={isPending}
@@ -239,6 +254,11 @@ export function TracksTab({
                   >
                     {statusLabels[tr.status]}
                   </span>
+                  {tr.requiresScholarReview && (
+                    <span className="rounded-full border border-amber-500/40 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-300">
+                      يتطلب مراجعة شرعية وعلمية قبل النشر
+                    </span>
+                  )}
                 </div>
                 {tr.subtitleAr && (
                   <p className="text-xs text-[var(--text-muted)]">
@@ -301,6 +321,7 @@ export function TracksTab({
                       setTrackAccent(tr.accentToken);
                       setTrackSortOrder(tr.sortOrder);
                       setTrackStatus(tr.status);
+                      setTrackRequiresReview(tr.requiresScholarReview);
                     }}
                     className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-gold)] px-2.5 py-1 text-xs text-[var(--accent-gold)]"
                   >

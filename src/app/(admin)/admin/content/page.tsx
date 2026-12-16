@@ -68,6 +68,7 @@ export default async function AdminContentPage() {
       t.accent_token === "gold" ? ("gold" as const) : ("emerald" as const),
     sortOrder: t.sort_order,
     status: t.status,
+    requiresScholarReview: t.requires_scholar_review,
   }));
 
   const courses = (coursesRes.data ?? []).map((c) => ({

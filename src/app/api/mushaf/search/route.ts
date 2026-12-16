@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { hashClientIpFromRequest } from "@/lib/quran/audio-security";
 import { getMushafCatalogData, getMushafSearchIndex } from "@/lib/quran/mushaf";
 import { stripArabicDiacriticsForSearch } from "@/lib/quran/mushaf-helpers";
+import { consumeRateLimit } from "@/lib/security/rate-limit";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 const querySchema = z.object({
@@ -9,10 +11,23 @@ const querySchema = z.object({
 });
 
 export async function GET(req: Request) {
+  const ipHash = hashClientIpFromRequest(req);
+  const rl = await consumeRateLimit({
+    bucketKey: `mushaf-search:${ipHash}`,
+    limit: 60,
+    windowSeconds: 300,
+  });
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "تجاوزت الحد المسموح لعمليات البحث مؤقتاً، يُرجى الانتظار." },
+      { status: 429 }
+    );
+  }
+
   const { searchParams } = new URL(req.url);
   const parsed = querySchema.safeParse({ q: searchParams.get("q") ?? "" });
   if (!parsed.success) {
-    return NextResponse.json({ results: [] });
+    return NextResponse.json({ results: [] }, { status: 400 });
   }
 
   const raw = parsed.data.q;

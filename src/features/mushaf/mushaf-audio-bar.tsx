@@ -175,7 +175,9 @@ export function MushafAudioBar({
         setIsPlaying(true);
       } catch {
         setIsPlaying(false);
-        setAudioError("تعذر بدء التشغيل التلقائي — اضغط تشغيل للمتابعة.");
+        setAudioError(
+          "تعذر تشغيل التلاوة من الخادم الخارجي حالياً؛ قد يكون مزود الصوت غير متاح مؤقتاً. جرّب قارئاً آخر أو أعد المحاولة."
+        );
       }
     },
     [
@@ -367,7 +369,18 @@ export function MushafAudioBar({
       className="rounded-2xl border border-[var(--border-gold)] bg-[var(--bg-elevated)] p-4 shadow-sm"
     >
       {/* Hidden native audio element; lazy-loaded only on user click */}
-      <audio ref={audioRef} preload="none" onEnded={handleAudioEnded} />
+      <audio
+        ref={audioRef}
+        preload="none"
+        onEnded={handleAudioEnded}
+        onError={() => {
+          setIsPlaying(false);
+          setIsLoadingAudio(false);
+          setAudioError(
+            "تعذر تحميل ملف التلاوة من خادم الصوت الخارجي حالياً؛ يُرجى المحاولة مجدداً أو اختيار قارئ آخر."
+          );
+        }}
+      />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         {/* Reciter Picker + Word-sync status */}

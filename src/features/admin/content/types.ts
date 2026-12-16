@@ -13,6 +13,7 @@ export interface TrackItem {
   accentToken: "emerald" | "gold";
   sortOrder: number;
   status: ContentStatusValue;
+  requiresScholarReview: boolean;
 }
 
 export interface CourseItem {

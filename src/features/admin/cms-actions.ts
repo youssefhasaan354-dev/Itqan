@@ -797,6 +797,15 @@ export async function saveHomeSectionAction(
     };
   }
 
+  const reviewedByClean =
+    input.reviewedConfirmed && input.reviewedBy.trim().length >= 2
+      ? cleanText(input.reviewedBy)
+      : null;
+  if (reviewedByClean) {
+    contentPayload.reviewed_by = reviewedByClean;
+    contentPayload.reviewed_at = new Date().toISOString();
+  }
+
   const admin = createSupabaseAdminClient();
   const { data: beforeRow } = await admin
     .from("pages_content")

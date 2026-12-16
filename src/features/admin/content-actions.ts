@@ -36,6 +36,13 @@ export async function upsertTrackAction(
   }
 
   const input = parsed.data;
+  if (input.requiresScholarReview && input.status === "published") {
+    return {
+      ok: false,
+      error:
+        "هذا المسار يتطلب مراجعة شرعية وعلمية قبل النشر؛ يُرجى إتمام المراجعة أولاً.",
+    };
+  }
   const admin = createSupabaseAdminClient();
 
   if (input.id) {
@@ -59,6 +66,7 @@ export async function upsertTrackAction(
       accent_token: input.accentToken,
       sort_order: input.sortOrder,
       status: input.status,
+      requires_scholar_review: input.requiresScholarReview,
     };
 
     const { error } = await admin
@@ -104,6 +112,7 @@ export async function upsertTrackAction(
     accent_token: input.accentToken,
     sort_order: input.sortOrder,
     status: input.status,
+    requires_scholar_review: input.requiresScholarReview,
     is_demo: false,
     created_by: auth.ctx.realUser.userId,
   };
@@ -742,6 +751,19 @@ export async function changeContentStatusAction(
     .maybeSingle();
 
   if (!beforeRow) return { ok: false, error: "العنصر غير موجود." };
+
+  if (
+    entity === "tracks" &&
+    status === "published" &&
+    "requires_scholar_review" in beforeRow &&
+    beforeRow.requires_scholar_review
+  ) {
+    return {
+      ok: false,
+      error:
+        "هذا المسار يتطلب مراجعة شرعية وعلمية قبل النشر؛ افتح تعديله لإتمام المراجعة أولاً.",
+    };
+  }
 
   const coursePayload =
     entity === "courses" &&

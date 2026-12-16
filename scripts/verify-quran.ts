@@ -23,7 +23,7 @@ import {
   sha256Hex,
 } from "../src/lib/quran/normalization";
 import { loadLocalEnv } from "./env-loader";
-import type { QuranManifest } from "./import-quran";
+import type { QuranManifest, QuranPagesManifest } from "./import-quran";
 
 function assertCondition(condition: boolean, message: string): void {
   if (!condition) {
@@ -87,6 +87,53 @@ async function main() {
 
   console.log("Offline manifest integrity passed (114 / 6,236 / 604 / 30).");
 
+  const pagesManifestPath = path.join(
+    process.cwd(),
+    "data",
+    "quran-pages-manifest.json"
+  );
+  assertCondition(
+    existsSync(pagesManifestPath),
+    "data/quran-pages-manifest.json is missing. Run `pnpm import-quran -- --pages-only` first."
+  );
+
+  const pagesManifest = JSON.parse(
+    readFileSync(pagesManifestPath, "utf8")
+  ) as QuranPagesManifest;
+
+  assertCondition(
+    pagesManifest.pages.length === CANONICAL_PAGE_COUNT,
+    `Pages manifest expected ${CANONICAL_PAGE_COUNT} entries, got ${pagesManifest.pages.length}`
+  );
+  assertCondition(
+    Object.keys(pagesManifest.ayah_pages).length === CANONICAL_AYAH_COUNT,
+    `Pages manifest ayah_pages expected ${CANONICAL_AYAH_COUNT} entries, got ${Object.keys(pagesManifest.ayah_pages).length}`
+  );
+
+  for (let p = 1; p <= CANONICAL_PAGE_COUNT; p++) {
+    const pb = pagesManifest.pages[p - 1];
+    assertCondition(
+      Boolean(pb && pb.page === p),
+      `Pages manifest out of sequence at page ${p}`
+    );
+    assertCondition(
+      pagesManifest.ayah_pages[pb!.first_ayah] === p &&
+        pagesManifest.ayah_pages[pb!.last_ayah] === p,
+      `Independent page boundary mismatch in manifest at page ${p}: ${pb!.first_ayah}..${pb!.last_ayah}`
+    );
+    assertCondition(
+      pb!.min_line >= 1 && pb!.max_line <= 15 && pb!.distinct_lines >= 1,
+      `Invalid line bounds in manifest at page ${p}: ${pb!.min_line}..${pb!.max_line}`
+    );
+  }
+
+  const offlineSparse = pagesManifest.pages.filter(
+    (p) => p.distinct_lines < 15
+  );
+  console.log(
+    `Offline 604-page independent boundary & line-bounds manifest passed (0 mismatches, ${offlineSparse.length} pages < 15 lines).`
+  );
+
   if (offlineMode) {
     console.log("Offline verification completed (--offline).");
     return;
@@ -135,13 +182,17 @@ async function main() {
     text_uthmani_tajweed: string;
     page: number;
     juz: number;
+    words_meta: Array<{
+      line_number?: number;
+      page_number?: number;
+    }> | null;
   }> = [];
 
   for (let offset = 0; offset < CANONICAL_AYAH_COUNT + 1000; offset += 1000) {
     const { data, error } = await supabase
       .from("ayahs")
       .select(
-        "surah_number, ayah_number, verse_key, text_uthmani, text_uthmani_tajweed, page, juz"
+        "surah_number, ayah_number, verse_key, text_uthmani, text_uthmani_tajweed, page, juz, words_meta"
       )
       .order("id", { ascending: true })
       .range(offset, offset + 999);
@@ -208,8 +259,121 @@ async function main() {
     `Corpus SHA-256 mismatch: DB=${dbCorpusSha} vs manifest=${manifest.corpus_sha256}`
   );
 
+  // Check optional live AlQuran Cloud endpoint if --check-external is passed, AND always check committed independent AlQuran Cloud map
+  let externalPageMap: Map<string, number> | null = null;
+  if (process.argv.includes("--check-external")) {
+    const aqRes = await fetch(
+      "https://api.alquran.cloud/v1/quran/quran-uthmani",
+      { headers: { Accept: "application/json" } }
+    );
+    assertCondition(
+      aqRes.ok,
+      `Failed fetching live AlQuran Cloud API: HTTP ${aqRes.status}`
+    );
+    const aqJson = (await aqRes.json()) as {
+      data: {
+        surahs: Array<{
+          number: number;
+          ayahs: Array<{ numberInSurah: number; page: number }>;
+        }>;
+      };
+    };
+    externalPageMap = new Map<string, number>();
+    for (const s of aqJson.data.surahs) {
+      for (const a of s.ayahs) {
+        externalPageMap.set(`${s.number}:${a.numberInSurah}`, a.page);
+      }
+    }
+  }
+
+  // Group DB ayahs by page & verify page boundaries + word line monotonicity
+  const dbPageBuckets = new Map<number, typeof allDbAyahs>();
+  for (const ayah of allDbAyahs) {
+    const expectedIndepPage = pagesManifest.ayah_pages[ayah.verse_key];
+    assertCondition(
+      expectedIndepPage === ayah.page,
+      `Page mismatch vs AlQuran Cloud manifest at ${ayah.verse_key}: DB=${ayah.page} vs AlQuranCloud=${expectedIndepPage}`
+    );
+    if (externalPageMap) {
+      assertCondition(
+        externalPageMap.get(ayah.verse_key) === ayah.page,
+        `Page mismatch vs live AlQuran Cloud API at ${ayah.verse_key}: DB=${ayah.page} vs live=${externalPageMap.get(ayah.verse_key)}`
+      );
+    }
+    const list = dbPageBuckets.get(ayah.page) ?? [];
+    list.push(ayah);
+    dbPageBuckets.set(ayah.page, list);
+  }
+
+  const sparsePagesReport: Array<{
+    page: number;
+    distinctLines: number;
+    firstAyah: string;
+    lastAyah: string;
+    hasSurahStart: boolean;
+  }> = [];
+
+  for (let p = 1; p <= CANONICAL_PAGE_COUNT; p++) {
+    const list = dbPageBuckets.get(p) ?? [];
+    assertCondition(list.length > 0, `DB missing ayahs for page ${p}`);
+
+    const pb = pagesManifest.pages[p - 1]!;
+    const dbFirst = list[0]!.verse_key;
+    const dbLast = list[list.length - 1]!.verse_key;
+
+    assertCondition(
+      dbFirst === pb.first_ayah && dbLast === pb.last_ayah,
+      `Page ${p} first/last ayah mismatch: DB=(${dbFirst}..${dbLast}) vs independent manifest=(${pb.first_ayah}..${pb.last_ayah})`
+    );
+
+    let prevLine = 0;
+    const distinctLines = new Set<number>();
+    for (const ayah of list) {
+      assertCondition(
+        Array.isArray(ayah.words_meta) && ayah.words_meta.length > 0,
+        `Missing words_meta at ${ayah.verse_key}`
+      );
+      for (const w of ayah.words_meta!) {
+        const ln = Number(w.line_number);
+        const wp = Number(w.page_number);
+        assertCondition(
+          Number.isInteger(ln) && ln >= 1 && ln <= 15,
+          `Invalid line_number ${ln} on page ${p} at ${ayah.verse_key}`
+        );
+        assertCondition(
+          ln >= prevLine,
+          `Non-monotonic line_number on page ${p} at ${ayah.verse_key}: ${ln} < ${prevLine}`
+        );
+        assertCondition(
+          wp === p,
+          `Word page_number (${wp}) != ayah.page (${p}) at ${ayah.verse_key}`
+        );
+        prevLine = ln;
+        distinctLines.add(ln);
+      }
+    }
+
+    if (distinctLines.size < 15) {
+      sparsePagesReport.push({
+        page: p,
+        distinctLines: distinctLines.size,
+        firstAyah: dbFirst,
+        lastAyah: dbLast,
+        hasSurahStart: list.some((a) => a.ayah_number === 1),
+      });
+    }
+  }
+
   console.log(
-    "LIVE DB VERIFY-QURAN PASSED: 114 surahs, 6,236 ayahs, 604 pages, 30 juz, checksums verified."
+    `\n=== MUSHAF PAGES WITH < 15 DISTINCT WORD LINES (${sparsePagesReport.length} pages) ===`
+  );
+  for (const row of sparsePagesReport) {
+    console.log(
+      `p.${row.page} | lines=${row.distinctLines} | ${row.firstAyah}..${row.lastAyah} | surahStart=${row.hasSurahStart}`
+    );
+  }
+  console.log(
+    "LIVE DB VERIFY-QURAN PASSED: 114 surahs, 6,236 ayahs, 604 pages, 30 juz, checksums, independent page boundaries & monotonic lines verified."
   );
 }
 

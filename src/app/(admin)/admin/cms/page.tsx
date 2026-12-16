@@ -185,6 +185,9 @@ export default async function AdminCmsPage() {
       secondaryHref:
         typeof c.secondary_href === "string" ? c.secondary_href : "/mushaf",
       status: row?.status ?? "published",
+      reviewedBy: typeof c.reviewed_by === "string" ? c.reviewed_by : "",
+      reviewedConfirmed:
+        typeof c.reviewed_by === "string" && c.reviewed_by.trim().length >= 2,
     };
   });
 

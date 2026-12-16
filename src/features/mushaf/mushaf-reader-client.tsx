@@ -71,19 +71,19 @@ const FONT_SIZE_STEPS = [
   {
     id: "sm",
     label: "ص",
-    madaniClass: "text-xl md:text-2xl",
+    madaniClass: "text-base md:text-[18px] xl:text-[20px]",
     flowClass: "text-xl",
   },
   {
     id: "md",
     label: "م",
-    madaniClass: "text-2xl md:text-[26px]",
+    madaniClass: "text-lg md:text-[20px] xl:text-[23px]",
     flowClass: "text-2xl",
   },
   {
     id: "lg",
     label: "ك",
-    madaniClass: "text-2xl md:text-[30px]",
+    madaniClass: "text-xl md:text-[22px] xl:text-[26px]",
     flowClass: "text-3xl",
   },
   {
@@ -554,12 +554,17 @@ export function MushafReaderClient({
         >
           {/* Desktop / Tablet 15-Line Madani Frame (when Tajweed coloring is OFF and line slots exist) */}
           {!tajweedEnabled && madaniLines.length > 0 && (
-            <div className="hidden space-y-2.5 md:block">
+            <div
+              data-mushaf-frame="madani"
+              className="hidden space-y-2 md:block"
+            >
               {madaniLines.map((slot) => {
                 if (slot.kind === "surah_header") {
                   return (
                     <div
                       key={`hdr-${slot.lineNumber}-${slot.surah.number}`}
+                      data-mushaf-line={slot.lineNumber}
+                      data-mushaf-slot-kind="surah_header"
                       className="my-2 flex items-center justify-between rounded-2xl border border-[var(--border-gold)] bg-[var(--bg-secondary)] px-5 py-2.5"
                     >
                       <span className="text-xs text-[var(--accent-gold)]">
@@ -581,6 +586,8 @@ export function MushafReaderClient({
                   return (
                     <p
                       key={`bis-${slot.lineNumber}-${slot.surahNumber}`}
+                      data-mushaf-line={slot.lineNumber}
+                      data-mushaf-slot-kind="bismillah"
                       className="quran-text py-1 text-center text-2xl text-[var(--text-primary)]"
                     >
                       {slot.text}
@@ -591,7 +598,9 @@ export function MushafReaderClient({
                 return (
                   <div
                     key={`line-${slot.lineNumber}`}
-                    className={`quran-text flex flex-wrap items-baseline justify-center gap-x-1.5 border-b border-[var(--border-subtle)]/40 py-1 text-center ${fontStep.madaniClass}`}
+                    data-mushaf-line={slot.lineNumber}
+                    data-mushaf-slot-kind="words"
+                    className={`quran-text flex flex-nowrap items-baseline justify-center gap-x-1 border-b border-[var(--border-subtle)]/40 py-1 text-center whitespace-nowrap ${fontStep.madaniClass}`}
                   >
                     {slot.tokens.map((item, idx) => {
                       const isAyahActive = activeAudioAyahId === item.ayahId;

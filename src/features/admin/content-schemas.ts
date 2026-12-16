@@ -42,6 +42,7 @@ export const trackFormSchema = z.object({
   accentToken: z.enum(["emerald", "gold"]).default("emerald"),
   sortOrder: z.coerce.number().int().min(0).max(9999).default(0),
   status: contentStatusSchema.default("draft"),
+  requiresScholarReview: z.boolean().default(false),
 });
 
 export type TrackFormInput = z.infer<typeof trackFormSchema>;

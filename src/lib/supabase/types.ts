@@ -413,6 +413,7 @@ export type Database = {
           sort_order: number;
           status: "draft" | "published" | "scheduled" | "archived";
           is_demo: boolean;
+          requires_scholar_review: boolean;
           created_by: string | null;
           created_at: string;
           updated_at: string;
@@ -429,6 +430,7 @@ export type Database = {
           sort_order?: number;
           status?: "draft" | "published" | "scheduled" | "archived";
           is_demo?: boolean;
+          requires_scholar_review?: boolean;
           created_by?: string | null;
         };
         Update: {
@@ -441,6 +443,7 @@ export type Database = {
           sort_order?: number;
           status?: "draft" | "published" | "scheduled" | "archived";
           is_demo?: boolean;
+          requires_scholar_review?: boolean;
           created_by?: string | null;
           deleted_at?: string | null;
         };

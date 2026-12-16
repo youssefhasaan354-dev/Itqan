@@ -142,18 +142,40 @@ export const homeSectionCardSchema = z.object({
   descriptionAr: z.string().trim().min(5, "الوصف مطلوب").max(600),
 });
 
-export const homeSectionFormSchema = z.object({
-  sectionKey: homeSectionKeySchema,
-  eyebrowAr: z.string().trim().max(80).optional().default(""),
-  titleAr: z.string().trim().min(2, "العنوان مطلوب").max(180),
-  subtitleOrBodyAr: z.string().trim().min(5, "النص مطلوب").max(2000),
-  items: z.array(homeSectionCardSchema).max(6).optional().default([]),
-  ctaLabelAr: z.string().trim().max(80).optional().default(""),
-  ctaHref: z.string().trim().max(120).optional().default(""),
-  secondaryLabelAr: z.string().trim().max(80).optional().default(""),
-  secondaryHref: z.string().trim().max(120).optional().default(""),
-  status: contentStatusSchema.default("published"),
-});
+export const homeSectionFormSchema = z
+  .object({
+    sectionKey: homeSectionKeySchema,
+    eyebrowAr: z.string().trim().max(80).optional().default(""),
+    titleAr: z.string().trim().min(2, "العنوان مطلوب").max(180),
+    subtitleOrBodyAr: z.string().trim().min(5, "النص مطلوب").max(2000),
+    items: z.array(homeSectionCardSchema).max(6).optional().default([]),
+    ctaLabelAr: z.string().trim().max(80).optional().default(""),
+    ctaHref: z.string().trim().max(120).optional().default(""),
+    secondaryLabelAr: z.string().trim().max(80).optional().default(""),
+    secondaryHref: z.string().trim().max(120).optional().default(""),
+    status: contentStatusSchema.default("published"),
+    reviewedConfirmed: z.boolean().default(false),
+    reviewedBy: z.string().trim().max(120).optional().default(""),
+  })
+  .superRefine((data, ctx) => {
+    if (data.status === "published") {
+      if (!data.reviewedConfirmed) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["reviewedConfirmed"],
+          message:
+            "يجب تأكيد مراجعة نص القسم قبل النشر على الصفحة الرئيسية (reviewed by).",
+        });
+      }
+      if (data.reviewedBy.trim().length < 2) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["reviewedBy"],
+          message: "يرجى كتابة اسم المراجع قبل نشر القسم.",
+        });
+      }
+    }
+  });
 
 export type HomeSectionFormInput = z.infer<typeof homeSectionFormSchema>;
 

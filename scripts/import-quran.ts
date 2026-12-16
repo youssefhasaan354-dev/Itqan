@@ -70,9 +70,31 @@ interface AlQuranCloudResponse {
       ayahs: Array<{
         numberInSurah: number;
         text: string;
+        page: number;
       }>;
     }>;
   };
+}
+
+export interface QuranPageBoundary {
+  page: number;
+  first_ayah: string;
+  last_ayah: string;
+  ayah_count: number;
+  distinct_lines: number;
+  min_line: number;
+  max_line: number;
+  has_surah_start: boolean;
+  surah_names: string[];
+}
+
+export interface QuranPagesManifest {
+  version: number;
+  generated_at: string;
+  mushaf_id: number;
+  independent_source: string;
+  pages: QuranPageBoundary[];
+  ayah_pages: Record<string, number>;
 }
 
 interface QuranManifestSurah {
@@ -183,6 +205,7 @@ async function fetchJson<T>(url: string): Promise<T> {
 async function main() {
   loadLocalEnv();
   const manifestOnly = process.argv.includes("--manifest-only");
+  const pagesOnly = process.argv.includes("--pages-only");
 
   console.log("Fetching Surah chapters from Quran.com API v4...");
   const chaptersRes = await fetchJson<{ chapters: QuranComChapter[] }>(
@@ -229,9 +252,12 @@ async function main() {
   );
 
   const crossCheckMap = new Map<string, string>();
+  const crossPageMap = new Map<string, number>();
   for (const surah of alquranRes.data.surahs) {
     for (const ayah of surah.ayahs) {
-      crossCheckMap.set(`${surah.number}:${ayah.numberInSurah}`, ayah.text);
+      const key = `${surah.number}:${ayah.numberInSurah}`;
+      crossCheckMap.set(key, ayah.text);
+      crossPageMap.set(key, ayah.page);
     }
   }
 
@@ -270,15 +296,24 @@ async function main() {
       );
     }
 
-    const res = await fetchJson<{ verses: QuranComVerse[] }>(
-      `https://api.quran.com/api/v4/verses/by_chapter/${chapter.id}?words=true&word_fields=line_number,page_number,text_uthmani&per_page=300`
-    );
+    const [res, wordTextRes] = await Promise.all([
+      fetchWithRetry<{ verses: QuranComVerse[] }>(
+        `https://api.quran.com/api/v4/verses/by_chapter/${chapter.id}?mushaf=2&words=true&word_fields=line_number,page_number&per_page=300`
+      ),
+      fetchWithRetry<{ verses: QuranComVerse[] }>(
+        `https://api.quran.com/api/v4/verses/by_chapter/${chapter.id}?words=true&word_fields=text_uthmani&per_page=300`
+      ),
+    ]);
 
     if (res.verses.length !== expectedCount) {
       throw new Error(
         `Surah ${chapter.id} verses length mismatch: expected ${expectedCount}, got ${res.verses.length}`
       );
     }
+
+    const wordTextByVerse = new Map(
+      wordTextRes.verses.map((v) => [v.verse_key, v.words ?? []])
+    );
 
     for (const verse of res.verses) {
       const textUthmani = uthmaniMap.get(verse.verse_key);
@@ -299,6 +334,13 @@ async function main() {
         chapter.id,
         verse.verse_number
       );
+
+      const expectedAqPage = crossPageMap.get(verse.verse_key);
+      if (expectedAqPage !== verse.page_number) {
+        crossMismatches.push(
+          `Page boundary mismatch at ${verse.verse_key}: Quran.com mushaf=2 (${verse.page_number}) vs AlQuran Cloud (${expectedAqPage})`
+        );
+      }
 
       if (normPrimary !== normCross) {
         crossMismatches.push(
@@ -324,13 +366,21 @@ async function main() {
             ? "sajdah_tilawah"
             : null),
         words_meta: verse.words
-          ? verse.words.map((w) => ({
-              position: w.position,
-              text_uthmani: w.text_uthmani ?? "",
-              line_number: w.line_number ?? 0,
-              page_number: w.page_number ?? verse.page_number,
-              char_type_name: w.char_type_name ?? "word",
-            }))
+          ? verse.words.map((w, wordIdx) => {
+              const textWords = wordTextByVerse.get(verse.verse_key) ?? [];
+              const matchingTextWord =
+                textWords[wordIdx]?.position === w.position
+                  ? textWords[wordIdx]
+                  : textWords.find((tw) => tw.position === w.position);
+              return {
+                position: w.position,
+                text_uthmani:
+                  matchingTextWord?.text_uthmani ?? w.text_uthmani ?? "",
+                line_number: w.line_number ?? 0,
+                page_number: w.page_number ?? verse.page_number,
+                char_type_name: w.char_type_name ?? "word",
+              };
+            })
           : null,
       });
     }
@@ -406,6 +456,118 @@ async function main() {
   );
   console.log("Wrote data/quran-manifest.json successfully.");
 
+  // Build 604-page integrity manifest + human review sheets (CSV + Markdown)
+  const chapterNameMap = new Map(chapters.map((c) => [c.id, c.name_arabic]));
+  const pageBuckets = new Map<number, typeof allAyahRows>();
+  const ayahPagesRecord: Record<string, number> = {};
+
+  for (const row of allAyahRows) {
+    ayahPagesRecord[row.verse_key] = row.page;
+    const bucket = pageBuckets.get(row.page) ?? [];
+    bucket.push(row);
+    pageBuckets.set(row.page, bucket);
+  }
+
+  const pageBoundaries: QuranPageBoundary[] = [];
+  for (let p = 1; p <= CANONICAL_PAGE_COUNT; p++) {
+    const list = pageBuckets.get(p) ?? [];
+    if (list.length === 0) {
+      throw new Error(`Missing ayahs for page ${p}`);
+    }
+    let prevLine = 0;
+    const distinctLines = new Set<number>();
+    const surahNamesSet = new Set<string>();
+
+    for (const row of list) {
+      surahNamesSet.add(
+        chapterNameMap.get(row.surah_number) ?? `سورة ${row.surah_number}`
+      );
+      for (const w of row.words_meta ?? []) {
+        if (w.line_number < 1 || w.line_number > 15) {
+          throw new Error(
+            `Out-of-range line_number ${w.line_number} on page ${p} at ${row.verse_key}`
+          );
+        }
+        if (w.line_number < prevLine) {
+          throw new Error(
+            `Non-monotonic line_number on page ${p} at ${row.verse_key}: ${w.line_number} < ${prevLine}`
+          );
+        }
+        if (w.page_number !== p) {
+          throw new Error(
+            `Word page_number (${w.page_number}) != ayah.page (${p}) at ${row.verse_key}`
+          );
+        }
+        prevLine = w.line_number;
+        distinctLines.add(w.line_number);
+      }
+    }
+
+    const lineNums = Array.from(distinctLines).sort((a, b) => a - b);
+    pageBoundaries.push({
+      page: p,
+      first_ayah: list[0]!.verse_key,
+      last_ayah: list[list.length - 1]!.verse_key,
+      ayah_count: list.length,
+      distinct_lines: lineNums.length,
+      min_line: lineNums[0] ?? 0,
+      max_line: lineNums[lineNums.length - 1] ?? 0,
+      has_surah_start: list.some((a) => a.ayah_number === 1),
+      surah_names: Array.from(surahNamesSet),
+    });
+  }
+
+  const pagesManifest: QuranPagesManifest = {
+    version: 1,
+    generated_at: new Date().toISOString(),
+    mushaf_id: 2,
+    independent_source: "https://api.alquran.cloud/v1/quran/quran-uthmani",
+    pages: pageBoundaries,
+    ayah_pages: ayahPagesRecord,
+  };
+
+  writeFileSync(
+    path.join(process.cwd(), "data", "quran-pages-manifest.json"),
+    JSON.stringify(pagesManifest, null, 2),
+    "utf8"
+  );
+
+  // Printable review sheets (CSV & Markdown)
+  const csvLines = [
+    "page,first_ayah,last_ayah,distinct_lines,min_line,max_line,surah_names",
+    ...pageBoundaries.map((pb) => {
+      const surahJoined = pb.surah_names.join(" | ").replace(/"/g, '""');
+      return `${pb.page},${pb.first_ayah},${pb.last_ayah},${pb.distinct_lines},${pb.min_line},${pb.max_line},"${surahJoined}"`;
+    }),
+  ];
+  writeFileSync(
+    path.join(process.cwd(), "data", "mushaf-pages-review.csv"),
+    `\uFEFF${csvLines.join("\n")}\n`,
+    "utf8"
+  );
+
+  const mdLines = [
+    "# جدول المراجعة البصرية لصفحات المصحف الشريف (٦٠٤ صفحات)",
+    "",
+    "المرجع: `Quran.com API v4 (mushaf=2)` مع مطابقة الحدود لـ `AlQuran Cloud (quran-uthmani)`.",
+    "",
+    "| الصفحة | أول آية | آخر آية | عدد السطور | نطاق السطور | السور |",
+    "| :---: | :---: | :---: | :---: | :---: | :--- |",
+    ...pageBoundaries.map(
+      (pb) =>
+        `| ${pb.page} | ${pb.first_ayah} | ${pb.last_ayah} | ${pb.distinct_lines} | ${pb.min_line}–${pb.max_line} | ${pb.surah_names.join("، ")} |`
+    ),
+    "",
+  ];
+  writeFileSync(
+    path.join(process.cwd(), "data", "mushaf-pages-review.md"),
+    mdLines.join("\n"),
+    "utf8"
+  );
+  console.log(
+    "Wrote data/quran-pages-manifest.json, data/mushaf-pages-review.csv, and data/mushaf-pages-review.md."
+  );
+
   if (!manifestOnly) {
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -420,17 +582,22 @@ async function main() {
     });
 
     console.log("Upserting 114 surahs into Supabase...");
-    const surahPayload = chapters.map((c) => ({
-      number: c.id,
-      name_ar: c.name_arabic,
-      name_uthmani: c.name_arabic,
-      name_en: c.name_simple,
-      revelation_place: c.revelation_place,
-      ayah_count: c.verses_count,
-      bismillah_pre: c.bismillah_pre,
-      page_start: c.pages[0],
-      page_end: c.pages[1],
-    }));
+    const surahPayload = chapters.map((c) => {
+      const sRows = allAyahRows.filter((a) => a.surah_number === c.id);
+      const minPage = Math.min(...sRows.map((a) => a.page));
+      const maxPage = Math.max(...sRows.map((a) => a.page));
+      return {
+        number: c.id,
+        name_ar: c.name_arabic,
+        name_uthmani: c.name_arabic,
+        name_en: c.name_simple,
+        revelation_place: c.revelation_place,
+        ayah_count: c.verses_count,
+        bismillah_pre: c.bismillah_pre,
+        page_start: Number.isFinite(minPage) ? minPage : c.pages[0],
+        page_end: Number.isFinite(maxPage) ? maxPage : c.pages[1],
+      };
+    });
     const { error: surahErr } = await supabase
       .from("surahs")
       .upsert(surahPayload, { onConflict: "number" });
@@ -445,143 +612,152 @@ async function main() {
       if (error) throw error;
     }
 
-    console.log(
-      "Fetching reciters catalog dynamically from Quran.com API v4..."
-    );
-    const recCatalog = await fetchWithRetry<{
-      recitations: QuranComRecitation[];
-    }>("https://api.quran.com/api/v4/resources/recitations?language=ar");
-
-    const surahNumbers = Array.from(
-      { length: CANONICAL_SURAH_COUNT },
-      (_, idx) => idx + 1
-    );
-
-    const reciterSummaryReport: Array<{
-      id: number;
-      slug: string;
-      name_ar: string;
-      style_ar: string;
-      segment_ayahs: number;
-      supports_word_sync: boolean;
-    }> = [];
-
-    for (let idx = 0; idx < recCatalog.recitations.length; idx++) {
-      const rec = recCatalog.recitations[idx];
-      if (!rec) continue;
-
-      const segmentMap = new Map<
-        string,
-        { audioUrl: string; segments: number[][] | null }
-      >();
-
-      const chapterBatches = await runPool(surahNumbers, 6, async (surahNum) =>
-        fetchWithRetry<{ audio_files: QuranComAudioFile[] }>(
-          `https://api.quran.com/api/v4/recitations/${rec.id}/by_chapter/${surahNum}?fields=segments&per_page=300`
-        )
-      );
-
-      let validSegmentAyahs = 0;
-      let sampleBaseUrl = "https://verses.quran.com";
-
-      for (const res of chapterBatches) {
-        for (const af of res.audio_files) {
-          const fullUrl = normalizeAudioUrl(af.url);
-          if (sampleBaseUrl === "https://verses.quran.com") {
-            const lastSlash = fullUrl.lastIndexOf("/");
-            if (lastSlash > 8) sampleBaseUrl = fullUrl.slice(0, lastSlash);
-          }
-
-          const hasValidSegments =
-            Array.isArray(af.segments) &&
-            af.segments.length > 0 &&
-            af.segments.some((seg) => Array.isArray(seg) && seg.length >= 3);
-
-          if (hasValidSegments) validSegmentAyahs++;
-
-          segmentMap.set(af.verse_key, {
-            audioUrl: fullUrl,
-            segments: hasValidSegments ? (af.segments ?? null) : null,
-          });
-        }
-      }
-
-      // Derive supports_word_sync strictly from real API segment availability
-      const supportsWordSync = validSegmentAyahs === CANONICAL_AYAH_COUNT;
-      const slug = `qurancom-${rec.id}`;
-      const nameAr = rec.translated_name?.name || rec.reciter_name;
-      const styleAr = styleToArabic(rec.style);
-
-      const { data: upsertedReciter, error: recErr } = await supabase
-        .from("reciters")
-        .upsert(
-          {
-            slug,
-            name_ar: nameAr,
-            style_ar: styleAr,
-            source_provider: "quran_com",
-            source_id: String(rec.id),
-            audio_base_url: sampleBaseUrl,
-            supports_word_sync: supportsWordSync,
-            is_active: true,
-            sort_order: idx + 1,
-          },
-          { onConflict: "slug" }
-        )
-        .select("id")
-        .single();
-
-      if (recErr || !upsertedReciter) {
-        throw recErr ?? new Error(`Reciter upsert failed for ${slug}`);
-      }
-
-      const audioRows = allAyahRows
-        .map((a) => {
-          const qcom = segmentMap.get(a.verse_key);
-          if (!qcom) return null;
-          return {
-            reciter_id: upsertedReciter.id,
-            ayah_id: a.id,
-            audio_url: qcom.audioUrl,
-            duration_ms: null,
-            segments: supportsWordSync ? qcom.segments : null,
-          };
-        })
-        .filter((row): row is NonNullable<typeof row> => row !== null);
-
-      for (let i = 0; i < audioRows.length; i += 500) {
-        const batch = audioRows.slice(i, i + 500);
-        const { error } = await supabase
-          .from("ayah_audio")
-          .upsert(batch, { onConflict: "reciter_id,ayah_id" });
-        if (error) throw error;
-      }
-
-      reciterSummaryReport.push({
-        id: rec.id,
-        slug,
-        name_ar: nameAr,
-        style_ar: styleAr,
-        segment_ayahs: validSegmentAyahs,
-        supports_word_sync: supportsWordSync,
-      });
-    }
-
-    const activeSlugs = reciterSummaryReport.map((r) => r.slug);
-    if (activeSlugs.length > 0) {
-      await supabase
-        .from("reciters")
-        .delete()
-        .not("slug", "in", `(${activeSlugs.join(",")})`);
-    }
-
-    console.log("\n=== DERIVED RECITERS WORD-SYNC REPORT ===");
-    for (const r of reciterSummaryReport) {
+    if (!pagesOnly) {
       console.log(
-        `${r.slug} | ${r.name_ar} (${r.style_ar}) | segments: ${r.segment_ayahs}/${CANONICAL_AYAH_COUNT} | supports_word_sync=${r.supports_word_sync}`
+        "Fetching reciters catalog dynamically from Quran.com API v4..."
+      );
+      const recCatalog = await fetchWithRetry<{
+        recitations: QuranComRecitation[];
+      }>("https://api.quran.com/api/v4/resources/recitations?language=ar");
+
+      const surahNumbers = Array.from(
+        { length: CANONICAL_SURAH_COUNT },
+        (_, idx) => idx + 1
+      );
+
+      const reciterSummaryReport: Array<{
+        id: number;
+        slug: string;
+        name_ar: string;
+        style_ar: string;
+        segment_ayahs: number;
+        supports_word_sync: boolean;
+      }> = [];
+
+      for (let idx = 0; idx < recCatalog.recitations.length; idx++) {
+        const rec = recCatalog.recitations[idx];
+        if (!rec) continue;
+
+        const segmentMap = new Map<
+          string,
+          { audioUrl: string; segments: number[][] | null }
+        >();
+
+        const chapterBatches = await runPool(
+          surahNumbers,
+          6,
+          async (surahNum) =>
+            fetchWithRetry<{ audio_files: QuranComAudioFile[] }>(
+              `https://api.quran.com/api/v4/recitations/${rec.id}/by_chapter/${surahNum}?fields=segments&per_page=300`
+            )
+        );
+
+        let validSegmentAyahs = 0;
+        let sampleBaseUrl = "https://verses.quran.com";
+
+        for (const res of chapterBatches) {
+          for (const af of res.audio_files) {
+            const fullUrl = normalizeAudioUrl(af.url);
+            if (sampleBaseUrl === "https://verses.quran.com") {
+              const lastSlash = fullUrl.lastIndexOf("/");
+              if (lastSlash > 8) sampleBaseUrl = fullUrl.slice(0, lastSlash);
+            }
+
+            const hasValidSegments =
+              Array.isArray(af.segments) &&
+              af.segments.length > 0 &&
+              af.segments.some((seg) => Array.isArray(seg) && seg.length >= 3);
+
+            if (hasValidSegments) validSegmentAyahs++;
+
+            segmentMap.set(af.verse_key, {
+              audioUrl: fullUrl,
+              segments: hasValidSegments ? (af.segments ?? null) : null,
+            });
+          }
+        }
+
+        // Derive supports_word_sync strictly from real API segment availability
+        const supportsWordSync = validSegmentAyahs === CANONICAL_AYAH_COUNT;
+        const slug = `qurancom-${rec.id}`;
+        const nameAr = rec.translated_name?.name || rec.reciter_name;
+        const styleAr = styleToArabic(rec.style);
+
+        const { data: upsertedReciter, error: recErr } = await supabase
+          .from("reciters")
+          .upsert(
+            {
+              slug,
+              name_ar: nameAr,
+              style_ar: styleAr,
+              source_provider: "quran_com",
+              source_id: String(rec.id),
+              audio_base_url: sampleBaseUrl,
+              supports_word_sync: supportsWordSync,
+              is_active: true,
+              sort_order: idx + 1,
+            },
+            { onConflict: "slug" }
+          )
+          .select("id")
+          .single();
+
+        if (recErr || !upsertedReciter) {
+          throw recErr ?? new Error(`Reciter upsert failed for ${slug}`);
+        }
+
+        const audioRows = allAyahRows
+          .map((a) => {
+            const qcom = segmentMap.get(a.verse_key);
+            if (!qcom) return null;
+            return {
+              reciter_id: upsertedReciter.id,
+              ayah_id: a.id,
+              audio_url: qcom.audioUrl,
+              duration_ms: null,
+              segments: supportsWordSync ? qcom.segments : null,
+            };
+          })
+          .filter((row): row is NonNullable<typeof row> => row !== null);
+
+        for (let i = 0; i < audioRows.length; i += 500) {
+          const batch = audioRows.slice(i, i + 500);
+          const { error } = await supabase
+            .from("ayah_audio")
+            .upsert(batch, { onConflict: "reciter_id,ayah_id" });
+          if (error) throw error;
+        }
+
+        reciterSummaryReport.push({
+          id: rec.id,
+          slug,
+          name_ar: nameAr,
+          style_ar: styleAr,
+          segment_ayahs: validSegmentAyahs,
+          supports_word_sync: supportsWordSync,
+        });
+      }
+
+      const activeSlugs = reciterSummaryReport.map((r) => r.slug);
+      if (activeSlugs.length > 0) {
+        await supabase
+          .from("reciters")
+          .delete()
+          .not("slug", "in", `(${activeSlugs.join(",")})`);
+      }
+
+      console.log("\n=== DERIVED RECITERS WORD-SYNC REPORT ===");
+      for (const r of reciterSummaryReport) {
+        console.log(
+          `${r.slug} | ${r.name_ar} (${r.style_ar}) | segments: ${r.segment_ayahs}/${CANONICAL_AYAH_COUNT} | supports_word_sync=${r.supports_word_sync}`
+        );
+      }
+      console.log("Database Quran import completed.");
+    } else {
+      console.log(
+        "Database surah/ayah pages & word layout updated (--pages-only)."
       );
     }
-    console.log("Database Quran import completed.");
   }
 
   // Print mandatory Human-Review Sample Report
