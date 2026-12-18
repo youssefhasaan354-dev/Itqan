@@ -198,14 +198,11 @@ test.describe("Phase 3c-1 Public Mushaf Reader", () => {
     });
   }
 
-  test("renders Riwaya/Edition selectors with honest empty state when only Hafs is published", async ({
+  test("hides multi-riwaya/edition selectors in Launch Mode while mushaf_riwaya_selectors is OFF", async ({
     page,
   }) => {
     await page.goto("/mushaf?page=1");
-    await expect(page.getByLabel("اختر الرواية")).toBeVisible();
-    await expect(page.getByLabel("اختر طبعة المصحف")).toBeVisible();
-    await expect(
-      page.getByText(/حفص عن عاصم هو المصحف الافتراضي الموثَّق/)
-    ).toBeVisible();
+    await expect(page.getByLabel("اختر الرواية")).toHaveCount(0);
+    await expect(page.getByLabel("اختر طبعة المصحف")).toHaveCount(0);
   });
 });

@@ -50,7 +50,6 @@ export async function middleware(request: NextRequest) {
     "/admin",
     "/hifz",
     "/profile",
-    "/orders",
     "/notifications",
     "/sessions",
   ];

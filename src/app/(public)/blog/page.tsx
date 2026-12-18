@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
+import { isVisibilityEnabled } from "@/config/site";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { getSiteConfig } from "@/lib/supabase/site-settings";
 
 export const metadata: Metadata = {
   title: "المدونة والمقالات",
@@ -10,6 +13,11 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function PublicBlogPage() {
+  const siteConfig = await getSiteConfig();
+  if (!isVisibilityEnabled(siteConfig, "page_blog")) {
+    notFound();
+  }
+
   const supabase = await createSupabaseServerClient();
   const { data: posts } = supabase
     ? await supabase

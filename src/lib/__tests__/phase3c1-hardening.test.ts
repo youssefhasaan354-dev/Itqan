@@ -12,6 +12,19 @@ const mockGetMushafCatalogData = vi.fn();
 const mockGetMushafSearchIndex = vi.fn();
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/config/public-env", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/config/public-env")>();
+  return { ...actual, isDatabaseEnvReady: () => true };
+});
+vi.mock("@/lib/supabase/site-settings", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/lib/supabase/site-settings")>();
+  const { DEFAULT_SITE_CONFIG } = await import("@/config/site");
+  return {
+    ...actual,
+    getSiteConfig: async () => DEFAULT_SITE_CONFIG,
+  };
+});
 
 vi.mock("@/lib/auth/session", () => ({
   getAuthSessionContext: async () => null,

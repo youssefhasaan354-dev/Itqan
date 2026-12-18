@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { BookOpen } from "lucide-react";
 
 export const metadata: Metadata = {
@@ -7,10 +8,13 @@ export const metadata: Metadata = {
   description:
     "تصفح الدورات التعليمية المتاحة في القرآن الكريم والتجويد وعلومه.",
 };
+import { DataErrorState } from "@/components/shared/data-error-state";
 import { EmptyState } from "@/components/shared/empty-state";
+import { isVisibilityEnabled } from "@/config/site";
 import { CoursesFilterBar } from "@/features/catalog/courses-filter-bar";
 import { formatMinorUnitsEgp } from "@/lib/payments/state-machine";
 import { getPublishedCoursesCatalog } from "@/lib/supabase/courses";
+import { getSiteConfig } from "@/lib/supabase/site-settings";
 
 export const dynamic = "force-dynamic";
 
@@ -31,13 +35,40 @@ export default async function CoursesCatalogPage({
     price?: string;
   }>;
 }) {
+  const siteConfig = await getSiteConfig();
+  if (!isVisibilityEnabled(siteConfig, "page_courses")) {
+    notFound();
+  }
+
   const sp = await searchParams;
   const q = (sp.q ?? "").trim();
   const track = (sp.track ?? "").trim();
   const level = (sp.level ?? "").trim();
   const price = (sp.price ?? "").trim();
 
-  const { courses, tracks } = await getPublishedCoursesCatalog();
+  let catalogData: Awaited<
+    ReturnType<typeof getPublishedCoursesCatalog>
+  > | null = null;
+  let loadFailed = false;
+  try {
+    catalogData = await getPublishedCoursesCatalog();
+  } catch (err) {
+    console.error("[courses] Failed loading catalog:", err);
+    loadFailed = true;
+  }
+
+  if (loadFailed || !catalogData) {
+    return (
+      <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
+        <DataErrorState
+          title="تعذر تحميل دليل الدورات"
+          description="حدث خلل مؤقت أثناء جلب بيانات الدورات. يُرجى إعادة المحاولة."
+        />
+      </div>
+    );
+  }
+
+  const { courses, tracks } = catalogData;
 
   const filtered = courses.filter((c) => {
     if (track && c.trackSlug !== track) return false;

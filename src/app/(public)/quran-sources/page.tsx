@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { isVisibilityEnabled } from "@/config/site";
 import { formatDigits } from "@/lib/numerals";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getSiteConfig } from "@/lib/supabase/site-settings";
@@ -22,6 +24,10 @@ interface SampleAyah {
 export default async function QuranSourcesPage() {
   const t = await getTranslations("quranSources");
   const siteConfig = await getSiteConfig();
+
+  if (!isVisibilityEnabled(siteConfig, "page_quran_sources")) {
+    notFound();
+  }
 
   let fatihaAyahs: SampleAyah[] = [];
   let kursiAyah: SampleAyah | null = null;

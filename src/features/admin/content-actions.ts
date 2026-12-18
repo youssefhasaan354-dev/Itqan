@@ -254,6 +254,7 @@ export async function upsertCourseAction(
           ? new Date().toISOString()
           : beforeRow.published_at,
       is_featured: input.isFeatured,
+      video_open_mode: input.videoOpenMode ?? null,
     };
 
     const { error } = await admin
@@ -308,6 +309,7 @@ export async function upsertCourseAction(
     published_at:
       input.status === "published" ? new Date().toISOString() : null,
     is_featured: input.isFeatured,
+    video_open_mode: input.videoOpenMode ?? null,
     is_demo: false,
     created_by: auth.ctx.realUser.userId,
   };

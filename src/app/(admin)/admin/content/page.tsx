@@ -88,6 +88,7 @@ export default async function AdminContentPage() {
     sortOrder: c.sort_order,
     status: c.status,
     isFeatured: c.is_featured,
+    videoOpenMode: c.video_open_mode ?? null,
   }));
 
   const modules = (modulesRes.data ?? []).map((m) => ({

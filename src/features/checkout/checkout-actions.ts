@@ -3,6 +3,8 @@
 import crypto from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { isDatabaseEnvReady } from "@/config/public-env";
+import { isOnlinePaymentsEnabled } from "@/config/site";
 import {
   createCheckoutSchema,
   finalizeReceiptUploadSchema,
@@ -27,6 +29,24 @@ import {
 } from "@/lib/security/file-validation";
 import { consumeRateLimit } from "@/lib/security/rate-limit";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { getSiteConfig } from "@/lib/supabase/site-settings";
+
+async function assertOnlinePaymentsActionEnabled(): Promise<
+  { ok: true } | { ok: false; error: string }
+> {
+  if (!isDatabaseEnvReady()) {
+    return { ok: false, error: "النظام في وضع التجهيز حالياً." };
+  }
+  const siteConfig = await getSiteConfig();
+  if (!isOnlinePaymentsEnabled(siteConfig)) {
+    return {
+      ok: false,
+      error:
+        "بوابة الدفع الإلكتروني والطلبات معطّلة حالياً؛ يُرجى التواصل للاشتراك.",
+    };
+  }
+  return { ok: true };
+}
 
 function revalidateStudentCommerce(courseSlug?: string) {
   revalidatePath("/orders");
@@ -48,6 +68,9 @@ export async function previewCouponForCourseAction(rawInput: {
     currency: string;
   }>
 > {
+  const gate = await assertOnlinePaymentsActionEnabled();
+  if (!gate.ok) return { ok: false, error: gate.error };
+
   const parsed = z
     .object({
       courseId: z.string().uuid(),
@@ -103,6 +126,9 @@ export async function previewCouponForCourseAction(rawInput: {
 export async function enrollFreeCourseAction(rawInput: {
   courseId: string;
 }): Promise<ActionResult<{ enrollmentId: string }>> {
+  const gate = await assertOnlinePaymentsActionEnabled();
+  if (!gate.ok) return { ok: false, error: gate.error };
+
   const parsed = z
     .object({ courseId: z.string().uuid("معرّف الدورة غير صالح") })
     .safeParse(rawInput);
@@ -199,6 +225,9 @@ export async function createCheckoutOrderAction(rawInput: unknown): Promise<
     provider: string;
   }>
 > {
+  const gate = await assertOnlinePaymentsActionEnabled();
+  if (!gate.ok) return { ok: false, error: gate.error };
+
   const ctx = await getAuthSessionContext();
   if (!ctx) return { ok: false, error: "يجب تسجيل الدخول لإتمام الطلب." };
 
@@ -577,6 +606,9 @@ export async function prepareReceiptUploadAction(rawInput: unknown): Promise<
     token: string;
   }>
 > {
+  const gate = await assertOnlinePaymentsActionEnabled();
+  if (!gate.ok) return { ok: false, error: gate.error };
+
   const ctx = await getAuthSessionContext();
   if (!ctx) return { ok: false, error: "يجب تسجيل الدخول أولاً." };
 
@@ -682,6 +714,9 @@ export async function prepareReceiptUploadAction(rawInput: unknown): Promise<
 export async function finalizeReceiptUploadAction(
   rawInput: unknown
 ): Promise<ActionResult<null>> {
+  const gate = await assertOnlinePaymentsActionEnabled();
+  if (!gate.ok) return { ok: false, error: gate.error };
+
   const ctx = await getAuthSessionContext();
   if (!ctx) return { ok: false, error: "يجب تسجيل الدخول أولاً." };
 
@@ -815,6 +850,9 @@ export async function finalizeReceiptUploadAction(
 export async function getMyReceiptPreviewUrlAction(
   receiptId: string
 ): Promise<ActionResult<{ signedUrl: string }>> {
+  const gate = await assertOnlinePaymentsActionEnabled();
+  if (!gate.ok) return { ok: false, error: gate.error };
+
   const ctx = await getAuthSessionContext();
   if (!ctx) return { ok: false, error: "يجب تسجيل الدخول أولاً." };
 
@@ -859,6 +897,9 @@ export async function triggerMockOrderSimulationAction(rawInput: {
   orderId: string;
   eventType: "payment.succeeded" | "payment.failed";
 }): Promise<ActionResult<{ status: string }>> {
+  const gate = await assertOnlinePaymentsActionEnabled();
+  if (!gate.ok) return { ok: false, error: gate.error };
+
   const ctx = await getAuthSessionContext();
   if (!ctx) return { ok: false, error: "يجب تسجيل الدخول أولاً." };
 

@@ -1,24 +1,40 @@
 import type { MetadataRoute } from "next";
-import { getPublicEnv } from "@/config/env";
+import { getPublicEnv, isDatabaseEnvReady } from "@/config/public-env";
+import { isVisibilityEnabled } from "@/config/site";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { getSiteConfig } from "@/lib/supabase/site-settings";
 
 export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  if (!isDatabaseEnvReady()) {
+    return [];
+  }
+
   const baseUrl =
     getPublicEnv().NEXT_PUBLIC_APP_URL?.replace(/\/+$/, "") ||
     "http://localhost:3000";
 
-  const staticPaths = [
-    "",
-    "/courses",
-    "/mushaf",
-    "/blog",
-    "/live-sessions",
-    "/quran-sources",
-    "/privacy",
-    "/terms",
-  ];
+  const siteConfig = await getSiteConfig();
+  const staticPaths: string[] = [];
+
+  if (isVisibilityEnabled(siteConfig, "page_home")) staticPaths.push("");
+  if (isVisibilityEnabled(siteConfig, "page_courses")) {
+    staticPaths.push("/courses");
+  }
+  if (isVisibilityEnabled(siteConfig, "page_mushaf")) {
+    staticPaths.push("/mushaf");
+  }
+  if (isVisibilityEnabled(siteConfig, "page_blog")) staticPaths.push("/blog");
+  if (isVisibilityEnabled(siteConfig, "page_live_sessions")) {
+    staticPaths.push("/live-sessions");
+  }
+  if (isVisibilityEnabled(siteConfig, "page_quran_sources")) {
+    staticPaths.push("/quran-sources");
+  }
+  if (isVisibilityEnabled(siteConfig, "page_privacy_terms")) {
+    staticPaths.push("/privacy", "/terms");
+  }
 
   const entries: MetadataRoute.Sitemap = staticPaths.map((p) => ({
     url: `${baseUrl}${p}`,
@@ -28,40 +44,48 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   try {
     const admin = createSupabaseAdminClient();
-    const [{ data: tracks }, { data: courses }, { data: posts }] =
-      await Promise.all([
-        admin
-          .from("tracks")
-          .select("slug, updated_at")
-          .eq("status", "published")
-          .is("deleted_at", null),
-        admin
-          .from("courses")
-          .select("slug, updated_at")
-          .eq("status", "published")
-          .is("deleted_at", null),
-        admin
-          .from("posts")
-          .select("slug, updated_at")
-          .eq("status", "published")
-          .is("deleted_at", null),
-      ]);
+    const showCourses = isVisibilityEnabled(siteConfig, "page_courses");
+    const showBlog = isVisibilityEnabled(siteConfig, "page_blog");
 
-    for (const t of tracks ?? []) {
+    const [tracksRes, coursesRes, postsRes] = await Promise.all([
+      showCourses
+        ? admin
+            .from("tracks")
+            .select("slug, updated_at")
+            .eq("status", "published")
+            .is("deleted_at", null)
+        : Promise.resolve({ data: [] }),
+      showCourses
+        ? admin
+            .from("courses")
+            .select("slug, updated_at")
+            .eq("status", "published")
+            .is("deleted_at", null)
+        : Promise.resolve({ data: [] }),
+      showBlog
+        ? admin
+            .from("posts")
+            .select("slug, updated_at")
+            .eq("status", "published")
+            .is("deleted_at", null)
+        : Promise.resolve({ data: [] }),
+    ]);
+
+    for (const t of tracksRes.data ?? []) {
       entries.push({
         url: `${baseUrl}/tracks/${t.slug}`,
         lastModified: new Date(t.updated_at),
         priority: 0.7,
       });
     }
-    for (const c of courses ?? []) {
+    for (const c of coursesRes.data ?? []) {
       entries.push({
         url: `${baseUrl}/courses/${c.slug}`,
         lastModified: new Date(c.updated_at),
         priority: 0.85,
       });
     }
-    for (const post of posts ?? []) {
+    for (const post of postsRes.data ?? []) {
       entries.push({
         url: `${baseUrl}/blog/${post.slug}`,
         lastModified: new Date(post.updated_at),
@@ -69,7 +93,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       });
     }
   } catch {
-    // Offline build fallback cleanly returns static routes only
+    // Offline build fallback cleanly returns filtered static routes
   }
 
   return entries;

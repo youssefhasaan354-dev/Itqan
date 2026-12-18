@@ -1,4 +1,11 @@
+import {
+  LAUNCH_MODE_VISIBILITY_DEFAULTS,
+  type VisibilityKey,
+  type VisibilityRegistry,
+} from "./visibility";
+
 export type NumeralStyle = "western" | "arabic_indic";
+export type VideoOpenMode = "embed" | "external";
 export type ColorPreset =
   "navy_gold" | "emerald_gold" | "deep_emerald" | "warm_ivory";
 
@@ -27,6 +34,11 @@ export interface SiteConfig {
   googleOAuthEnabled: boolean;
   publicMushafEnabled: boolean;
   maintenanceMode: boolean;
+  visibilityRegistry: VisibilityRegistry;
+  whatsappNumber: string;
+  whatsappMessageTemplate: string;
+  defaultVideoOpenMode: VideoOpenMode;
+  videoCompletionThresholdPct: number;
 }
 
 /**
@@ -49,7 +61,44 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
   googleOAuthEnabled: false,
   publicMushafEnabled: true,
   maintenanceMode: false,
+  visibilityRegistry: { ...LAUNCH_MODE_VISIBILITY_DEFAULTS },
+  whatsappNumber: "",
+  whatsappMessageTemplate:
+    "السلام عليكم، أرغب في الاشتراك في دورة: {course_title}\nالرابط: {course_url}",
+  defaultVideoOpenMode: "embed",
+  videoCompletionThresholdPct: 80,
 };
+
+export function isVisibilityEnabled(
+  config: Pick<SiteConfig, "visibilityRegistry">,
+  key: VisibilityKey
+): boolean {
+  if (key === "page_live_sessions") {
+    return (
+      config.visibilityRegistry.live_sessions_enabled === true &&
+      config.visibilityRegistry.page_live_sessions === true
+    );
+  }
+  if (key === "page_orders_checkout") {
+    return (
+      config.visibilityRegistry.online_payments_enabled === true &&
+      config.visibilityRegistry.page_orders_checkout === true
+    );
+  }
+  return config.visibilityRegistry[key] === true;
+}
+
+export function isLiveSessionsEnabled(
+  config: Pick<SiteConfig, "visibilityRegistry">
+): boolean {
+  return config.visibilityRegistry.live_sessions_enabled === true;
+}
+
+export function isOnlinePaymentsEnabled(
+  config: Pick<SiteConfig, "visibilityRegistry">
+): boolean {
+  return config.visibilityRegistry.online_payments_enabled === true;
+}
 
 /**
  * Filters out empty, whitespace-only, or placeholder ("#") social links

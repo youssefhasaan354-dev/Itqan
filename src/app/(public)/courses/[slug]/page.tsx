@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BookOpen, Eye, Lock, User } from "lucide-react";
 import { GoldHairline } from "@/components/shared/gold-hairline";
+import { getPublicEnv } from "@/config/env";
+import { isOnlinePaymentsEnabled, isVisibilityEnabled } from "@/config/site";
 import { CourseCheckoutCard } from "@/features/checkout/course-checkout-card";
 import { getAuthSessionContext } from "@/lib/auth/session";
 import {
@@ -10,6 +12,7 @@ import {
   getPublishedCourseDetail,
 } from "@/lib/supabase/courses";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { getSiteConfig } from "@/lib/supabase/site-settings";
 
 export const dynamic = "force-dynamic";
 
@@ -33,13 +36,24 @@ export default async function PublicCourseDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
+  const siteConfig = await getSiteConfig();
+  if (!isVisibilityEnabled(siteConfig, "page_courses")) {
+    notFound();
+  }
+
+  const onlinePaymentsEnabled = isOnlinePaymentsEnabled(siteConfig);
   const [course, ctx, methods] = await Promise.all([
     getPublishedCourseDetail(slug),
     getAuthSessionContext(),
-    getEnabledPaymentMethods(),
+    onlinePaymentsEnabled ? getEnabledPaymentMethods() : Promise.resolve([]),
   ]);
 
   if (!course) notFound();
+
+  const baseUrl =
+    getPublicEnv().NEXT_PUBLIC_APP_URL?.replace(/\/+$/, "") ||
+    "http://localhost:3000";
+  const coursePublicUrl = `${baseUrl}/courses/${course.slug}`;
 
   let isAlreadyEnrolled = false;
   if (ctx) {
@@ -180,11 +194,16 @@ export default async function PublicCourseDetailPage({
           <CourseCheckoutCard
             courseId={course.id}
             courseSlug={course.slug}
+            courseTitle={course.titleAr}
+            courseUrl={coursePublicUrl}
             isFree={course.isFree}
             priceCents={course.priceCents}
             isAuthenticated={Boolean(ctx)}
             isAlreadyEnrolled={isAlreadyEnrolled}
             paymentMethods={methods}
+            onlinePaymentsEnabled={onlinePaymentsEnabled}
+            whatsappNumber={siteConfig.whatsappNumber}
+            whatsappMessageTemplate={siteConfig.whatsappMessageTemplate}
           />
 
           <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-6">

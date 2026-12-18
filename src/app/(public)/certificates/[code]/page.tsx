@@ -2,7 +2,11 @@ import crypto from "node:crypto";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { Award, CheckCircle2, ShieldAlert, XCircle } from "lucide-react";
+import { ComingSoonScreen } from "@/components/shared/coming-soon-screen";
+import { isDatabaseEnvReady } from "@/config/public-env";
+import { DEFAULT_SITE_CONFIG, isVisibilityEnabled } from "@/config/site";
 import { consumeRateLimit } from "@/lib/security/rate-limit";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getSiteConfig } from "@/lib/supabase/site-settings";
@@ -29,6 +33,10 @@ export default async function CertificateVerificationPage({
 }: {
   params: Promise<{ code: string }>;
 }) {
+  if (!isDatabaseEnvReady()) {
+    return <ComingSoonScreen siteConfig={DEFAULT_SITE_CONFIG} />;
+  }
+
   const { code } = await params;
   const hdrs = await headers();
   const forwardedFor = hdrs.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "";
@@ -49,6 +57,10 @@ export default async function CertificateVerificationPage({
     }),
     getSiteConfig(),
   ]);
+
+  if (!isVisibilityEnabled(siteConfig, "page_certificates")) {
+    notFound();
+  }
 
   if (!rl.allowed) {
     return (

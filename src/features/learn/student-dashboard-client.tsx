@@ -103,6 +103,8 @@ export function StudentDashboardClient({
   courses,
   upcomingSessions,
   bookmarks,
+  liveSessionsEnabled = false,
+  onlinePaymentsEnabled = false,
 }: {
   fullName: string;
   streakCount: number;
@@ -112,6 +114,8 @@ export function StudentDashboardClient({
   courses: DashboardCourseItem[];
   upcomingSessions: DashboardSessionItem[];
   bookmarks: DashboardBookmarkItem[];
+  liveSessionsEnabled?: boolean;
+  onlinePaymentsEnabled?: boolean;
 }) {
   const [dailyGoal, setDailyGoal] = useState(initialDailyGoalMinutes);
   const [goalInput, setGoalInput] = useState(String(initialDailyGoalMinutes));
@@ -136,7 +140,9 @@ export function StudentDashboardClient({
             أهلاً بك{fullName ? `، ${fullName}` : ""}
           </h1>
           <p className="mt-1 text-sm text-[var(--text-muted)]">
-            تابع رحلتك التعليمية، وراقب تقدمك وهدفك اليومي وحلقاتك المباشرة.
+            {liveSessionsEnabled
+              ? "تابع رحلتك التعليمية، وراقب تقدمك وهدفك اليومي وحلقاتك المباشرة."
+              : "تابع رحلتك التعليمية في الدورات المسجلة وراقب تقدمك وهدفك اليومي."}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -146,12 +152,14 @@ export function StudentDashboardClient({
           >
             تصفح الدورات
           </Link>
-          <Link
-            href="/orders"
-            className="rounded-full border border-[var(--border-gold)] px-5 py-2 text-xs font-semibold text-[var(--accent-gold)]"
-          >
-            طلباتي
-          </Link>
+          {onlinePaymentsEnabled && (
+            <Link
+              href="/orders"
+              className="rounded-full border border-[var(--border-gold)] px-5 py-2 text-xs font-semibold text-[var(--accent-gold)]"
+            >
+              طلباتي
+            </Link>
+          )}
           <form action={signOutAction}>
             <button
               type="submit"
@@ -391,57 +399,61 @@ export function StudentDashboardClient({
         )}
       </div>
 
-      {/* Bottom Row: Upcoming Live Sessions + Bookmarks */}
-      <div className="grid gap-6 md:grid-cols-2">
-        <div className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-5">
-          <div className="flex items-center justify-between">
-            <h2 className="font-display flex items-center gap-2 text-base font-bold">
-              <CalendarClock
-                className="h-4 w-4 text-[var(--accent-gold)]"
-                aria-hidden="true"
-              />
-              <span>الحلقات المباشرة القادمة</span>
-            </h2>
-            <Link
-              href="/live-sessions"
-              className="text-xs text-[var(--accent-gold)] hover:underline"
-            >
-              عرض الكل
-            </Link>
-          </div>
+      {/* Bottom Row: Bookmarks (+ Upcoming Live Sessions ONLY when enabled) */}
+      <div
+        className={`grid gap-6 ${liveSessionsEnabled ? "md:grid-cols-2" : ""}`}
+      >
+        {liveSessionsEnabled && (
+          <div className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-5">
+            <div className="flex items-center justify-between">
+              <h2 className="font-display flex items-center gap-2 text-base font-bold">
+                <CalendarClock
+                  className="h-4 w-4 text-[var(--accent-gold)]"
+                  aria-hidden="true"
+                />
+                <span>الحلقات المباشرة القادمة</span>
+              </h2>
+              <Link
+                href="/live-sessions"
+                className="text-xs text-[var(--accent-gold)] hover:underline"
+              >
+                عرض الكل
+              </Link>
+            </div>
 
-          {upcomingSessions.length === 0 ? (
-            <p className="text-xs text-[var(--text-muted)]">
-              لا توجد حلقات مباشرة قادمة لدوراتك أو حجوزاتك حالياً.
-            </p>
-          ) : (
-            <ul className="space-y-2 text-xs">
-              {upcomingSessions.map((s) => (
-                <li
-                  key={s.id}
-                  className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3.5 py-2.5"
-                >
-                  <div>
-                    <p className="font-semibold text-[var(--text-primary)]">
-                      {s.titleAr}
-                    </p>
-                    {s.courseTitle && (
-                      <p className="text-[11px] text-[var(--text-muted)]">
-                        {s.courseTitle}
+            {upcomingSessions.length === 0 ? (
+              <p className="text-xs text-[var(--text-muted)]">
+                لا توجد حلقات مباشرة قادمة لدوراتك أو حجوزاتك حالياً.
+              </p>
+            ) : (
+              <ul className="space-y-2 text-xs">
+                {upcomingSessions.map((s) => (
+                  <li
+                    key={s.id}
+                    className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3.5 py-2.5"
+                  >
+                    <div>
+                      <p className="font-semibold text-[var(--text-primary)]">
+                        {s.titleAr}
                       </p>
-                    )}
-                  </div>
-                  <span className="shrink-0 text-[11px] text-[var(--accent-gold)]">
-                    {new Date(s.startsAt).toLocaleString("ar-EG", {
-                      dateStyle: "short",
-                      timeStyle: "short",
-                    })}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+                      {s.courseTitle && (
+                        <p className="text-[11px] text-[var(--text-muted)]">
+                          {s.courseTitle}
+                        </p>
+                      )}
+                    </div>
+                    <span className="shrink-0 text-[11px] text-[var(--accent-gold)]">
+                      {new Date(s.startsAt).toLocaleString("ar-EG", {
+                        dateStyle: "short",
+                        timeStyle: "short",
+                      })}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
 
         <div className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-5">
           <h2 className="font-display flex items-center gap-2 text-base font-bold">

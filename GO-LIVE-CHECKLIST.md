@@ -51,7 +51,9 @@
   - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`
 - [ ] ربط سجلات DNS للنطاق (`SPF`, `DKIM`, `DMARC`) وتحديث `NEXT_PUBLIC_APP_URL` إلى `https://<YOUR_DOMAIN>`.
 - [ ] ضبط `MOCK_WEBHOOK_SECRET` **غير معرّف** في الإنتاج (لإغلاق `MockPaymentProvider` نهائياً في الإنتاج).
-- [ ] ضبط `CRON_SECRET` لعمل وظيفة تنظيف الوسائط المعلقة `/api/cron/cleanup-media`.
+- [ ] ضبط `CRON_SECRET` لعمل وظيفة تنظيف الوسائط المعلقة `/api/cron/cleanup-media` ومهمة تنشيط القاعدة `/api/health?cron=1`.
+- [ ] ضبط متغير `KEEP_ALIVE_URL` وسر `CRON_SECRET` و`BACKUP_DATABASE_URL` في أسرار ومتغيرات مستودع GitHub لعمل المراقبة اليومية والنسخ الاحتياطي الأسبوعي التلقائي.
+- [ ] ضبط رقم الواتساب وقالب رسالة الاشتراك من `/admin/settings` ومراجعة **سجل الظهور والوحدات (Visibility Registry)** لإبقاء المدفوعات الإلكترونية والحلقات المباشرة معطّلة وقت الإطلاق.
 - [ ] ضبط `UPSTASH_REDIS_REST_URL` و`UPSTASH_REDIS_REST_TOKEN` لتحديد المعدل الموزَّع في الإنتاج (مع استمرار Postgres RPC كبديل مغلق عند التعذر).
 
 ## 4) الأمان والتحقق النهائي قبل فتح المنصة للجمهور

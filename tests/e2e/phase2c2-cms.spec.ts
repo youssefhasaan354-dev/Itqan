@@ -17,8 +17,8 @@ test.describe("Phase 2c-2 Blog, CMS & Live Sessions", () => {
     });
   }
 
-  for (const pubPath of ["/blog", "/privacy", "/terms", "/live-sessions"]) {
-    test(`public route ${pubPath} renders without console errors`, async ({
+  for (const pubPath of ["/privacy", "/terms"]) {
+    test(`public legal route ${pubPath} renders without console errors`, async ({
       page,
     }) => {
       const consoleErrors: string[] = [];
@@ -29,6 +29,15 @@ test.describe("Phase 2c-2 Blog, CMS & Live Sessions", () => {
       await page.goto(pubPath);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       expect(consoleErrors).toEqual([]);
+    });
+  }
+
+  for (const disabledPath of ["/blog", "/live-sessions"]) {
+    test(`launch-mode disabled route ${disabledPath} returns HTTP 404`, async ({
+      page,
+    }) => {
+      const res = await page.goto(disabledPath);
+      expect(res?.status()).toBe(404);
     });
   }
 });

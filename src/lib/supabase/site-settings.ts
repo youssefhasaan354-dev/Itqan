@@ -1,11 +1,14 @@
 import { unstable_cache } from "next/cache";
 import { getPublicEnv } from "@/config/env";
+import { isDatabaseEnvReady } from "@/config/public-env";
 import {
   DEFAULT_SITE_CONFIG,
   type ColorPreset,
   type SiteConfig,
   type SocialLinks,
 } from "@/config/site";
+import { mergeVisibilityRegistry } from "@/config/visibility";
+import { DEFAULT_WHATSAPP_MESSAGE_TEMPLATE } from "@/lib/whatsapp";
 import { createSupabaseAdminClient } from "./admin";
 
 function isSocialLinks(val: unknown): val is SocialLinks {
@@ -88,6 +91,19 @@ async function fetchSiteConfigUncached(): Promise<SiteConfig> {
     googleOAuthEnabled: toggles.google_oauth === true,
     publicMushafEnabled: toggles.public_mushaf !== false,
     maintenanceMode: data.maintenance_mode === true,
+    visibilityRegistry: mergeVisibilityRegistry(data.visibility_registry),
+    whatsappNumber: (data.whatsapp_number ?? "").trim(),
+    whatsappMessageTemplate:
+      (data.whatsapp_message_template ?? "").trim() ||
+      DEFAULT_WHATSAPP_MESSAGE_TEMPLATE,
+    defaultVideoOpenMode:
+      data.default_video_open_mode === "external" ? "external" : "embed",
+    videoCompletionThresholdPct:
+      typeof data.video_completion_threshold_pct === "number" &&
+      data.video_completion_threshold_pct >= 50 &&
+      data.video_completion_threshold_pct <= 100
+        ? data.video_completion_threshold_pct
+        : 80,
   };
 }
 
@@ -98,6 +114,9 @@ const getCachedSiteConfig = unstable_cache(
 );
 
 export async function getSiteConfig(): Promise<SiteConfig> {
+  if (!isDatabaseEnvReady()) {
+    return DEFAULT_SITE_CONFIG;
+  }
   try {
     return await getCachedSiteConfig();
   } catch (err) {

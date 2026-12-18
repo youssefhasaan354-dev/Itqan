@@ -302,6 +302,10 @@ export async function restoreLiveSessionAction(
   return { ok: true, data: null, message: "تمت استعادة الحلقة." };
 }
 
+import { isDatabaseEnvReady } from "@/config/public-env";
+import { isLiveSessionsEnabled } from "@/config/site";
+import { getSiteConfig } from "@/lib/supabase/site-settings";
+
 /**
  * Protected join-link resolver: enforces strict authorization in BOTH
  * PostgreSQL RLS/RPC (`get_session_meeting_link`) AND application server code (`canReadSessionMeetingLink`).
@@ -309,6 +313,15 @@ export async function restoreLiveSessionAction(
 export async function getAuthorizedSessionJoinUrlAction(
   sessionId: string
 ): Promise<ActionResult<{ joinUrl: string }>> {
+  if (!isDatabaseEnvReady()) {
+    return { ok: false, error: "النظام في وضع التجهيز حالياً." };
+  }
+
+  const siteConfig = await getSiteConfig();
+  if (!isLiveSessionsEnabled(siteConfig)) {
+    return { ok: false, error: "وحدة الحلقات المباشرة معطّلة حالياً." };
+  }
+
   const validId = z.string().uuid().safeParse(sessionId);
   if (!validId.success) return { ok: false, error: "معرّف الحلقة غير صالح." };
 

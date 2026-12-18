@@ -80,6 +80,9 @@ export function CoursesModulesTab({
   const [courseSortOrder, setCourseSortOrder] = useState(courses.length + 1);
   const [courseStatus, setCourseStatus] = useState<ContentStatusValue>("draft");
   const [courseFeatured, setCourseFeatured] = useState(false);
+  const [courseVideoOpenMode, setCourseVideoOpenMode] = useState<
+    "" | "embed" | "external"
+  >("");
 
   const [selectedCourseForModules, setSelectedCourseForModules] = useState(
     courses[0]?.id ?? ""
@@ -120,6 +123,7 @@ export function CoursesModulesTab({
     setCourseSortOrder(courses.length + 1);
     setCourseStatus("draft");
     setCourseFeatured(false);
+    setCourseVideoOpenMode("");
   };
 
   const handleCourseSubmit = (e: React.FormEvent) => {
@@ -143,6 +147,7 @@ export function CoursesModulesTab({
         sortOrder: courseSortOrder,
         status: courseStatus,
         isFeatured: courseFeatured,
+        videoOpenMode: courseVideoOpenMode || null,
       });
       if (res.ok) resetCourseForm();
       notifyResult(res);
@@ -300,6 +305,20 @@ export function CoursesModulesTab({
               placeholder="الترتيب"
               className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-sm"
             />
+            <select
+              value={courseVideoOpenMode}
+              onChange={(e) =>
+                setCourseVideoOpenMode(
+                  e.target.value as "" | "embed" | "external"
+                )
+              }
+              aria-label="وضع فتح فيديو يوتيوب"
+              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-sm"
+            >
+              <option value="">فتح الفيديو: الافتراضي العام</option>
+              <option value="embed">تضمين داخل صفحة الدرس (Embed)</option>
+              <option value="external">فتح في يوتيوب (تبويب جديد)</option>
+            </select>
           </div>
 
           <div className="flex flex-wrap items-center gap-4">
@@ -442,6 +461,7 @@ export function CoursesModulesTab({
                       setCourseSortOrder(c.sortOrder);
                       setCourseStatus(c.status);
                       setCourseFeatured(c.isFeatured);
+                      setCourseVideoOpenMode(c.videoOpenMode ?? "");
                     }}
                     className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-gold)] px-2.5 py-1 text-xs text-[var(--accent-gold)]"
                   >

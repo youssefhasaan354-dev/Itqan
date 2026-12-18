@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { isDatabaseEnvReady } from "@/config/public-env";
+import { isVisibilityEnabled } from "@/config/site";
 import { getAudioStorageProvider } from "@/lib/audio/storage-provider";
+import { getSiteConfig } from "@/lib/supabase/site-settings";
 import {
   buildSafeReciterAudioUrl,
   hashClientIpFromRequest,
@@ -23,6 +26,21 @@ const querySchema = z.object({
 });
 
 export async function GET(req: Request) {
+  if (!isDatabaseEnvReady()) {
+    return NextResponse.json(
+      { error: "الخدمة في وضع التجهيز حالياً." },
+      { status: 503 }
+    );
+  }
+
+  const siteConfig = await getSiteConfig();
+  if (!isVisibilityEnabled(siteConfig, "page_mushaf")) {
+    return NextResponse.json(
+      { error: "خدمة المصحف غير مفعّلة حالياً." },
+      { status: 404 }
+    );
+  }
+
   const ipHash = hashClientIpFromRequest(req);
   const rl = await consumeRateLimit({
     bucketKey: `mushaf-audio:${ipHash}`,

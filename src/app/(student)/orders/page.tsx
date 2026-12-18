@@ -1,5 +1,12 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { ComingSoonScreen } from "@/components/shared/coming-soon-screen";
+import { isDatabaseEnvReady } from "@/config/public-env";
+import {
+  DEFAULT_SITE_CONFIG,
+  isOnlinePaymentsEnabled,
+  isVisibilityEnabled,
+} from "@/config/site";
 import {
   MyOrdersClient,
   type StudentOrderRow,
@@ -15,6 +22,18 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function StudentOrdersPage() {
+  if (!isDatabaseEnvReady()) {
+    return <ComingSoonScreen siteConfig={DEFAULT_SITE_CONFIG} />;
+  }
+
+  const siteConfig = await getSiteConfig();
+  if (
+    !isOnlinePaymentsEnabled(siteConfig) ||
+    !isVisibilityEnabled(siteConfig, "page_orders_checkout")
+  ) {
+    notFound();
+  }
+
   const ctx = await getAuthSessionContext();
   if (!ctx) {
     redirect("/login?redirect=/orders");
@@ -22,8 +41,6 @@ export default async function StudentOrdersPage() {
 
   const supabase = await createSupabaseServerClient();
   if (!supabase) redirect("/login");
-
-  const siteConfig = await getSiteConfig();
   const [ordersRes, receiptsRes, methodsRes] = await Promise.all([
     supabase
       .from("orders")

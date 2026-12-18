@@ -1471,26 +1471,51 @@ describe("Supabase RLS Security Suite", () => {
     );
     expect(earlyLink).toBeNull();
 
-    // 5. Booked studentA CAN get link via RPC inside 15m window
-    const { data: nearLink, error: nearErr } = await studentA.client.rpc(
-      "get_session_meeting_link",
-      { p_session_id: liveSessionNearId }
-    );
-    expect(nearErr).toBeNull();
-    expect(nearLink).toBe("https://meet.google.com/rls-near-secret");
+    // Temporarily enable live_sessions_enabled to verify window/ownership rules when ON
+    const { data: prevSettings } = await adminService
+      .from("site_settings")
+      .select("visibility_registry")
+      .eq("id", 1)
+      .single();
+    const prevReg = (prevSettings?.visibility_registry ?? {}) as Record<
+      string,
+      boolean
+    >;
 
-    // 6. Teacher B (owner) and admin (sessions.write) CAN read meeting link anytime
-    const { data: ownerFarLink } = await teacherB.client.rpc(
-      "get_session_meeting_link",
-      { p_session_id: liveSessionFarId }
-    );
-    expect(ownerFarLink).toBe("https://zoom.us/j/999888777");
+    try {
+      await adminService
+        .from("site_settings")
+        .update({
+          visibility_registry: { ...prevReg, live_sessions_enabled: true },
+        })
+        .eq("id", 1);
 
-    const { data: adminLink } = await adminUser.client.rpc(
-      "get_session_meeting_link",
-      { p_session_id: liveSessionNearId }
-    );
-    expect(adminLink).toBe("https://meet.google.com/rls-near-secret");
+      // 5. Booked studentA CAN get link via RPC inside 15m window
+      const { data: nearLink, error: nearErr } = await studentA.client.rpc(
+        "get_session_meeting_link",
+        { p_session_id: liveSessionNearId }
+      );
+      expect(nearErr).toBeNull();
+      expect(nearLink).toBe("https://meet.google.com/rls-near-secret");
+
+      // 6. Teacher B (owner) and admin (sessions.write) CAN read meeting link anytime
+      const { data: ownerFarLink } = await teacherB.client.rpc(
+        "get_session_meeting_link",
+        { p_session_id: liveSessionFarId }
+      );
+      expect(ownerFarLink).toBe("https://zoom.us/j/999888777");
+
+      const { data: adminLink } = await adminUser.client.rpc(
+        "get_session_meeting_link",
+        { p_session_id: liveSessionNearId }
+      );
+      expect(adminLink).toBe("https://meet.google.com/rls-near-secret");
+    } finally {
+      await adminService
+        .from("site_settings")
+        .update({ visibility_registry: prevReg })
+        .eq("id", 1);
+    }
 
     // 7. Teacher A CANNOT view or edit Teacher B's session
     const { data: teacherAUpd } = await teacherA.client
@@ -2591,6 +2616,202 @@ describe("Supabase RLS Security Suite", () => {
       }
       if (draftRiwayaId) {
         await adminService.from("riwayat").delete().eq("id", draftRiwayaId);
+      }
+    }
+  });
+
+  it("Launch Mode: paid lesson video ID hidden from anon/unenrolled, get_session_meeting_link refuses when live_sessions_enabled=false", async () => {
+    let paidLessonId: string | null = null;
+    let freeLessonId: string | null = null;
+    let modId: string | null = null;
+    let paidCourseId: string | null = null;
+    let sessionId: string | null = null;
+    let bookingId: string | null = null;
+
+    const secretPaidYtId = "dQw4w9WgXcQ";
+    const publicPreviewYtId = "M7lc1UVf-VE";
+
+    try {
+      const { data: pubTrack } = await adminService
+        .from("tracks")
+        .select("id")
+        .is("deleted_at", null)
+        .limit(1)
+        .single();
+
+      const { data: createdCourse, error: cErr } = await adminService
+        .from("courses")
+        .insert({
+          track_id: pubTrack!.id,
+          teacher_id: teacherA.id,
+          slug: `${runTag}-launch-paid`,
+          title_ar: "دورة تجريبية لوضع الإطلاق",
+          price_cents: 50000,
+          is_free: false,
+          status: "published",
+          video_open_mode: "embed",
+        })
+        .select("id")
+        .single();
+      expect(cErr).toBeNull();
+      paidCourseId = createdCourse!.id;
+
+      const { data: createdMod, error: mErr } = await adminService
+        .from("modules")
+        .insert({
+          course_id: paidCourseId,
+          title_ar: "الوحدة الأولى",
+          sort_order: 1,
+        })
+        .select("id")
+        .single();
+      expect(mErr).toBeNull();
+      modId = createdMod!.id;
+
+      const { data: paidL, error: plErr } = await adminService
+        .from("lessons")
+        .insert({
+          course_id: paidCourseId,
+          module_id: modId,
+          slug: "paid-video-1",
+          title_ar: "درس مدفوع حصري",
+          lesson_type: "video",
+          external_video_url: `https://www.youtube.com/watch?v=${secretPaidYtId}`,
+          is_free_preview: false,
+          status: "published",
+          sort_order: 1,
+        })
+        .select("id")
+        .single();
+      expect(plErr).toBeNull();
+      paidLessonId = paidL!.id;
+
+      const { data: freeL, error: flErr } = await adminService
+        .from("lessons")
+        .insert({
+          course_id: paidCourseId,
+          module_id: modId,
+          slug: "free-preview-1",
+          title_ar: "درس معاينة مجانية",
+          lesson_type: "video",
+          external_video_url: `https://www.youtube.com/watch?v=${publicPreviewYtId}`,
+          is_free_preview: true,
+          status: "published",
+          sort_order: 2,
+        })
+        .select("id")
+        .single();
+      expect(flErr).toBeNull();
+      freeLessonId = freeL!.id;
+
+      // 1) Anon and unenrolled studentB MUST NOT see paid lesson video URL, while free preview IS readable
+      const anonClient = makeClient();
+      for (const actor of [
+        { name: "anon", client: anonClient },
+        { name: "studentB", client: studentB.client },
+      ]) {
+        const { data: paidRows } = await actor.client
+          .from("lessons")
+          .select("id, external_video_url")
+          .eq("id", paidLessonId);
+        expect(
+          paidRows ?? [],
+          `${actor.name} must NOT read paid non-free lesson row`
+        ).toHaveLength(0);
+
+        const { data: freeRows } = await actor.client
+          .from("lessons")
+          .select("id, external_video_url")
+          .eq("id", freeLessonId);
+        expect(freeRows ?? []).toHaveLength(1);
+        expect(freeRows![0]?.external_video_url).toContain(publicPreviewYtId);
+      }
+
+      // 2) public_course_syllabus_view exposes ONLY safe metadata (no video URL)
+      const { data: syllabusRows } = await anonClient
+        .from("public_course_syllabus_view")
+        .select("*")
+        .eq("course_id", paidCourseId);
+      expect(syllabusRows ?? []).toHaveLength(2);
+      for (const row of syllabusRows ?? []) {
+        expect(JSON.stringify(row)).not.toContain(secretPaidYtId);
+      }
+
+      // 3) get_session_meeting_link() MUST return NULL when live_sessions_enabled=false
+      const now = Date.now();
+      const { data: sess, error: sErr } = await adminService
+        .from("live_sessions")
+        .insert({
+          course_id: paidCourseId,
+          teacher_id: teacherA.id,
+          title_ar: "حلقة تجريبية لإغلاق وضع الإطلاق",
+          starts_at: new Date(now - 5 * 60 * 1000).toISOString(),
+          ends_at: new Date(now + 45 * 60 * 1000).toISOString(),
+          meeting_provider: "jitsi",
+          meeting_url: "https://meet.jit.si/athar-launch-gate-test",
+          status: "live",
+        })
+        .select("id")
+        .single();
+      expect(sErr).toBeNull();
+      sessionId = sess!.id;
+
+      const { data: bk, error: bErr } = await adminService
+        .from("bookings")
+        .insert({
+          session_id: sessionId,
+          user_id: studentA.id,
+          status: "confirmed",
+        })
+        .select("id")
+        .single();
+      expect(bErr).toBeNull();
+      bookingId = bk!.id;
+
+      // With Launch Mode default (live_sessions_enabled = false), BOTH teacher & booked student get NULL
+      const [{ data: linkTeacherOff }, { data: linkStudentOff }] =
+        await Promise.all([
+          teacherA.client.rpc("get_session_meeting_link", {
+            p_session_id: sessionId,
+          }),
+          studentA.client.rpc("get_session_meeting_link", {
+            p_session_id: sessionId,
+          }),
+        ]);
+      expect(linkTeacherOff).toBeNull();
+      expect(linkStudentOff).toBeNull();
+
+      // Students/anon cannot modify site_settings.visibility_registry or whatsapp_number
+      const { data: mutRows } = await studentA.client
+        .from("site_settings")
+        .update({ whatsapp_number: "201000000000" })
+        .eq("id", 1)
+        .select("id");
+      expect(mutRows ?? []).toHaveLength(0);
+
+      const { data: verifyView } = await adminService
+        .from("public_site_settings_view")
+        .select("whatsapp_number")
+        .maybeSingle();
+      expect(verifyView?.whatsapp_number).not.toBe("201000000000");
+    } finally {
+      if (bookingId) {
+        await adminService.from("bookings").delete().eq("id", bookingId);
+      }
+      if (sessionId) {
+        await adminService.from("live_sessions").delete().eq("id", sessionId);
+      }
+      if (paidLessonId) {
+        await adminService.from("lessons").delete().eq("id", paidLessonId);
+      }
+      if (freeLessonId) {
+        await adminService.from("lessons").delete().eq("id", freeLessonId);
+      }
+      if (modId) {
+        await adminService.from("modules").delete().eq("id", modId);
+      }
+      if (paidCourseId) {
+        await adminService.from("courses").delete().eq("id", paidCourseId);
       }
     }
   });

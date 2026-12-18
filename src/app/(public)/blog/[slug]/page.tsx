@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { isVisibilityEnabled } from "@/config/site";
 import { formatAyahRefBadge, type AyahReference } from "@/lib/quran/refs";
 import { sanitizeRichHtml } from "@/lib/security/html-sanitizer";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { getSiteConfig } from "@/lib/supabase/site-settings";
 
 export const dynamic = "force-dynamic";
 
@@ -11,6 +13,11 @@ export default async function PublicBlogPostPage({
 }: {
   params: Promise<{ slug: string }>;
 }) {
+  const siteConfig = await getSiteConfig();
+  if (!isVisibilityEnabled(siteConfig, "page_blog")) {
+    notFound();
+  }
+
   const { slug } = await params;
   const supabase = await createSupabaseServerClient();
   if (!supabase) notFound();

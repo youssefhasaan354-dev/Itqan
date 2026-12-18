@@ -1,9 +1,17 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 export const metadata: Metadata = {
   title: "لوحة الطالب",
 };
+import { ComingSoonScreen } from "@/components/shared/coming-soon-screen";
+import { isDatabaseEnvReady } from "@/config/public-env";
+import {
+  DEFAULT_SITE_CONFIG,
+  isLiveSessionsEnabled,
+  isOnlinePaymentsEnabled,
+  isVisibilityEnabled,
+} from "@/config/site";
 import {
   StudentDashboardClient,
   type DashboardBookmarkItem,
@@ -12,14 +20,30 @@ import {
 } from "@/features/learn/student-dashboard-client";
 import { getAuthSessionContext } from "@/lib/auth/session";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { getSiteConfig } from "@/lib/supabase/site-settings";
 
 export const dynamic = "force-dynamic";
 
 export default async function StudentDashboardPage() {
-  const ctx = await getAuthSessionContext();
+  if (!isDatabaseEnvReady()) {
+    return <ComingSoonScreen siteConfig={DEFAULT_SITE_CONFIG} />;
+  }
+
+  const [ctx, siteConfig] = await Promise.all([
+    getAuthSessionContext(),
+    getSiteConfig(),
+  ]);
+
+  if (!isVisibilityEnabled(siteConfig, "page_student_dashboard")) {
+    notFound();
+  }
+
   if (!ctx) {
     redirect("/login?redirect=/dashboard");
   }
+
+  const liveSessionsEnabled = isLiveSessionsEnabled(siteConfig);
+  const onlinePaymentsEnabled = isOnlinePaymentsEnabled(siteConfig);
 
   const userId = ctx.effectiveUser.userId;
   const admin = createSupabaseAdminClient();
@@ -61,11 +85,13 @@ export default async function StudentDashboardPage() {
       .select("course_id, verification_code, hide_student_name")
       .eq("user_id", userId)
       .is("revoked_at", null),
-    admin
-      .from("bookings")
-      .select("session_id")
-      .eq("user_id", userId)
-      .eq("status", "confirmed"),
+    liveSessionsEnabled
+      ? admin
+          .from("bookings")
+          .select("session_id")
+          .eq("user_id", userId)
+          .eq("status", "confirmed")
+      : Promise.resolve({ data: [] }),
     admin
       .from("bookmarks")
       .select("id, lesson_id, course_id, label_ar")
@@ -112,13 +138,15 @@ export default async function StudentDashboardPage() {
           .is("deleted_at", null)
           .order("sort_order", { ascending: true })
       : Promise.resolve({ data: [] }),
-    admin
-      .from("public_live_sessions_view")
-      .select("id, course_id, title_ar, starts_at, status")
-      .in("status", ["scheduled", "live"])
-      .gte("starts_at", new Date(nowMs - 60 * 60 * 1000).toISOString())
-      .order("starts_at", { ascending: true })
-      .limit(12),
+    liveSessionsEnabled
+      ? admin
+          .from("public_live_sessions_view")
+          .select("id, course_id, title_ar, starts_at, status")
+          .in("status", ["scheduled", "live"])
+          .gte("starts_at", new Date(nowMs - 60 * 60 * 1000).toISOString())
+          .order("starts_at", { ascending: true })
+          .limit(12)
+      : Promise.resolve({ data: [] }),
   ]);
 
   const modOrderMap = new Map(
@@ -258,6 +286,8 @@ export default async function StudentDashboardPage() {
       courses={dashboardCourses}
       upcomingSessions={upcomingSessions}
       bookmarks={bookmarks}
+      liveSessionsEnabled={liveSessionsEnabled}
+      onlinePaymentsEnabled={onlinePaymentsEnabled}
     />
   );
 }

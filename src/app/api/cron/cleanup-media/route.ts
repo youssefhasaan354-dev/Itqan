@@ -1,11 +1,19 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getServerEnv } from "@/config/env";
+import { isDatabaseEnvReady } from "@/config/public-env";
 import {
   cleanupStaleMediaAssets,
   verifyCronAuthorization,
 } from "@/lib/media/cleanup";
 
 async function handleCleanup(request: NextRequest) {
+  if (!isDatabaseEnvReady()) {
+    return NextResponse.json(
+      { ok: false, error: "Service unavailable: database env not configured" },
+      { status: 503 }
+    );
+  }
+
   const { CRON_SECRET } = getServerEnv();
   const authHeader = request.headers.get("authorization");
 

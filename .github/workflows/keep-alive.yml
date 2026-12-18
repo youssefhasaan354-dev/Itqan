@@ -1,0 +1,51 @@
+name: Daily Keep-Alive Probe
+
+# Note: In public GitHub repositories, GitHub automatically disables scheduled
+# cron workflows after 60 consecutive days with no repository activity (commits/PRs).
+# Re-enable this workflow from the Actions tab (or keep repo active) when needed.
+on:
+  schedule:
+    - cron: "15 4 * * *"
+  workflow_dispatch:
+
+jobs:
+  keep-alive:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check keep-alive URL configuration
+        id: check
+        env:
+          KEEP_ALIVE_URL: ${{ vars.KEEP_ALIVE_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$KEEP_ALIVE_URL" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "Notice: KEEP_ALIVE_URL repository variable is not set yet (pre-launch). Skipping probe."
+            exit 0
+          fi
+          if [ -z "$CRON_SECRET" ]; then
+            echo "ERROR: KEEP_ALIVE_URL is set, but CRON_SECRET secret is missing."
+            exit 1
+          fi
+          echo "configured=true" >> "$GITHUB_OUTPUT"
+
+      - name: Call production /api/health?cron=1
+        if: steps.check.outputs.configured == 'true'
+        env:
+          KEEP_ALIVE_URL: ${{ vars.KEEP_ALIVE_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          BODY_FILE="/tmp/health-response.json"
+          HTTP_CODE=$(curl -sS -o "$BODY_FILE" -w "%{http_code}" \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            "${KEEP_ALIVE_URL}")
+          echo "HTTP status: $HTTP_CODE"
+          cat "$BODY_FILE"
+          if [ "$HTTP_CODE" != "200" ]; then
+            echo "ALERT: Keep-alive health check returned HTTP $HTTP_CODE!"
+            exit 1
+          fi
+          grep -q '"dbReachable":true' "$BODY_FILE" || {
+            echo "ALERT: dbReachable is not true!"
+            exit 1
+          }

@@ -16,7 +16,8 @@ next-env.d.ts
 .env.*
 !.env.example
 
-# Testing & Logs
+# Backups & Logs
+.backups/
 playwright-report/
 test-results/
 *.log

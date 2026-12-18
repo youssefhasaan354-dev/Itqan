@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { isVisibilityEnabled } from "@/config/site";
 import { LiveSessionJoinButton } from "@/features/sessions/live-sessions-join-button";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { getSiteConfig } from "@/lib/supabase/site-settings";
 
 export const metadata: Metadata = {
   title: "الحلقات المباشرة",
@@ -10,6 +13,11 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function PublicLiveSessionsPage() {
+  const siteConfig = await getSiteConfig();
+  if (!isVisibilityEnabled(siteConfig, "page_live_sessions")) {
+    notFound();
+  }
+
   const supabase = await createSupabaseServerClient();
   const { data: sessions } = supabase
     ? await supabase

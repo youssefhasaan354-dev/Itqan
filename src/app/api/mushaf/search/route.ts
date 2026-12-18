@@ -1,8 +1,11 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { isDatabaseEnvReady } from "@/config/public-env";
+import { isVisibilityEnabled } from "@/config/site";
 import { getAuthSessionContext } from "@/lib/auth/session";
 import { hashClientIpFromRequest } from "@/lib/quran/audio-security";
 import { getMushafCatalogData } from "@/lib/quran/mushaf";
+import { getSiteConfig } from "@/lib/supabase/site-settings";
 import {
   matchesNormalizedSearch,
   normalizeArabicQuranForSearch,
@@ -26,6 +29,21 @@ const querySchema = z.object({
 });
 
 export async function GET(req: Request) {
+  if (!isDatabaseEnvReady()) {
+    return NextResponse.json(
+      { error: "الخدمة في وضع التجهيز حالياً." },
+      { status: 503 }
+    );
+  }
+
+  const siteConfig = await getSiteConfig();
+  if (!isVisibilityEnabled(siteConfig, "page_mushaf")) {
+    return NextResponse.json(
+      { error: "خدمة البحث في المصحف غير مفعّلة حالياً." },
+      { status: 404 }
+    );
+  }
+
   const ipHash = hashClientIpFromRequest(req);
   const rl = await consumeRateLimit({
     bucketKey: `mushaf-search:${ipHash}`,

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { normalizeYouTubeSource } from "@/lib/media/youtube";
 import { ayahRefsArraySchema } from "@/lib/quran/refs";
 
 export const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -69,6 +70,11 @@ export const courseFormSchema = z.object({
   sortOrder: z.coerce.number().int().min(0).max(9999).default(0),
   status: contentStatusSchema.default("draft"),
   isFeatured: z.boolean().default(false),
+  videoOpenMode: z
+    .enum(["embed", "external"])
+    .nullable()
+    .optional()
+    .default(null),
 });
 
 export type CourseFormInput = z.infer<typeof courseFormSchema>;
@@ -83,13 +89,21 @@ export const moduleFormSchema = z.object({
 
 export type ModuleFormInput = z.infer<typeof moduleFormSchema>;
 
-const optionalHttpsUrlSchema = z
+const optionalYouTubeSourceSchema = z
   .string()
   .trim()
-  .refine(
-    (val) => val === "" || val.startsWith("https://"),
-    "رابط الفيديو الخارجي يجب أن يبدأ بـ https://"
-  );
+  .transform((val, ctx) => {
+    if (!val) return "";
+    const parsed = normalizeYouTubeSource(val);
+    if (!parsed.ok) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: parsed.error,
+      });
+      return z.NEVER;
+    }
+    return parsed.data.canonicalWatchUrl;
+  });
 
 export const lessonFormSchema = z.object({
   id: z.string().uuid().optional(),
@@ -105,7 +119,7 @@ export const lessonFormSchema = z.object({
   descriptionAr: z.string().trim().max(1000).optional().default(""),
   lessonType: z.enum(["video", "audio", "article", "quiz"]).default("video"),
   contentHtml: z.string().trim().max(30000).optional().default(""),
-  externalVideoUrl: optionalHttpsUrlSchema.default(""),
+  externalVideoUrl: optionalYouTubeSourceSchema.default(""),
   audioMediaId: z.string().uuid().nullable().default(null),
   durationSeconds: z.coerce.number().int().min(0).max(86400).default(0),
   isFreePreview: z.boolean().default(false),

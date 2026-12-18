@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { isVisibilityEnabled } from "@/config/site";
 import { MushafReaderClient } from "@/features/mushaf/mushaf-reader-client";
 import { getAuthSessionContext } from "@/lib/auth/session";
 import {
@@ -43,6 +44,10 @@ export default async function MushafPage({
     getMushafCatalogData(),
     getPublishedMultiRiwayaCatalog(),
   ]);
+
+  if (!isVisibilityEnabled(siteConfig, "page_mushaf")) {
+    notFound();
+  }
 
   if (!siteConfig.publicMushafEnabled && !ctx) {
     redirect("/login?redirect=/mushaf");
@@ -131,6 +136,10 @@ export default async function MushafPage({
       initialUserState={userState}
       highlightVerseKey={highlightVerse}
       numeralStyle={siteConfig.numeralStyle}
+      showRiwayaSelectors={isVisibilityEnabled(
+        siteConfig,
+        "mushaf_riwaya_selectors"
+      )}
       loadError={pageData.loadError ?? catalog.loadError}
     />
   );

@@ -33,6 +33,7 @@ export interface CourseItem {
   sortOrder: number;
   status: ContentStatusValue;
   isFeatured: boolean;
+  videoOpenMode: "embed" | "external" | null;
 }
 
 export interface ModuleItem {

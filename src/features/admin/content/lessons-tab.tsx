@@ -259,11 +259,11 @@ export function LessonsTab({
 
             <div className="grid gap-3 sm:grid-cols-2">
               <input
-                type="url"
+                type="text"
                 dir="ltr"
                 value={lessonExternalVideoUrl}
                 onChange={(e) => setLessonExternalVideoUrl(e.target.value)}
-                placeholder="رابط الفيديو الطويل الخارجي (https://...)"
+                placeholder="رابط يوتيوب (youtube.com / youtu.be) أو معرّف الفيديو (١١ حرفاً)"
                 className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-sm"
               />
               <select

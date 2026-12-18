@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { EmptyState } from "@/components/shared/empty-state";
 import { GoldHairline } from "@/components/shared/gold-hairline";
+import { isVisibilityEnabled } from "@/config/site";
 import { formatDigits } from "@/lib/numerals";
 import { getSiteConfig } from "@/lib/supabase/site-settings";
 import { getPublishedTrackWithCourses } from "@/lib/supabase/tracks";
@@ -35,6 +36,10 @@ export default async function TrackDetailPage({
     getSiteConfig(),
     getPublishedTrackWithCourses(slug),
   ]);
+
+  if (!isVisibilityEnabled(siteConfig, "page_courses")) {
+    notFound();
+  }
 
   if (!data) {
     notFound();

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { LAUNCH_MODE_VISIBILITY_DEFAULTS } from "@/config/visibility";
 import {
   createRoleSchema,
   updateSiteSettingsSchema,
@@ -32,9 +33,48 @@ describe("Admin Zod schemas", () => {
       logoLightMediaId: null,
       logoDarkMediaId: null,
       faviconMediaId: null,
+      visibilityRegistry: { ...LAUNCH_MODE_VISIBILITY_DEFAULTS },
+      whatsappNumber: "",
+      whatsappMessageTemplate:
+        "السلام عليكم، أرغب في الاشتراك في دورة: {course_title}",
+      defaultVideoOpenMode: "embed",
+      videoCompletionThresholdPct: 80,
     });
 
     expect(parsed.success).toBe(true);
+
+    const invalidWa = updateSiteSettingsSchema.safeParse({
+      platformNameAr: "أثر القرآن",
+      platformNameEn: "Athar Al-Quran",
+      taglineAr: "أكاديمية تعليم القرآن الكريم",
+      colorPreset: "navy_gold",
+      defaultLocale: "ar",
+      numeralStyle: "arabic_indic",
+      contactEmail: "",
+      contactPhone: "",
+      socialLinks: {
+        youtube: "",
+        telegram: "",
+        whatsapp: "",
+        x: "",
+        instagram: "",
+        facebook: "",
+      },
+      paymentProvider: "paymob",
+      googleOAuthEnabled: false,
+      stripeEnabled: false,
+      publicMushaf: true,
+      maintenanceMode: false,
+      logoLightMediaId: null,
+      logoDarkMediaId: null,
+      faviconMediaId: null,
+      visibilityRegistry: { ...LAUNCH_MODE_VISIBILITY_DEFAULTS },
+      whatsappNumber: "invalid-phone",
+      whatsappMessageTemplate: "test",
+      defaultVideoOpenMode: "embed",
+      videoCompletionThresholdPct: 80,
+    });
+    expect(invalidWa.success).toBe(false);
   });
 
   it("rejects unsafe custom role slugs", () => {

@@ -195,7 +195,7 @@ describe("Phase 3b Learning Engine (Quiz Grading, MediaProvider, Ayah Refs)", ()
     expect(yt.ok).toBe(true);
     if (yt.ok) {
       expect(yt.embedUrl).toBe(
-        "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0"
+        "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0&playsinline=1&enablejsapi=1"
       );
       expect(yt.providerName).toBe("youtube");
     }

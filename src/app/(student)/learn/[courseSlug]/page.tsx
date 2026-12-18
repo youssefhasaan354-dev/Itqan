@@ -1,7 +1,11 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { ComingSoonScreen } from "@/components/shared/coming-soon-screen";
+import { isDatabaseEnvReady } from "@/config/public-env";
+import { DEFAULT_SITE_CONFIG, isVisibilityEnabled } from "@/config/site";
 import { getAuthSessionContext } from "@/lib/auth/session";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { getSiteConfig } from "@/lib/supabase/site-settings";
 
 export const dynamic = "force-dynamic";
 
@@ -10,6 +14,18 @@ export default async function LearnCourseIndexPage({
 }: {
   params: Promise<{ courseSlug: string }>;
 }) {
+  if (!isDatabaseEnvReady()) {
+    return <ComingSoonScreen siteConfig={DEFAULT_SITE_CONFIG} />;
+  }
+
+  const siteConfig = await getSiteConfig();
+  if (
+    !isVisibilityEnabled(siteConfig, "page_student_dashboard") ||
+    !isVisibilityEnabled(siteConfig, "page_courses")
+  ) {
+    notFound();
+  }
+
   const { courseSlug } = await params;
   const ctx = await getAuthSessionContext();
   const admin = createSupabaseAdminClient();

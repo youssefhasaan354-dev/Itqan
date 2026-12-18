@@ -1,6 +1,26 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/config/public-env", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/config/public-env")>();
+  return { ...actual, isDatabaseEnvReady: () => true };
+});
+vi.mock("@/lib/supabase/site-settings", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/lib/supabase/site-settings")>();
+  const { DEFAULT_SITE_CONFIG } = await import("@/config/site");
+  return {
+    ...actual,
+    getSiteConfig: async () => ({
+      ...DEFAULT_SITE_CONFIG,
+      visibilityRegistry: {
+        ...DEFAULT_SITE_CONFIG.visibilityRegistry,
+        online_payments_enabled: true,
+        page_orders_checkout: true,
+      },
+    }),
+  };
+});
 
 import { signMockWebhookPayload } from "@/lib/payments/providers/mock-provider";
 

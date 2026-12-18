@@ -1,6 +1,7 @@
 import "server-only";
 
 import { getAuthorizedLessonMediaUrl } from "@/lib/media/signed-url";
+import { normalizeYouTubeSource } from "@/lib/media/youtube";
 
 export type ResolvedMediaPlayback =
   | {
@@ -14,6 +15,8 @@ export type ResolvedMediaPlayback =
       ok: true;
       mode: "external_embed";
       embedUrl: string;
+      watchUrl: string;
+      videoId: string | null;
       providerName: "youtube" | "vimeo" | "bunny";
       canAutoRefresh: false;
     }
@@ -31,7 +34,6 @@ export interface MediaProvider {
   }): Promise<ResolvedMediaPlayback>;
 }
 
-const YOUTUBE_ID_RE = /^[A-Za-z0-9_-]{6,20}$/;
 const VIMEO_ID_RE = /^\d{4,15}$/;
 
 /**
@@ -42,6 +44,8 @@ export function normalizeSafeExternalVideoEmbed(rawUrl: string):
   | {
       ok: true;
       embedUrl: string;
+      watchUrl: string;
+      videoId: string | null;
       providerName: "youtube" | "vimeo" | "bunny";
     }
   | { ok: false; error: string } {
@@ -50,11 +54,22 @@ export function normalizeSafeExternalVideoEmbed(rawUrl: string):
     return { ok: false, error: "رابط الفيديو الخارجي فارغ." };
   }
 
+  const yt = normalizeYouTubeSource(trimmed);
+  if (yt.ok) {
+    return {
+      ok: true,
+      embedUrl: yt.data.embedUrl,
+      watchUrl: yt.data.canonicalWatchUrl,
+      videoId: yt.data.videoId,
+      providerName: "youtube",
+    };
+  }
+
   let parsed: URL;
   try {
     parsed = new URL(trimmed);
   } catch {
-    return { ok: false, error: "صيغة رابط الفيديو الخارجي غير صالحة." };
+    return { ok: false, error: yt.error };
   }
 
   if (parsed.protocol !== "https:") {
@@ -62,42 +77,15 @@ export function normalizeSafeExternalVideoEmbed(rawUrl: string):
   }
 
   const host = parsed.hostname.toLowerCase();
-
-  // YouTube / YouTube Nocookie
   if (
     host === "www.youtube.com" ||
     host === "youtube.com" ||
     host === "m.youtube.com" ||
     host === "www.youtube-nocookie.com" ||
-    host === "youtube-nocookie.com"
+    host === "youtube-nocookie.com" ||
+    host === "youtu.be"
   ) {
-    let videoId = parsed.searchParams.get("v") ?? "";
-    if (!videoId && parsed.pathname.startsWith("/embed/")) {
-      videoId = parsed.pathname.slice("/embed/".length).split("/")[0] ?? "";
-    }
-    if (!videoId && parsed.pathname.startsWith("/shorts/")) {
-      videoId = parsed.pathname.slice("/shorts/".length).split("/")[0] ?? "";
-    }
-    if (!YOUTUBE_ID_RE.test(videoId)) {
-      return { ok: false, error: "تعذر استخراج معرّف فيديو YouTube الصالح." };
-    }
-    return {
-      ok: true,
-      embedUrl: `https://www.youtube-nocookie.com/embed/${videoId}?rel=0`,
-      providerName: "youtube",
-    };
-  }
-
-  if (host === "youtu.be") {
-    const videoId = parsed.pathname.replace(/^\/+/, "").split("/")[0] ?? "";
-    if (!YOUTUBE_ID_RE.test(videoId)) {
-      return { ok: false, error: "رابط youtu.be غير صالح." };
-    }
-    return {
-      ok: true,
-      embedUrl: `https://www.youtube-nocookie.com/embed/${videoId}?rel=0`,
-      providerName: "youtube",
-    };
+    return { ok: false, error: yt.error };
   }
 
   // Vimeo
@@ -115,6 +103,8 @@ export function normalizeSafeExternalVideoEmbed(rawUrl: string):
     return {
       ok: true,
       embedUrl: `https://player.vimeo.com/video/${idCandidate}`,
+      watchUrl: `https://vimeo.com/${idCandidate}`,
+      videoId: null,
       providerName: "vimeo",
     };
   }
@@ -126,6 +116,8 @@ export function normalizeSafeExternalVideoEmbed(rawUrl: string):
       return {
         ok: true,
         embedUrl: `https://iframe.mediadelivery.net/embed/${encodeURIComponent(parts[1])}/${encodeURIComponent(parts[2])}`,
+        watchUrl: trimmed,
+        videoId: null,
         providerName: "bunny",
       };
     }
@@ -135,7 +127,7 @@ export function normalizeSafeExternalVideoEmbed(rawUrl: string):
   return {
     ok: false,
     error:
-      "مزود الفيديو الخارجي غير مدعوم في المنصة (YouTube / Vimeo / Bunny فقط).",
+      "يُسمح فقط بروابط YouTube (youtube.com أو youtu.be) أو معرّف الفيديو الصالح.",
   };
 }
 
@@ -188,6 +180,8 @@ export class ExternalVideoMediaProvider implements MediaProvider {
       ok: true,
       mode: "external_embed",
       embedUrl: normalized.embedUrl,
+      watchUrl: normalized.watchUrl,
+      videoId: normalized.videoId,
       providerName: normalized.providerName,
       canAutoRefresh: false,
     };

@@ -160,6 +160,11 @@ export type Database = {
           default_locale: string;
           numeral_style: "western" | "arabic_indic";
           project_environment: "development" | "staging" | "production";
+          visibility_registry: Json;
+          whatsapp_number: string;
+          whatsapp_message_template: string;
+          default_video_open_mode: "embed" | "external";
+          video_completion_threshold_pct: number;
           updated_by: string | null;
           updated_at: string;
         };
@@ -183,6 +188,11 @@ export type Database = {
           default_locale?: string;
           numeral_style?: "western" | "arabic_indic";
           project_environment?: "development" | "staging" | "production";
+          visibility_registry?: Json;
+          whatsapp_number?: string;
+          whatsapp_message_template?: string;
+          default_video_open_mode?: "embed" | "external";
+          video_completion_threshold_pct?: number;
           updated_by?: string | null;
         };
         Update: {
@@ -204,6 +214,11 @@ export type Database = {
           default_locale?: string;
           numeral_style?: "western" | "arabic_indic";
           project_environment?: "development" | "staging" | "production";
+          visibility_registry?: Json;
+          whatsapp_number?: string;
+          whatsapp_message_template?: string;
+          default_video_open_mode?: "embed" | "external";
+          video_completion_threshold_pct?: number;
           updated_by?: string | null;
           updated_at?: string;
         };
@@ -841,6 +856,7 @@ export type Database = {
           is_demo: boolean;
           seo_title_ar: string | null;
           seo_description_ar: string | null;
+          video_open_mode: "embed" | "external" | null;
           created_by: string | null;
           created_at: string;
           updated_at: string;
@@ -868,6 +884,7 @@ export type Database = {
           is_demo?: boolean;
           seo_title_ar?: string | null;
           seo_description_ar?: string | null;
+          video_open_mode?: "embed" | "external" | null;
           created_by?: string | null;
         };
         Update: {
@@ -891,6 +908,7 @@ export type Database = {
           is_demo?: boolean;
           seo_title_ar?: string | null;
           seo_description_ar?: string | null;
+          video_open_mode?: "embed" | "external" | null;
           created_by?: string | null;
           deleted_at?: string | null;
         };
@@ -2247,6 +2265,11 @@ export type Database = {
           logo_light_path: string | null;
           logo_dark_path: string | null;
           favicon_path: string | null;
+          visibility_registry: Json;
+          whatsapp_number: string;
+          whatsapp_message_template: string;
+          default_video_open_mode: "embed" | "external";
+          video_completion_threshold_pct: number;
         };
         Relationships: [];
       };

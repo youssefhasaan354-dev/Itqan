@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { getPublicEnv } from "@/config/env";
+import { isDatabaseEnvReady } from "@/config/public-env";
 import { writeAuditLog } from "@/lib/audit";
 import { assertActionPermission } from "@/lib/auth/session";
 import { validateBrandImageBytes } from "@/lib/security/file-validation";
@@ -9,6 +10,13 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 const ALLOWED_SLOTS = new Set(["logo_light", "logo_dark", "favicon"]);
 
 export async function POST(request: NextRequest) {
+  if (!isDatabaseEnvReady()) {
+    return NextResponse.json(
+      { error: "النظام في وضع التجهيز حالياً." },
+      { status: 503 }
+    );
+  }
+
   const auth = await assertActionPermission("settings.write");
   if (!auth.ok) {
     return NextResponse.json({ error: auth.error }, { status: 403 });

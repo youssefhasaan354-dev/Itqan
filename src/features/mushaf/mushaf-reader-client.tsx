@@ -80,6 +80,7 @@ interface MushafReaderClientProps {
   initialUserState: MushafUserState;
   highlightVerseKey?: string | null;
   numeralStyle: NumeralStyle;
+  showRiwayaSelectors?: boolean;
   loadError?: string | null;
 }
 
@@ -127,6 +128,7 @@ export function MushafReaderClient({
   initialUserState,
   highlightVerseKey = null,
   numeralStyle,
+  showRiwayaSelectors = false,
   loadError = null,
 }: MushafReaderClientProps) {
   const router = useRouter();
@@ -493,47 +495,54 @@ export function MushafReaderClient({
           </div>
         </div>
 
-        {/* Riwaya & Edition Row */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <select
-              aria-label="اختر الرواية"
-              value={activeRiwayaSlug}
-              onChange={(e) => {
-                const nextRiwaya = e.target.value;
-                navigateToPage(1, undefined, nextRiwaya, "");
-              }}
-              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-1.5 text-xs font-medium"
-            >
-              {riwayat.map((r) => (
-                <option key={r.slug} value={r.slug}>
-                  الرواية: {r.nameAr}
-                </option>
-              ))}
-            </select>
+        {/* Riwaya & Edition Row (hidden until selector flag is enabled) */}
+        {showRiwayaSelectors && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                aria-label="اختر الرواية"
+                value={activeRiwayaSlug}
+                onChange={(e) => {
+                  const nextRiwaya = e.target.value;
+                  navigateToPage(1, undefined, nextRiwaya, "");
+                }}
+                className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-1.5 text-xs font-medium"
+              >
+                {riwayat.map((r) => (
+                  <option key={r.slug} value={r.slug}>
+                    الرواية: {r.nameAr}
+                  </option>
+                ))}
+              </select>
 
-            <select
-              aria-label="اختر طبعة المصحف"
-              value={activeEdition.slug}
-              onChange={(e) => {
-                navigateToPage(1, undefined, activeRiwayaSlug, e.target.value);
-              }}
-              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-1.5 text-xs font-medium"
-            >
-              {editions.map((ed) => (
-                <option key={ed.slug} value={ed.slug}>
-                  الطبعة: {ed.nameAr}
-                </option>
-              ))}
-            </select>
+              <select
+                aria-label="اختر طبعة المصحف"
+                value={activeEdition.slug}
+                onChange={(e) => {
+                  navigateToPage(
+                    1,
+                    undefined,
+                    activeRiwayaSlug,
+                    e.target.value
+                  );
+                }}
+                className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-1.5 text-xs font-medium"
+              >
+                {editions.map((ed) => (
+                  <option key={ed.slug} value={ed.slug}>
+                    الطبعة: {ed.nameAr}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <span className="text-[11px] text-[var(--text-muted)]">
+              {riwayat.length <= 1
+                ? "حفص عن عاصم هو المصحف الافتراضي الموثَّق — لم تُنشر روايات إضافية بعد."
+                : activeEdition.layoutSource}
+            </span>
           </div>
-
-          <span className="text-[11px] text-[var(--text-muted)]">
-            {riwayat.length <= 1
-              ? "حفص عن عاصم هو المصحف الافتراضي الموثَّق — لم تُنشر روايات إضافية بعد."
-              : activeEdition.layoutSource}
-          </span>
-        </div>
+        )}
 
         {/* Navigation Row: Surah, Juz, Page Jump, Prev/Next, and Search */}
         <div className="grid gap-3 border-t border-[var(--border-subtle)] pt-3 md:grid-cols-[auto_auto_auto_1fr]">

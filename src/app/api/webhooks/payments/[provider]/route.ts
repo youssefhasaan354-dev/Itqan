@@ -1,15 +1,32 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
+import { isDatabaseEnvReady } from "@/config/public-env";
+import { isOnlinePaymentsEnabled } from "@/config/site";
 import { applyVerifiedOrderTransition } from "@/lib/payments/order-service";
 import { isMockPaymentRuntimeAllowed } from "@/lib/payments/mock-guard";
 import { getPaymentProvider } from "@/lib/payments/registry";
 import { consumeRateLimit } from "@/lib/security/rate-limit";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { getSiteConfig } from "@/lib/supabase/site-settings";
 
 export async function POST(
   request: Request,
   context: { params: Promise<{ provider: string }> }
 ) {
+  if (!isDatabaseEnvReady()) {
+    return NextResponse.json(
+      { error: "النظام في وضع التجهيز حالياً." },
+      { status: 503 }
+    );
+  }
+
+  const siteConfig = await getSiteConfig();
+  if (!isOnlinePaymentsEnabled(siteConfig)) {
+    return NextResponse.json(
+      { error: "بوابات الدفع الإلكتروني معطّلة حالياً." },
+      { status: 404 }
+    );
+  }
   const { provider: providerParam } = await context.params;
   const providerId = providerParam.trim().toLowerCase();
   if (

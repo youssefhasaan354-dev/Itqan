@@ -1,15 +1,32 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
+import { getServerEnv } from "@/config/env";
 import {
   getMissingSupabaseEnvVarNames,
   getPublicEnv,
   isSupabaseConfigured,
 } from "@/config/public-env";
+import { verifyCronAuthorization } from "@/lib/media/cleanup";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const { searchParams } = new URL(request.url);
+  if (searchParams.get("cron") === "1") {
+    const { CRON_SECRET } = getServerEnv();
+    const authHeader = request.headers.get("authorization");
+    if (!verifyCronAuthorization(authHeader, CRON_SECRET)) {
+      return NextResponse.json(
+        { status: "unauthorized", error: "Unauthorized cron invocation" },
+        {
+          status: 401,
+          headers: { "Cache-Control": "no-store, max-age=0" },
+        }
+      );
+    }
+  }
+
   const pubEnv = getPublicEnv();
   const missingEnvVars = getMissingSupabaseEnvVarNames();
   const supabaseConfigured =
@@ -67,6 +84,9 @@ export async function GET() {
       siteSettingsLoaded,
       timestamp: new Date().toISOString(),
     },
-    { status: healthy ? 200 : 503 }
+    {
+      status: healthy ? 200 : 503,
+      headers: { "Cache-Control": "no-store, max-age=0" },
+    }
   );
 }

@@ -9,10 +9,13 @@ import { Navbar } from "@/components/layout/navbar";
 import { MotionProvider } from "@/components/providers/motion-provider";
 import { QueryProvider } from "@/components/providers/query-provider";
 import { ThemeProvider } from "@/components/providers/theme-provider";
-import { getPublicEnv } from "@/config/public-env";
+import { getPublicEnv, isDatabaseEnvReady } from "@/config/public-env";
+import { DEFAULT_SITE_CONFIG } from "@/config/site";
 import { canAccessAdminArea, getAuthSessionContext } from "@/lib/auth/session";
 import { getSiteConfig } from "@/lib/supabase/site-settings";
 import "./globals.css";
+
+export const dynamic = "force-dynamic";
 
 const ibmPlexArabic = localFont({
   src: [
@@ -78,7 +81,8 @@ const uthmaniHafs = localFont({
 });
 
 export async function generateMetadata(): Promise<Metadata> {
-  const siteConfig = await getSiteConfig();
+  const envReady = isDatabaseEnvReady();
+  const siteConfig = envReady ? await getSiteConfig() : DEFAULT_SITE_CONFIG;
   const appUrl = getPublicEnv().NEXT_PUBLIC_APP_URL;
   const ogVersion = encodeURIComponent(
     `${siteConfig.platformNameAr}:${siteConfig.logoLightUrl ?? "text"}`
@@ -87,6 +91,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
   return {
     metadataBase: new URL(appUrl),
+    robots: envReady ? undefined : { index: false, follow: false },
     title: {
       default: fullHomeTitle,
       template: `%s | ${siteConfig.platformNameAr}`,
@@ -134,9 +139,10 @@ export default async function RootLayout({
   const locale = await getLocale();
   const messages = await getMessages();
   const tCommon = await getTranslations("common");
-  const siteConfig = await getSiteConfig();
+  const envReady = isDatabaseEnvReady();
+  const siteConfig = envReady ? await getSiteConfig() : DEFAULT_SITE_CONFIG;
 
-  const authCtx = await getAuthSessionContext();
+  const authCtx = envReady ? await getAuthSessionContext() : null;
   const isAuthenticated = Boolean(authCtx);
   const canAccessAdmin = Boolean(
     authCtx && canAccessAdminArea(authCtx.effectiveUser)
@@ -174,11 +180,12 @@ export default async function RootLayout({
                   siteConfig={siteConfig}
                   isAuthenticated={isAuthenticated}
                   canAccessAdmin={canAccessAdmin}
+                  envReady={envReady}
                 />
                 <main id="main-content" className="flex-1">
                   {children}
                 </main>
-                <Footer siteConfig={siteConfig} />
+                <Footer siteConfig={siteConfig} envReady={envReady} />
               </MotionProvider>
             </QueryProvider>
           </ThemeProvider>

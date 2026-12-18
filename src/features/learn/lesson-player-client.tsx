@@ -8,6 +8,7 @@ import {
   ChevronRight,
   Circle,
   Download,
+  ExternalLink,
   FileText,
   Gauge,
   PlayCircle,
@@ -23,6 +24,7 @@ import {
   QuizEngineClient,
   type StudentQuizPayload,
 } from "@/features/learn/quiz-engine-client";
+import { YouTubeEmbedPlayer } from "@/features/learn/youtube-embed-player";
 import {
   fetchFreshLessonMediaUrl,
   useSignedLessonMedia,
@@ -57,6 +59,7 @@ export function LessonPlayerClient({
   prevLessonId,
   nextLessonId,
   initialVideoPlayback,
+  videoCompletionThresholdPct = 80,
   initialAudioUrl,
   initialAudioExpiresIn,
   resources,
@@ -93,9 +96,12 @@ export function LessonPlayerClient({
     | {
         mode: "external_embed";
         embedUrl: string;
+        watchUrl: string;
         providerName: string;
+        openMode: "embed" | "external";
       }
     | null;
+  videoCompletionThresholdPct?: number;
   initialAudioUrl: string | null;
   initialAudioExpiresIn: number | null;
   resources: LessonResourceItem[];
@@ -342,6 +348,42 @@ export function LessonPlayerClient({
                   className="aspect-video w-full rounded-xl bg-black"
                 />
               )
+            ) : initialVideoPlayback.providerName === "youtube" &&
+              initialVideoPlayback.openMode === "external" ? (
+              <div className="flex flex-col items-center justify-center gap-4 rounded-xl border border-dashed border-[var(--border-gold)] bg-[var(--bg-primary)] p-8 text-center">
+                <PlayCircle
+                  className="h-10 w-10 text-[var(--accent-gold)]"
+                  aria-hidden="true"
+                />
+                <div className="space-y-1">
+                  <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
+                    مشاهدة الدرس عبر يوتيوب
+                  </h2>
+                  <p className="text-xs text-[var(--text-muted)]">
+                    تُفتح هذه الحلقة مباشرة على منصة يوتيوب، ثم يمكنك تسجيل إتمام
+                    الدرس ومراجعة الآيات والملاحظات والاختبار هنا.
+                  </p>
+                </div>
+                <a
+                  href={initialVideoPlayback.watchUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent-primary)] px-6 py-3 text-sm font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90"
+                >
+                  <span>فتح الدرس في يوتيوب</span>
+                  <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                </a>
+              </div>
+            ) : initialVideoPlayback.providerName === "youtube" ? (
+              <YouTubeEmbedPlayer
+                embedUrl={initialVideoPlayback.embedUrl}
+                titleAr={lesson.titleAr}
+                initialWatchedSeconds={initialProgress.watchedSeconds}
+                initialCompleted={completed}
+                completionThresholdPct={videoCompletionThresholdPct}
+                isEnrolled={isEnrolled}
+                onSaveProgress={(sec, done) => void persistProgress(sec, done)}
+              />
             ) : (
               <iframe
                 src={initialVideoPlayback.embedUrl}

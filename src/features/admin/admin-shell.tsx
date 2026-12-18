@@ -32,6 +32,8 @@ interface AdminShellProps {
   actorRoleAr: string;
   permissions: string[];
   isSuperAdmin: boolean;
+  liveSessionsEnabled?: boolean;
+  onlinePaymentsEnabled?: boolean;
 }
 
 interface NavItem {
@@ -144,6 +146,8 @@ export function AdminShell({
   actorRoleAr,
   permissions,
   isSuperAdmin,
+  liveSessionsEnabled = false,
+  onlinePaymentsEnabled = false,
 }: AdminShellProps) {
   const t = useTranslations("admin");
   const pathname = usePathname();
@@ -154,13 +158,18 @@ export function AdminShell({
 
   const visibleItems = useMemo(
     () =>
-      ADMIN_NAV_ITEMS.filter(
-        (item) =>
+      ADMIN_NAV_ITEMS.filter((item) => {
+        if (item.href === "/admin/sessions" && !liveSessionsEnabled) {
+          return false;
+        }
+        void onlinePaymentsEnabled;
+        return (
           !item.requiredPerm ||
           isSuperAdmin ||
           permissions.includes(item.requiredPerm)
-      ),
-    [isSuperAdmin, permissions]
+        );
+      }),
+    [isSuperAdmin, liveSessionsEnabled, onlinePaymentsEnabled, permissions]
   );
 
   const filteredPaletteItems = useMemo(() => {

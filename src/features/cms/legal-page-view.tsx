@@ -1,3 +1,5 @@
+import { notFound } from "next/navigation";
+import { isVisibilityEnabled } from "@/config/site";
 import { sanitizeRichHtml } from "@/lib/security/html-sanitizer";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getSiteConfig } from "@/lib/supabase/site-settings";
@@ -9,10 +11,12 @@ export async function LegalPageView({
   pageKey: "privacy" | "terms";
   fallbackTitle: string;
 }) {
-  const [supabase, siteConfig] = await Promise.all([
-    createSupabaseServerClient(),
-    getSiteConfig(),
-  ]);
+  const siteConfig = await getSiteConfig();
+  if (!isVisibilityEnabled(siteConfig, "page_privacy_terms")) {
+    notFound();
+  }
+
+  const supabase = await createSupabaseServerClient();
   const res = supabase
     ? await supabase
         .from("pages_content")

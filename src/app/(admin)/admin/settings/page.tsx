@@ -1,9 +1,11 @@
 import { getPublicEnv } from "@/config/env";
 import { DEFAULT_SITE_CONFIG } from "@/config/site";
+import { mergeVisibilityRegistry } from "@/config/visibility";
 import { SettingsClient } from "@/features/admin/settings-client";
 import { requireAdminPageAccess } from "@/lib/auth/session";
 import { getIntegrationsReadiness } from "@/lib/payments/status";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { DEFAULT_WHATSAPP_MESSAGE_TEMPLATE } from "@/lib/whatsapp";
 
 function asStringRecord(val: unknown): Record<string, unknown> {
   if (typeof val === "object" && val !== null && !Array.isArray(val)) {
@@ -70,6 +72,14 @@ export default async function AdminSettingsPage() {
         logoLightMediaId: row?.logo_light_media_id ?? null,
         logoDarkMediaId: row?.logo_dark_media_id ?? null,
         faviconMediaId: row?.favicon_media_id ?? null,
+        visibilityRegistry: mergeVisibilityRegistry(row?.visibility_registry),
+        whatsappNumber: row?.whatsapp_number ?? "",
+        whatsappMessageTemplate:
+          row?.whatsapp_message_template?.trim() ||
+          DEFAULT_WHATSAPP_MESSAGE_TEMPLATE,
+        defaultVideoOpenMode:
+          row?.default_video_open_mode === "external" ? "external" : "embed",
+        videoCompletionThresholdPct: row?.video_completion_threshold_pct ?? 80,
       }}
       initialAssetUrls={{
         logoLight: buildUrl(publicView?.logo_light_path),

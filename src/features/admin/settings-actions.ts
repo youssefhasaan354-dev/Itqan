@@ -2,9 +2,14 @@
 
 import { revalidatePath, revalidateTag } from "next/cache";
 import { updateSiteSettingsSchema } from "@/features/admin/schemas";
+import { mergeVisibilityRegistry } from "@/config/visibility";
 import { writeAuditLog } from "@/lib/audit";
 import { assertActionPermission } from "@/lib/auth/session";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import {
+  DEFAULT_WHATSAPP_MESSAGE_TEMPLATE,
+  normalizeWhatsAppNumber,
+} from "@/lib/whatsapp";
 import type { ActionResult } from "./rbac-actions";
 
 export async function updateSiteSettingsAction(
@@ -27,7 +32,7 @@ export async function updateSiteSettingsAction(
   const { data: beforeRow } = await admin
     .from("site_settings")
     .select(
-      "platform_name_ar, platform_name_en, tagline_ar, color_preset, default_locale, numeral_style, contact_email, contact_phone, social_links, payment_provider, feature_toggles, maintenance_mode, logo_light_media_id, logo_dark_media_id, favicon_media_id"
+      "platform_name_ar, platform_name_en, tagline_ar, color_preset, default_locale, numeral_style, contact_email, contact_phone, social_links, payment_provider, feature_toggles, maintenance_mode, logo_light_media_id, logo_dark_media_id, favicon_media_id, visibility_registry, whatsapp_number, whatsapp_message_template, default_video_open_mode, video_completion_threshold_pct"
     )
     .eq("id", 1)
     .single();
@@ -61,6 +66,12 @@ export async function updateSiteSettingsAction(
     logo_light_media_id: input.logoLightMediaId,
     logo_dark_media_id: input.logoDarkMediaId,
     favicon_media_id: input.faviconMediaId,
+    visibility_registry: mergeVisibilityRegistry(input.visibilityRegistry),
+    whatsapp_number: normalizeWhatsAppNumber(input.whatsappNumber),
+    whatsapp_message_template:
+      input.whatsappMessageTemplate.trim() || DEFAULT_WHATSAPP_MESSAGE_TEMPLATE,
+    default_video_open_mode: input.defaultVideoOpenMode,
+    video_completion_threshold_pct: input.videoCompletionThresholdPct,
     updated_by: auth.ctx.effectiveUser.userId,
     updated_at: new Date().toISOString(),
   };
@@ -86,6 +97,10 @@ export async function updateSiteSettingsAction(
 
   revalidateTag("site-settings");
   revalidatePath("/", "layout");
+  revalidatePath("/courses");
+  revalidatePath("/mushaf");
+  revalidatePath("/dashboard");
+  revalidatePath("/sitemap.xml");
   revalidatePath("/api/og");
   revalidatePath("/admin/settings");
 

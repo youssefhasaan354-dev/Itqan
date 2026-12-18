@@ -62,3 +62,16 @@ export function getMissingSupabaseEnvVarNames(): string[] {
   }
   return missing;
 }
+
+/**
+ * Server-side check proving ALL 3 required Supabase env vars are set.
+ * When false in production/deployed environments, public routes show the
+ * branded "الموقع قيد التجهيز" coming-soon screen and admin/API fail closed.
+ */
+export function isDatabaseEnvReady(): boolean {
+  return (
+    Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL?.trim()) &&
+    Boolean(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim()) &&
+    Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY?.trim())
+  );
+}

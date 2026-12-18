@@ -93,3 +93,21 @@
    - **واجهة Next.js (Vercel):** استخدم Instant Rollback في Vercel للعودة فوراً إلى آخر نشر مستقر عند ظهور خطأ برمجي.
    - **قاعدة البيانات:** لا تحذف أو تعدّل ترحيلاً مطبَّقاً؛ أنشئ ترحيلاً تصحيحياً جديداً، أو استعد النسخة الاحتياطية المأخوذة قبل الترقية عند تغييرات المخطط الحرجة.
    - **إيقاف الطوارئ:** فعّل وضع الصيانة من `/admin/settings` إذا لزم عزل الزوار أثناء الاستعادة.
+
+## إبقاء القاعدة نشطة والنسخ الاحتياطي (Supabase Keep-Alive & Logical Backups)
+
+- **إيقاف الخطة المجانية في Supabase (Free-Tier Pausing):** تقوم مشاريع Supabase المجانية بإيقاف القاعدة مؤقتاً بعد ~7 أيام من عدم النشاط. لتقليل احتمالية الإيقاف على خطة Hobby:
+  - تم ضبط مهمة Vercel Cron يومية (`/api/health?cron=1` محمية بـ `CRON_SECRET`) بالإضافة إلى مسار عمل GitHub Actions يومي (`.github/workflows/keep-alive.yml`).
+  - **تنبيه مستودعات GitHub العامة:** قد يعطّل GitHub مهام الجدولة التلقائية (`schedule`) في المستودعات العامة بعد **60 يوماً** من انعدام النشاط البرمجي في المستودع؛ يُرجى مراجعة تبويب Actions وإعادة تفعيل الجدولة أو عمل Commit دوري.
+  - **الاستعادة من الإيقاف (Resume):** عند توقف مشروع Supabase مجاني، افتح لوحة Supabase واضغط **Restore / Resume project** وانتظر دقائق حتى يعود الاتصال، أو انتقل إلى خطة **Supabase Pro** لإلغاء الإيقاف التلقائي نهائياً وضمان استمرارية الإنتاج دون انقطاع.
+- **النسخ الاحتياطي المنطقي والاستعادة (Backup & Restore):**
+  - تشغيل نسخة احتياطية فورية (مضغوطة بصيغة `.sql.gz`):
+    ```bash
+    BACKUP_DATABASE_URL="postgresql://..." pnpm backup:db
+    ```
+  - يعمل أيضاً أسبوعياً عبر `.github/workflows/backup-db.yml` ويحفظ النسخة كـ Artifact خاص في GitHub Actions (يتطلب تعيين `BACKUP_DATABASE_URL` في أسرار المستودع).
+  - **الاستعادة من ملف `.sql.gz`:** فك الضغط ثم طبّق الملف على مشروع Postgres جديد:
+    ```bash
+    gzip -d .backups/athar-db-*.sql.gz
+    psql "$TARGET_DATABASE_URL" -f .backups/athar-db-*.sql
+    ```

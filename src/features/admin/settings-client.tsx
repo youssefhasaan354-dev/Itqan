@@ -1,11 +1,18 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { AlertTriangle, CheckCircle2, Trash2, Upload } from "lucide-react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Search,
+  Trash2,
+  Upload,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
+import { VISIBILITY_DEFINITIONS } from "@/config/visibility";
 import type { PaymentProvidersReadiness } from "@/lib/payments/status";
 import {
   updateSiteSettingsSchema,
@@ -37,6 +44,39 @@ export function SettingsClient({
   } | null>(null);
   const [assetUrls, setAssetUrls] = useState(initialAssetUrls);
   const [uploadingSlot, setUploadingSlot] = useState<string | null>(null);
+  const [visibilityQuery, setVisibilityQuery] = useState("");
+
+  const groupedVisibility = useMemo(() => {
+    const q = visibilityQuery.trim().toLowerCase();
+    const filtered = q
+      ? VISIBILITY_DEFINITIONS.filter(
+          (item) =>
+            item.labelAr.toLowerCase().includes(q) ||
+            item.descriptionAr.toLowerCase().includes(q) ||
+            item.key.toLowerCase().includes(q) ||
+            item.groupLabelAr.toLowerCase().includes(q)
+        )
+      : VISIBILITY_DEFINITIONS;
+
+    const groups: Array<{
+      group: string;
+      groupLabelAr: string;
+      items: typeof VISIBILITY_DEFINITIONS;
+    }> = [];
+    for (const def of filtered) {
+      let existing = groups.find((g) => g.group === def.group);
+      if (!existing) {
+        existing = {
+          group: def.group,
+          groupLabelAr: def.groupLabelAr,
+          items: [],
+        };
+        groups.push(existing);
+      }
+      existing.items.push(def);
+    }
+    return groups;
+  }, [visibilityQuery]);
 
   const form = useForm<UpdateSiteSettingsInput>({
     resolver: zodResolver(updateSiteSettingsSchema),
@@ -431,6 +471,178 @@ export function SettingsClient({
             </div>
           ))}
         </div>
+      </section>
+
+      {/* Launch Mode: WhatsApp Subscription & YouTube Playback */}
+      <section className="space-y-4 rounded-2xl border border-[var(--border-gold)] bg-[var(--bg-elevated)] p-6">
+        <div>
+          <h2 className="font-display text-lg font-bold text-[var(--accent-gold)]">
+            الاشتراك عبر واتساب وتشغيل دروس يوتيوب
+          </h2>
+          <p className="mt-1 text-xs text-[var(--text-muted)]">
+            إعدادات الإطلاق للدفع والتسجيل عبر واتساب، والوضع الافتراضي لتشغيل
+            فيديوهات الدروس على يوتيوب.
+          </p>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label
+              htmlFor="whatsappNumber"
+              className="mb-1 block text-xs font-medium"
+            >
+              رقم واتساب للاشتراكات (بالصيغة الدولية، مثلاً 201012345678)
+            </label>
+            <input
+              id="whatsappNumber"
+              dir="ltr"
+              placeholder="201012345678"
+              {...form.register("whatsappNumber")}
+              className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3.5 py-2 text-sm"
+            />
+            <p className="mt-1 text-[11px] text-[var(--text-muted)]">
+              اتركه فارغاً لإخفاء زر الاشتراك عبر واتساب من صفحات الدورات
+              المدفوعة تلقائياً.
+            </p>
+            {errors.whatsappNumber && (
+              <p className="mt-1 text-xs text-red-600">
+                {errors.whatsappNumber.message}
+              </p>
+            )}
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label
+                htmlFor="defaultVideoOpenMode"
+                className="mb-1 block text-xs font-medium"
+              >
+                وضع فتح فيديو يوتيوب الافتراضي
+              </label>
+              <select
+                id="defaultVideoOpenMode"
+                {...form.register("defaultVideoOpenMode")}
+                className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-sm"
+              >
+                <option value="embed">تضمين داخل صفحة الدرس (Embed)</option>
+                <option value="external">فتح في تبويب يوتيوب (External)</option>
+              </select>
+            </div>
+
+            <div>
+              <label
+                htmlFor="videoCompletionThresholdPct"
+                className="mb-1 block text-xs font-medium"
+              >
+                نسبة المشاهدة لإتمام الدرس (%)
+              </label>
+              <input
+                id="videoCompletionThresholdPct"
+                type="number"
+                min={50}
+                max={100}
+                dir="ltr"
+                {...form.register("videoCompletionThresholdPct", {
+                  valueAsNumber: true,
+                })}
+                className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3.5 py-2 text-sm"
+              />
+              {errors.videoCompletionThresholdPct && (
+                <p className="mt-1 text-xs text-red-600">
+                  {errors.videoCompletionThresholdPct.message}
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label
+            htmlFor="whatsappMessageTemplate"
+            className="mb-1 block text-xs font-medium"
+          >
+            قالب رسالة واتساب (المتغيرات المتاحة: {"{course_title}"} و{" "}
+            {"{course_url}"})
+          </label>
+          <textarea
+            id="whatsappMessageTemplate"
+            rows={2}
+            {...form.register("whatsappMessageTemplate")}
+            className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3.5 py-2 text-sm"
+          />
+          {errors.whatsappMessageTemplate && (
+            <p className="mt-1 text-xs text-red-600">
+              {errors.whatsappMessageTemplate.message}
+            </p>
+          )}
+        </div>
+      </section>
+
+      {/* Central Visibility Registry (Grouped & Searchable) */}
+      <section className="space-y-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-6">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="font-display text-lg font-bold text-[var(--accent-gold)]">
+              سجل الظهور والوحدات (Visibility Registry)
+            </h2>
+            <p className="mt-1 text-xs text-[var(--text-muted)]">
+              تحكّم مركزي في إظهار وإخفاء الصفحات والوحدات؛ أي وحدة معطّلة تعيد
+              404 وتُزال من القوائم وخريطة الموقع وتُرفض إجراءاتها خادمياً.
+            </p>
+          </div>
+          <div className="relative w-full sm:w-64">
+            <Search
+              className="pointer-events-none absolute start-3 top-2.5 h-4 w-4 text-[var(--text-muted)]"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={visibilityQuery}
+              onChange={(e) => setVisibilityQuery(e.target.value)}
+              placeholder="ابحث في الوحدات والصفحات..."
+              aria-label="ابحث في سجل الظهور"
+              className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] py-2 ps-9 pe-3 text-xs"
+            />
+          </div>
+        </div>
+
+        {groupedVisibility.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-[var(--border-subtle)] p-4 text-center text-xs text-[var(--text-muted)]">
+            لا توجد عناصر مطابقة للبحث في سجل الظهور.
+          </p>
+        ) : (
+          <div className="space-y-5">
+            {groupedVisibility.map((grp) => (
+              <div key={grp.group} className="space-y-2.5">
+                <h3 className="text-xs font-bold text-[var(--text-secondary)]">
+                  {grp.groupLabelAr}
+                </h3>
+                <div className="grid gap-3 md:grid-cols-2">
+                  {grp.items.map((item) => (
+                    <label
+                      key={item.key}
+                      className="flex cursor-pointer items-start gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-3.5 text-sm transition-colors hover:border-[var(--border-gold)]"
+                    >
+                      <input
+                        type="checkbox"
+                        className="mt-1"
+                        {...form.register(`visibilityRegistry.${item.key}`)}
+                      />
+                      <span className="space-y-0.5">
+                        <span className="block text-xs font-semibold text-[var(--text-primary)]">
+                          {item.labelAr}
+                        </span>
+                        <span className="block text-[11px] leading-relaxed text-[var(--text-muted)]">
+                          {item.descriptionAr}
+                        </span>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
 
       {/* Payments, Features & Maintenance */}

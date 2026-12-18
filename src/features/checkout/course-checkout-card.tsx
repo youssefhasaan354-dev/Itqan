@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2, ExternalLink, MessageCircle } from "lucide-react";
 import { useState, useTransition } from "react";
 import {
   createCheckoutOrderAction,
@@ -13,23 +13,34 @@ import { ReceiptUploadWidget } from "@/features/checkout/receipt-upload-widget";
 import type { MockSimulationOutcome } from "@/lib/payments/provider";
 import { formatMinorUnitsEgp } from "@/lib/payments/state-machine";
 import type { EnabledPaymentMethodInfo } from "@/lib/supabase/courses";
+import { buildCourseWhatsAppUrl } from "@/lib/whatsapp";
 
 export function CourseCheckoutCard({
   courseId,
   courseSlug,
+  courseTitle,
+  courseUrl,
   isFree,
   priceCents,
   isAuthenticated,
   isAlreadyEnrolled,
   paymentMethods,
+  onlinePaymentsEnabled = false,
+  whatsappNumber = "",
+  whatsappMessageTemplate = "",
 }: {
   courseId: string;
   courseSlug: string;
+  courseTitle: string;
+  courseUrl: string;
   isFree: boolean;
   priceCents: number;
   isAuthenticated: boolean;
   isAlreadyEnrolled: boolean;
   paymentMethods: EnabledPaymentMethodInfo[];
+  onlinePaymentsEnabled?: boolean;
+  whatsappNumber?: string;
+  whatsappMessageTemplate?: string;
 }) {
   const [enrolledNow, setEnrolledNow] = useState(isAlreadyEnrolled);
   const [couponInput, setCouponInput] = useState("");
@@ -89,13 +100,53 @@ export function CourseCheckoutCard({
           >
             لوحة الطالب
           </Link>
-          <Link
-            href="/orders"
-            className="rounded-xl border border-[var(--border-subtle)] px-4 py-2 text-xs font-medium"
-          >
-            طلباتي
-          </Link>
+          {onlinePaymentsEnabled && (
+            <Link
+              href="/orders"
+              className="rounded-xl border border-[var(--border-subtle)] px-4 py-2 text-xs font-medium"
+            >
+              طلباتي
+            </Link>
+          )}
         </div>
+      </div>
+    );
+  }
+
+  // Paid course in Launch Mode (online payments OFF) -> WhatsApp subscription CTA (or hidden if number empty)
+  if (!isFree && priceCents > 0 && !onlinePaymentsEnabled) {
+    const waUrl = buildCourseWhatsAppUrl({
+      whatsappNumber,
+      messageTemplate: whatsappMessageTemplate,
+      courseTitle,
+      courseUrl,
+    });
+    if (!waUrl) {
+      return null;
+    }
+
+    return (
+      <div className="space-y-4 rounded-2xl border border-[var(--border-gold)] bg-[var(--bg-elevated)] p-6">
+        <div>
+          <p className="text-xs text-[var(--text-muted)]">رسوم الدورة</p>
+          <p className="font-display text-2xl font-bold text-[var(--text-primary)]">
+            {formatMinorUnitsEgp(priceCents)}
+          </p>
+        </div>
+        <p className="text-xs leading-relaxed text-[var(--text-muted)]">
+          يتم الاشتراك وتفعيل الوصول للدورة بالتواصل المباشر عبر واتساب، ثم تفتح
+          لك إدارة المنصة حسابك في الدورة.
+        </p>
+        <a
+          href={waUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--accent-primary)] px-5 py-3 text-sm font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90"
+        >
+          <MessageCircle className="h-4 w-4" aria-hidden="true" />
+          <span>اشترك عبر واتساب</span>
+          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+        </a>
       </div>
     );
   }

@@ -1,11 +1,16 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { BrandLogo } from "@/components/shared/brand-logo";
-import { getVisibleSocialLinks, type SiteConfig } from "@/config/site";
+import {
+  getVisibleSocialLinks,
+  isVisibilityEnabled,
+  type SiteConfig,
+} from "@/config/site";
 import { formatDigits } from "@/lib/numerals";
 
 interface FooterProps {
   siteConfig: SiteConfig;
+  envReady?: boolean;
 }
 
 const SOCIAL_LABELS: Record<string, string> = {
@@ -17,10 +22,21 @@ const SOCIAL_LABELS: Record<string, string> = {
   facebook: "فيسبوك",
 };
 
-export async function Footer({ siteConfig }: FooterProps) {
+export async function Footer({ siteConfig, envReady = true }: FooterProps) {
   const t = await getTranslations("footer");
   const navT = await getTranslations("nav");
   const socialLinks = getVisibleSocialLinks(siteConfig.socialLinks);
+  const showHome = envReady && isVisibilityEnabled(siteConfig, "page_home");
+  const showCourses =
+    envReady && isVisibilityEnabled(siteConfig, "page_courses");
+  const showMushaf = envReady && isVisibilityEnabled(siteConfig, "page_mushaf");
+  const showBlog = envReady && isVisibilityEnabled(siteConfig, "page_blog");
+  const showLiveSessions =
+    envReady && isVisibilityEnabled(siteConfig, "page_live_sessions");
+  const showSources =
+    envReady && isVisibilityEnabled(siteConfig, "page_quran_sources");
+  const showLegal =
+    envReady && isVisibilityEnabled(siteConfig, "page_privacy_terms");
   const currentYear = formatDigits(
     new Date().getFullYear(),
     siteConfig.numeralStyle
@@ -58,59 +74,101 @@ export async function Footer({ siteConfig }: FooterProps) {
           </div>
 
           <div className="space-y-3">
-            <h2 className="text-sm font-semibold text-[var(--text-primary)]">
-              {t("linksTitle")}
-            </h2>
-            <ul className="space-y-2 text-sm text-[var(--text-muted)]">
-              <li>
-                <Link
-                  href="/"
-                  className="transition-colors hover:text-[var(--accent-gold)]"
-                >
-                  {navT("home")}
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/blog"
-                  className="transition-colors hover:text-[var(--accent-gold)]"
-                >
-                  المدونة والمقالات
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/live-sessions"
-                  className="transition-colors hover:text-[var(--accent-gold)]"
-                >
-                  {navT("liveSessions")}
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/quran-sources"
-                  className="transition-colors hover:text-[var(--accent-gold)]"
-                >
-                  {t("quranSourcesLink")}
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/privacy"
-                  className="transition-colors hover:text-[var(--accent-gold)]"
-                >
-                  {t("privacy")}
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/terms"
-                  className="transition-colors hover:text-[var(--accent-gold)]"
-                >
-                  {t("terms")}
-                </Link>
-              </li>
-            </ul>
+            {(showHome ||
+              showCourses ||
+              showMushaf ||
+              showBlog ||
+              showLiveSessions ||
+              showSources ||
+              showLegal) && (
+              <>
+                <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+                  {t("linksTitle")}
+                </h2>
+                <ul className="space-y-2 text-sm text-[var(--text-muted)]">
+                  {showHome && (
+                    <li>
+                      <Link
+                        href="/"
+                        className="transition-colors hover:text-[var(--accent-gold)]"
+                      >
+                        {navT("home")}
+                      </Link>
+                    </li>
+                  )}
+                  {showCourses && (
+                    <li>
+                      <Link
+                        href="/courses"
+                        className="transition-colors hover:text-[var(--accent-gold)]"
+                      >
+                        {navT("courses")}
+                      </Link>
+                    </li>
+                  )}
+                  {showMushaf && (
+                    <li>
+                      <Link
+                        href="/mushaf"
+                        className="transition-colors hover:text-[var(--accent-gold)]"
+                      >
+                        {navT("mushaf")}
+                      </Link>
+                    </li>
+                  )}
+                  {showBlog && (
+                    <li>
+                      <Link
+                        href="/blog"
+                        className="transition-colors hover:text-[var(--accent-gold)]"
+                      >
+                        المدونة والمقالات
+                      </Link>
+                    </li>
+                  )}
+                  {showLiveSessions && (
+                    <li>
+                      <Link
+                        href="/live-sessions"
+                        className="transition-colors hover:text-[var(--accent-gold)]"
+                      >
+                        {navT("liveSessions")}
+                      </Link>
+                    </li>
+                  )}
+                  {showSources && (
+                    <li>
+                      <Link
+                        href="/quran-sources"
+                        className="transition-colors hover:text-[var(--accent-gold)]"
+                      >
+                        {t("quranSourcesLink")}
+                      </Link>
+                    </li>
+                  )}
+                  {showLegal && (
+                    <>
+                      <li>
+                        <Link
+                          href="/privacy"
+                          className="transition-colors hover:text-[var(--accent-gold)]"
+                        >
+                          {t("privacy")}
+                        </Link>
+                      </li>
+                      <li>
+                        <Link
+                          href="/terms"
+                          className="transition-colors hover:text-[var(--accent-gold)]"
+                        >
+                          {t("terms")}
+                        </Link>
+                      </li>
+                    </>
+                  )}
+                </ul>
+              </>
+            )}
             {hasContactInfo && (
               <div className="space-y-1 pt-2 text-sm text-[var(--text-muted)]">
                 <p className="font-medium text-[var(--text-primary)]">
@@ -147,12 +205,14 @@ export async function Footer({ siteConfig }: FooterProps) {
             <p className="text-xs leading-relaxed text-[var(--text-muted)]">
               {t("attributionSummary")}
             </p>
-            <Link
-              href="/quran-sources"
-              className="inline-block text-xs font-semibold text-[var(--accent-gold)] underline-offset-4 hover:underline"
-            >
-              {t("quranSourcesLink")}
-            </Link>
+            {showSources && (
+              <Link
+                href="/quran-sources"
+                className="inline-block text-xs font-semibold text-[var(--accent-gold)] underline-offset-4 hover:underline"
+              >
+                {t("quranSourcesLink")}
+              </Link>
+            )}
           </div>
         </div>
 

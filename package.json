@@ -23,6 +23,7 @@
     "import-quran": "tsx scripts/import-quran.ts",
     "verify-quran": "tsx scripts/verify-quran.ts",
     "verify-editions": "tsx scripts/verify-editions.ts",
+    "backup:db": "tsx scripts/backup-db.ts",
     "seed:demo": "tsx scripts/seed-demo.ts"
   },
   "dependencies": {

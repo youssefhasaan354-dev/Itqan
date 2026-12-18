@@ -1,4 +1,16 @@
 import { z } from "zod";
+import {
+  LAUNCH_MODE_VISIBILITY_DEFAULTS,
+  type VisibilityKey,
+} from "@/config/visibility";
+import { isValidWhatsAppNumberInput } from "@/lib/whatsapp";
+
+const visibilityRegistryShape = Object.fromEntries(
+  (Object.keys(LAUNCH_MODE_VISIBILITY_DEFAULTS) as VisibilityKey[]).map((k) => [
+    k,
+    z.boolean(),
+  ])
+) as Record<VisibilityKey, z.ZodBoolean>;
 
 const optionalUrlSchema = z
   .string()
@@ -59,6 +71,25 @@ export const updateSiteSettingsSchema = z.object({
   logoLightMediaId: z.string().uuid().nullable(),
   logoDarkMediaId: z.string().uuid().nullable(),
   faviconMediaId: z.string().uuid().nullable(),
+  visibilityRegistry: z.object(visibilityRegistryShape),
+  whatsappNumber: z
+    .string()
+    .trim()
+    .max(25, "رقم الواتساب طويل جداً")
+    .refine(isValidWhatsAppNumberInput, {
+      message:
+        "أدخل رقم واتساب دولياً صحيحاً مثل 201012345678 (بدون مسافات زائدة)",
+    }),
+  whatsappMessageTemplate: z
+    .string()
+    .trim()
+    .max(500, "قالب رسالة الواتساب يجب ألا يتجاوز ٥٠٠ حرف"),
+  defaultVideoOpenMode: z.enum(["embed", "external"]),
+  videoCompletionThresholdPct: z.coerce
+    .number()
+    .int()
+    .min(50, "الحد الأدنى لنسبة الإتمام هو ٥٠٪")
+    .max(100, "الحد الأقصى لنسبة الإتمام هو ١٠٠٪"),
 });
 
 export type UpdateSiteSettingsInput = z.infer<typeof updateSiteSettingsSchema>;

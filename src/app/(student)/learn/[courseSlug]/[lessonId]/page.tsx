@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Lock } from "lucide-react";
+import { ComingSoonScreen } from "@/components/shared/coming-soon-screen";
+import { isDatabaseEnvReady } from "@/config/public-env";
+import { DEFAULT_SITE_CONFIG, isVisibilityEnabled } from "@/config/site";
 import {
   LessonPlayerClient,
   type LessonResourceItem,
@@ -18,6 +21,7 @@ import {
 import { sanitizeRichHtml } from "@/lib/security/html-sanitizer";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { getSiteConfig } from "@/lib/supabase/site-settings";
 
 export const dynamic = "force-dynamic";
 
@@ -26,14 +30,31 @@ export default async function LearnLessonPage({
 }: {
   params: Promise<{ courseSlug: string; lessonId: string }>;
 }) {
-  const { courseSlug, lessonId } = await params;
-  const ctx = await getAuthSessionContext();
+  if (!isDatabaseEnvReady()) {
+    return <ComingSoonScreen siteConfig={DEFAULT_SITE_CONFIG} />;
+  }
+
+  const [{ courseSlug, lessonId }, ctx, siteConfig] = await Promise.all([
+    params,
+    getAuthSessionContext(),
+    getSiteConfig(),
+  ]);
+
+  if (
+    !isVisibilityEnabled(siteConfig, "page_student_dashboard") ||
+    !isVisibilityEnabled(siteConfig, "page_courses")
+  ) {
+    notFound();
+  }
+
   const effectiveUser = ctx?.effectiveUser ?? null;
   const admin = createSupabaseAdminClient();
 
   const { data: course } = await admin
     .from("courses")
-    .select("id, slug, title_ar, teacher_id, status, deleted_at")
+    .select(
+      "id, slug, title_ar, teacher_id, status, video_open_mode, deleted_at"
+    )
     .eq("slug", courseSlug)
     .is("deleted_at", null)
     .maybeSingle();
@@ -366,6 +387,11 @@ export default async function LearnLessonPage({
     moduleTitleAr: modMap.get(l.module_id)?.title_ar ?? "",
   }));
 
+  const effectiveOpenMode =
+    course.video_open_mode === "external" || course.video_open_mode === "embed"
+      ? course.video_open_mode
+      : siteConfig.defaultVideoOpenMode;
+
   const initialVideoPlayback =
     videoPlaybackRaw && videoPlaybackRaw.ok
       ? videoPlaybackRaw.mode === "storage_signed"
@@ -377,7 +403,9 @@ export default async function LearnLessonPage({
         : {
             mode: "external_embed" as const,
             embedUrl: videoPlaybackRaw.embedUrl,
+            watchUrl: videoPlaybackRaw.watchUrl,
             providerName: videoPlaybackRaw.providerName,
+            openMode: effectiveOpenMode,
           }
       : null;
 
@@ -403,6 +431,7 @@ export default async function LearnLessonPage({
       prevLessonId={prevLessonId}
       nextLessonId={nextLessonId}
       initialVideoPlayback={initialVideoPlayback}
+      videoCompletionThresholdPct={siteConfig.videoCompletionThresholdPct}
       initialAudioUrl={
         audioPlaybackRaw && audioPlaybackRaw.ok ? audioPlaybackRaw.url : null
       }
