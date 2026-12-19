@@ -162,6 +162,8 @@ export function MushafReaderClient({
   const [searchQuery, setSearchQuery] = useState("");
   const [searchMode, setSearchMode] = useState<SearchMatchMode>("partial");
   const [searchJuz, setSearchJuz] = useState<string>("");
+  const [searchFromSurah, setSearchFromSurah] = useState<string>("");
+  const [searchToSurah, setSearchToSurah] = useState<string>("");
   const [searchResults, setSearchResults] = useState<SearchResultRow[] | null>(
     null
   );
@@ -261,6 +263,8 @@ export function MushafReaderClient({
         page: String(targetPage),
       });
       if (searchJuz) qs.set("juz", searchJuz);
+      if (searchFromSurah) qs.set("fromSurah", searchFromSurah);
+      if (searchToSurah) qs.set("toSurah", searchToSurah);
       const res = await fetch(`/api/mushaf/search?${qs.toString()}`);
       const json = (await res.json()) as {
         results?: SearchResultRow[];
@@ -658,6 +662,32 @@ export function MushafReaderClient({
               {Array.from({ length: 30 }, (_, i) => i + 1).map((j) => (
                 <option key={j} value={String(j)}>
                   ج {formatDigits(j, numeralStyle)}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="من سورة"
+              value={searchFromSurah}
+              onChange={(e) => setSearchFromSurah(e.target.value)}
+              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2 py-2 text-[11px]"
+            >
+              <option value="">من سورة</option>
+              {surahs.map((s) => (
+                <option key={`from-${s.number}`} value={String(s.number)}>
+                  {formatDigits(s.number, numeralStyle)}. {s.nameAr}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="إلى سورة"
+              value={searchToSurah}
+              onChange={(e) => setSearchToSurah(e.target.value)}
+              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2 py-2 text-[11px]"
+            >
+              <option value="">إلى سورة</option>
+              {surahs.map((s) => (
+                <option key={`to-${s.number}`} value={String(s.number)}>
+                  {formatDigits(s.number, numeralStyle)}. {s.nameAr}
                 </option>
               ))}
             </select>

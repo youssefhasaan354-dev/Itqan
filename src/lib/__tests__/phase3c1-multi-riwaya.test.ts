@@ -1,8 +1,13 @@
+import { zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import {
   buildRecitationSetCoverageReport,
   parseRecitationAudioFilename,
 } from "@/lib/audio/recitation-importer";
+import {
+  isSafeArchiveEntryPath,
+  streamExtractRecitationZip,
+} from "@/lib/audio/zip-stream";
 import {
   buildSafeReciterAudioUrl,
   resolveConfiguredAudioHosts,
@@ -187,5 +192,37 @@ describe("Multi-Riwaya Edition Importer & Recitation Coverage Helpers", () => {
     });
     expect(report.completeSurahsCount).toBe(1);
     expect(report.missingSurahs).toHaveLength(113);
+  });
+
+  it("blocks path traversal, nested archives, and invalid magic headers in streaming ZIP unzip", async () => {
+    expect(isSafeArchiveEntryPath("../escape/001001.mp3").ok).toBe(false);
+    expect(isSafeArchiveEntryPath("C:\\bad\\001001.mp3").ok).toBe(false);
+    expect(isSafeArchiveEntryPath("/etc/001001.mp3").ok).toBe(false);
+    expect(isSafeArchiveEntryPath("nested/more.zip").ok).toBe(false);
+    expect(isSafeArchiveEntryPath("hafs/001001.mp3").ok).toBe(true);
+
+    const id3Mp3Bytes = new Uint8Array([0x49, 0x44, 0x33, 0x04, 0x00, 0x00]);
+    const fakeMp3Bytes = new TextEncoder().encode("not really audio data");
+    const timingJson = new TextEncoder().encode(
+      JSON.stringify([{ ayah: 1, start_ms: 0, end_ms: 4200 }])
+    );
+
+    const zipped = zipSync({
+      "001/001001.mp3": id3Mp3Bytes,
+      "001/001002.mp3": fakeMp3Bytes,
+      "001/timings.json": timingJson,
+      "../evil.mp3": id3Mp3Bytes,
+      "sub/inner.zip": id3Mp3Bytes,
+    });
+
+    const zipBytes = Uint8Array.from(zipped);
+    const zipFile = new File([zipBytes], "recitation.zip", {
+      type: "application/zip",
+    });
+
+    const extracted = await streamExtractRecitationZip(zipFile, "ayah_files");
+    expect(extracted.audioFiles.map((f) => f.name)).toEqual(["001001.mp3"]);
+    expect(extracted.timingJsons.map((t) => t.name)).toEqual(["timings.json"]);
+    expect(extracted.rejectedEntries.length).toBeGreaterThanOrEqual(3);
   });
 });

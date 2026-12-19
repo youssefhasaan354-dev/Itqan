@@ -2,21 +2,41 @@
 
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
-import { FileAudio2, FolderUp, Pencil, RotateCcw, Trash2 } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  FileArchive,
+  FileAudio2,
+  FolderUp,
+  Pencil,
+  RefreshCw,
+  RotateCcw,
+  Trash2,
+} from "lucide-react";
 import { EmptyState } from "@/components/shared/empty-state";
 import {
   deleteRecitationFileAction,
   finalizeRecitationAudioUploadAction,
   importRecitationTimingsAction,
   prepareRecitationAudioUploadAction,
+  reorderRecitationFilesAction,
+  toggleDeleteRecitationSetAction,
   toggleDeleteReciterAction,
   upsertRecitationSetAction,
   upsertReciterAction,
 } from "@/features/admin/reciters-actions";
 import {
+  runWithConcurrency,
+  uploadAudioFileWithProgress,
+} from "@/lib/audio/client-upload";
+import {
   buildRecitationSetCoverageReport,
   parseRecitationAudioFilename,
 } from "@/lib/audio/recitation-importer";
+import {
+  streamExtractRecitationZip,
+  validateLocalAudioMagicBytes,
+} from "@/lib/audio/zip-stream";
 
 export interface AdminReciterRow {
   id: string;
@@ -64,6 +84,7 @@ export function RecitersAdminClient({
   initialSets,
   initialFiles,
   surahAyahCounts,
+  serverCoverageBySetId = {},
 }: {
   initialReciters: AdminReciterRow[];
   riwayatOptions: Array<{ id: string; nameAr: string }>;
@@ -71,6 +92,10 @@ export function RecitersAdminClient({
   initialSets: AdminRecitationSetRow[];
   initialFiles: AdminRecitationFileRow[];
   surahAyahCounts: Array<{ surah: number; ayahCount: number }>;
+  serverCoverageBySetId?: Record<
+    string,
+    { filesCount: number; completeSurahsCount: number; presentSurahs: number[] }
+  >;
 }) {
   const router = useRouter();
   const [tab, setTab] = useState<"reciters" | "sets" | "uploader">("reciters");
@@ -114,6 +139,15 @@ export function RecitersAdminClient({
   // Uploader & coverage state
   const [selectedSetId, setSelectedSetId] = useState(initialSets[0]?.id ?? "");
   const [pendingFiles, setPendingFiles] = useState<File[]>([]);
+  const [failedFileNames, setFailedFileNames] = useState<string[]>([]);
+  const [zipRejectedEntries, setZipRejectedEntries] = useState<
+    Array<{ name: string; reason: string }>
+  >([]);
+  const [extractedTimings, setExtractedTimings] = useState<
+    Array<{ name: string; content: string }>
+  >([]);
+  const [isExtractingZip, setIsExtractingZip] = useState(false);
+  const [isUploadingBatch, setIsUploadingBatch] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<Record<string, string>>(
     {}
   );
@@ -137,6 +171,21 @@ export function RecitersAdminClient({
 
   const coverage = useMemo(() => {
     if (!activeSet) return null;
+    const serverCov = serverCoverageBySetId[activeSet.id];
+    if (serverCov && serverCov.filesCount > setFiles.length) {
+      const presentSet = new Set(serverCov.presentSurahs);
+      const missingSurahs: number[] = [];
+      for (const s of surahAyahCounts) {
+        if (!presentSet.has(s.surah)) missingSurahs.push(s.surah);
+      }
+      return {
+        completeSurahsCount: serverCov.completeSurahsCount,
+        missingSurahs,
+        coveragePercent: Number(
+          ((serverCov.completeSurahsCount / 114) * 100).toFixed(1)
+        ),
+      };
+    }
     const countMap = new Map(
       surahAyahCounts.map((s) => [s.surah, s.ayahCount])
     );
@@ -145,7 +194,7 @@ export function RecitersAdminClient({
       surahAyahCounts: countMap,
       files: setFiles,
     });
-  }, [activeSet, setFiles, surahAyahCounts]);
+  }, [activeSet, serverCoverageBySetId, setFiles, surahAyahCounts]);
 
   function handleSaveReciter(e: React.FormEvent) {
     e.preventDefault();
@@ -204,74 +253,173 @@ export function RecitersAdminClient({
     });
   }
 
-  async function handleDirectBulkUpload() {
-    if (!activeSet || parsedPreview.length === 0) return;
+  async function handleStreamingZipSelect(zipFile: File | null) {
+    if (!zipFile || !activeSet) return;
     setFeedback(null);
-    const validItems = parsedPreview.filter((x) => x.parsed.ok);
+    setZipRejectedEntries([]);
+    setExtractedTimings([]);
+    setIsExtractingZip(true);
+    try {
+      const result = await streamExtractRecitationZip(
+        zipFile,
+        activeSet.granularity
+      );
+      setPendingFiles(result.audioFiles);
+      setZipRejectedEntries(result.rejectedEntries);
+      setExtractedTimings(result.timingJsons);
+      setFailedFileNames([]);
+      setUploadProgress({});
+      if (result.timingJsons[0]) {
+        setTimingJsonText(result.timingJsons[0].content);
+      }
+      setFeedback({
+        type: result.audioFiles.length > 0 ? "ok" : "err",
+        text: `تم فحص الأرشيف بالبث المباشر: ${result.audioFiles.length} ملف صوتي صالح، ${result.timingJsons.length} ملف توقيت، ${result.rejectedEntries.length} مدخل مرفوض.`,
+      });
+    } catch (err) {
+      setFeedback({
+        type: "err",
+        text: err instanceof Error ? err.message : "تعذر قراءة ملف ZIP.",
+      });
+    } finally {
+      setIsExtractingZip(false);
+    }
+  }
+
+  async function handleDirectBulkUpload(onlyFailed = false) {
+    if (!activeSet || parsedPreview.length === 0 || isUploadingBatch) return;
+    setFeedback(null);
+    const validItems = parsedPreview.filter(
+      (x) =>
+        x.parsed.ok && (!onlyFailed || failedFileNames.includes(x.file.name))
+    );
     if (validItems.length === 0) {
       setFeedback({
         type: "err",
-        text: "لا توجد ملفات صوتية مطابقة لتنسيق التسمية المطلوب.",
+        text: onlyFailed
+          ? "لا توجد ملفات فاشلة لإعادة المحاولة."
+          : "لا توجد ملفات صوتية مطابقة لتنسيق التسمية المطلوب.",
       });
       return;
     }
 
+    setIsUploadingBatch(true);
     let uploadedCount = 0;
-    for (const item of validItems) {
-      if (!item.parsed.ok) continue;
-      setUploadProgress((p) => ({ ...p, [item.file.name]: "تجهيز الرابط..." }));
-      const prep = await prepareRecitationAudioUploadAction({
-        setId: activeSet.id,
-        fileName: item.file.name,
-        mimeType: item.file.type || "audio/mpeg",
-        sizeBytes: item.file.size,
-      });
-      if (!prep.ok) {
+    const nextFailed: string[] = [];
+
+    try {
+      await runWithConcurrency(validItems, 4, async (item) => {
         setUploadProgress((p) => ({
           ...p,
-          [item.file.name]: `فشل: ${prep.error}`,
+          [item.file.name]: "فحص البصمة...",
         }));
-        continue;
-      }
+        const magicCheck = await validateLocalAudioMagicBytes(item.file);
+        if (!magicCheck.valid) {
+          nextFailed.push(item.file.name);
+          setUploadProgress((p) => ({
+            ...p,
+            [item.file.name]: `مرفوض: ${magicCheck.error}`,
+          }));
+          return;
+        }
 
-      setUploadProgress((p) => ({ ...p, [item.file.name]: "رفع مباشر..." }));
-      const putRes = await fetch(prep.data.uploadUrl, {
-        method: "PUT",
-        headers: { "Content-Type": item.file.type || "audio/mpeg" },
-        body: item.file,
-      });
-      if (!putRes.ok) {
         setUploadProgress((p) => ({
           ...p,
-          [item.file.name]: `فشل الرفع (${putRes.status})`,
+          [item.file.name]: "تجهيز الرابط...",
         }));
-        continue;
-      }
+        const prep = await prepareRecitationAudioUploadAction({
+          setId: activeSet.id,
+          fileName: item.file.name,
+          mimeType: magicCheck.mime,
+          sizeBytes: item.file.size,
+        });
+        if (!prep.ok) {
+          nextFailed.push(item.file.name);
+          setUploadProgress((p) => ({
+            ...p,
+            [item.file.name]: `فشل: ${prep.error}`,
+          }));
+          return;
+        }
 
-      const fin = await finalizeRecitationAudioUploadAction({
-        setId: activeSet.id,
-        surahNumber: prep.data.surahNumber,
-        ayahNumber: prep.data.ayahNumber,
-        storagePath: prep.data.storagePath,
-        sizeBytes: item.file.size,
+        try {
+          await uploadAudioFileWithProgress({
+            file: item.file,
+            mimeType: magicCheck.mime,
+            uploadUrl: prep.data.uploadUrl,
+            resumableEndpoint: prep.data.resumableEndpoint,
+            storagePath: prep.data.storagePath,
+            onProgress: (pct) =>
+              setUploadProgress((p) => ({
+                ...p,
+                [item.file.name]: `رفع مباشر ${pct}%`,
+              })),
+          });
+        } catch (err) {
+          nextFailed.push(item.file.name);
+          setUploadProgress((p) => ({
+            ...p,
+            [item.file.name]:
+              `فشل الرفع: ${err instanceof Error ? err.message : "خطأ شبكة"}`,
+          }));
+          return;
+        }
+
+        const fin = await finalizeRecitationAudioUploadAction({
+          setId: activeSet.id,
+          surahNumber: prep.data.surahNumber,
+          ayahNumber: prep.data.ayahNumber,
+          storagePath: prep.data.storagePath,
+          sizeBytes: item.file.size,
+        });
+        if (!fin.ok) {
+          nextFailed.push(item.file.name);
+          setUploadProgress((p) => ({
+            ...p,
+            [item.file.name]: `رفض: ${fin.error}`,
+          }));
+          return;
+        }
+
+        uploadedCount++;
+        setUploadProgress((p) => ({ ...p, [item.file.name]: "مكتمل ✓" }));
       });
-      if (!fin.ok) {
-        setUploadProgress((p) => ({
-          ...p,
-          [item.file.name]: `رفض: ${fin.error}`,
-        }));
-        continue;
-      }
-
-      uploadedCount++;
-      setUploadProgress((p) => ({ ...p, [item.file.name]: "مكتمل ✓" }));
+    } finally {
+      setIsUploadingBatch(false);
     }
 
+    setFailedFileNames(nextFailed);
     setFeedback({
       type: uploadedCount > 0 ? "ok" : "err",
-      text: `تم رفع واعتماد ${uploadedCount} من أصل ${validItems.length} ملفاً صوتياً.`,
+      text: `تم رفع واعتماد ${uploadedCount} من أصل ${validItems.length} ملفاً صوتياً${
+        nextFailed.length > 0
+          ? ` (${nextFailed.length} فاشل قابل لإعادة المحاولة)`
+          : ""
+      }.`,
     });
     router.refresh();
+  }
+
+  function handleMoveFile(fileIndex: number, direction: -1 | 1) {
+    if (!activeSet) return;
+    const swapIndex = fileIndex + direction;
+    if (swapIndex < 0 || swapIndex >= setFiles.length) return;
+    const nextOrder = setFiles.map((f) => f.id);
+    const tmp = nextOrder[fileIndex]!;
+    nextOrder[fileIndex] = nextOrder[swapIndex]!;
+    nextOrder[swapIndex] = tmp;
+
+    startTransition(async () => {
+      const res = await reorderRecitationFilesAction({
+        setId: activeSet.id,
+        orderedIds: nextOrder.slice(0, 200),
+      });
+      setFeedback({
+        type: res.ok ? "ok" : "err",
+        text: res.ok ? res.message : res.error,
+      });
+      router.refresh();
+    });
   }
 
   return (
@@ -607,26 +755,59 @@ export function RecitersAdminClient({
                       الحقوق: {s.rightsSourceText || "غير محددة بعد"}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditingSetId(s.id);
-                      setSetReciterId(s.reciterId);
-                      setSetRiwayaId(s.riwayaId);
-                      setSetEditionId(s.editionId ?? "");
-                      setSetTitleAr(s.titleAr);
-                      setSetStyle(s.style);
-                      setSetGranularity(s.granularity);
-                      setSetPrefix(s.storagePrefix);
-                      setSetRights(s.rightsSourceText);
-                      setSetStatus(
-                        s.status === "scheduled" ? "draft" : s.status
-                      );
-                    }}
-                    className="rounded-lg border border-[var(--border-gold)] px-2.5 py-1 text-xs text-[var(--accent-gold)]"
-                  >
-                    تعديل
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingSetId(s.id);
+                        setSetReciterId(s.reciterId);
+                        setSetRiwayaId(s.riwayaId);
+                        setSetEditionId(s.editionId ?? "");
+                        setSetTitleAr(s.titleAr);
+                        setSetStyle(s.style);
+                        setSetGranularity(s.granularity);
+                        setSetPrefix(s.storagePrefix);
+                        setSetRights(s.rightsSourceText);
+                        setSetStatus(
+                          s.status === "scheduled" ? "draft" : s.status
+                        );
+                      }}
+                      className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-gold)] px-2.5 py-1 text-xs text-[var(--accent-gold)]"
+                    >
+                      <Pencil className="h-3 w-3" />
+                      <span>تعديل</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isPending}
+                      onClick={() =>
+                        startTransition(async () => {
+                          const res = await toggleDeleteRecitationSetAction(
+                            s.id,
+                            Boolean(s.deletedAt)
+                          );
+                          setFeedback({
+                            type: res.ok ? "ok" : "err",
+                            text: res.ok ? res.message : res.error,
+                          });
+                          router.refresh();
+                        })
+                      }
+                      className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] px-2.5 py-1 text-xs"
+                    >
+                      {s.deletedAt ? (
+                        <>
+                          <RotateCcw className="h-3 w-3" />
+                          <span>استعادة</span>
+                        </>
+                      ) : (
+                        <>
+                          <Trash2 className="h-3 w-3 text-red-600" />
+                          <span>حذف</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -653,44 +834,144 @@ export function RecitersAdminClient({
 
             {activeSet && (
               <>
-                <label className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[var(--border-gold)] bg-[var(--bg-primary)] p-6 text-center">
-                  <FolderUp className="mb-2 h-6 w-6 text-[var(--accent-gold)]" />
-                  <span className="text-xs font-semibold">
-                    اختر ملفات صوتية (
-                    {activeSet.granularity === "ayah_files"
-                      ? "تسمية SSSAAA.mp3 مثل 001001.mp3"
-                      : "تسمية SSS.mp3 مثل 001.mp3"}
-                    )
-                  </span>
-                  <input
-                    type="file"
-                    multiple
-                    accept="audio/*"
-                    onChange={(e) =>
-                      setPendingFiles(Array.from(e.target.files ?? []))
-                    }
-                    className="sr-only"
-                  />
-                </label>
+                <div className="grid gap-3 md:grid-cols-3">
+                  <label className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[var(--border-gold)] bg-[var(--bg-primary)] p-5 text-center">
+                    <FolderUp className="mb-2 h-6 w-6 text-[var(--accent-gold)]" />
+                    <span className="text-xs font-semibold">
+                      اختيار مجلد كامل (المسار الأساسي)
+                    </span>
+                    <span className="mt-1 text-[11px] text-[var(--text-muted)]">
+                      {activeSet.granularity === "ayah_files"
+                        ? "تسمية SSSAAA.mp3 (مثل 001001.mp3)"
+                        : "تسمية SSS.mp3 (مثل 001.mp3)"}
+                    </span>
+                    <input
+                      type="file"
+                      multiple
+                      accept="audio/*"
+                      {...({
+                        webkitdirectory: "",
+                        directory: "",
+                      } as Record<string, string>)}
+                      onChange={(e) => {
+                        setZipRejectedEntries([]);
+                        setFailedFileNames([]);
+                        setUploadProgress({});
+                        setPendingFiles(Array.from(e.target.files ?? []));
+                      }}
+                      className="sr-only"
+                    />
+                  </label>
+
+                  <label className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[var(--border-subtle)] bg-[var(--bg-primary)] p-5 text-center">
+                    <FileAudio2 className="mb-2 h-6 w-6 text-[var(--accent-gold)]" />
+                    <span className="text-xs font-semibold">
+                      اختيار ملفات صوتية متعددة
+                    </span>
+                    <span className="mt-1 text-[11px] text-[var(--text-muted)]">
+                      رفع متوازٍ ومستأنف للملفات الكبيرة (TUS)
+                    </span>
+                    <input
+                      type="file"
+                      multiple
+                      accept="audio/*"
+                      onChange={(e) => {
+                        setZipRejectedEntries([]);
+                        setFailedFileNames([]);
+                        setUploadProgress({});
+                        setPendingFiles(Array.from(e.target.files ?? []));
+                      }}
+                      className="sr-only"
+                    />
+                  </label>
+
+                  <label className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[var(--border-subtle)] bg-[var(--bg-primary)] p-5 text-center">
+                    <FileArchive className="mb-2 h-6 w-6 text-[var(--accent-gold)]" />
+                    <span className="text-xs font-semibold">
+                      {isExtractingZip
+                        ? "جاري فك الأرشيف بالبث..."
+                        : "أرشيف ZIP متدفق (مسار ثانوي)"}
+                    </span>
+                    <span className="mt-1 text-[11px] text-[var(--text-muted)]">
+                      حد أقصى ٥٠٠ ميجابايت · فحص المسارات والبصمة
+                    </span>
+                    <input
+                      type="file"
+                      accept=".zip,application/zip"
+                      disabled={isExtractingZip || isUploadingBatch}
+                      onChange={(e) =>
+                        void handleStreamingZipSelect(
+                          e.target.files?.[0] ?? null
+                        )
+                      }
+                      className="sr-only"
+                    />
+                  </label>
+                </div>
+
+                {zipRejectedEntries.length > 0 && (
+                  <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-300">
+                    <p className="font-bold">
+                      مدخلات مرفوضة من الأرشيف ({zipRejectedEntries.length}):
+                    </p>
+                    <ul className="mt-1 max-h-28 space-y-0.5 overflow-y-auto">
+                      {zipRejectedEntries.slice(0, 30).map((rej, idx) => (
+                        <li key={`${rej.name}-${idx}`}>
+                          <span dir="ltr" className="font-mono">
+                            {rej.name}
+                          </span>
+                          : {rej.reason}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {extractedTimings.length > 0 && (
+                  <div className="rounded-xl border border-[var(--border-gold)]/40 bg-[var(--bg-primary)] p-3 text-xs">
+                    تم العثور على {extractedTimings.length} ملف توقيت JSON داخل
+                    الأرشيف ({extractedTimings[0]?.name}) وتجهيزه للربط بالأسفل.
+                  </div>
+                )}
 
                 {parsedPreview.length > 0 && (
                   <div className="space-y-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-4">
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <h3 className="text-xs font-bold">
-                        معاينة التسمية والمسار قبل الرفع (Dry-Run)
+                        معاينة التسمية والمسار قبل الرفع (Dry-Run ·{" "}
+                        {parsedPreview.filter((p) => p.parsed.ok).length} صالح
+                        من {parsedPreview.length})
                       </h3>
-                      <button
-                        type="button"
-                        onClick={() => void handleDirectBulkUpload()}
-                        className="rounded-xl bg-[var(--accent-primary)] px-4 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)]"
-                      >
-                        بدء الرفع المباشر للملفات الصالحة
-                      </button>
+                      <div className="flex flex-wrap gap-2">
+                        {failedFileNames.length > 0 && (
+                          <button
+                            type="button"
+                            disabled={isUploadingBatch}
+                            onClick={() => void handleDirectBulkUpload(true)}
+                            className="inline-flex items-center gap-1 rounded-xl border border-amber-500/40 px-3 py-1.5 text-xs font-semibold text-amber-700 dark:text-amber-300"
+                          >
+                            <RefreshCw className="h-3.5 w-3.5" />
+                            <span>
+                              إعادة محاولة الفاشلة ({failedFileNames.length})
+                            </span>
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          disabled={isUploadingBatch}
+                          onClick={() => void handleDirectBulkUpload(false)}
+                          className="rounded-xl bg-[var(--accent-primary)] px-4 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] disabled:opacity-60"
+                        >
+                          {isUploadingBatch
+                            ? "جاري الرفع المتوازي..."
+                            : "بدء الرفع المباشر للملفات الصالحة"}
+                        </button>
+                      </div>
                     </div>
                     <div className="max-h-48 space-y-1 overflow-y-auto text-xs">
                       {parsedPreview.map(({ file, parsed }) => (
                         <div
-                          key={file.name}
+                          key={`${file.name}-${file.size}`}
                           className="flex items-center justify-between border-b border-[var(--border-subtle)]/50 py-1"
                         >
                           <span dir="ltr" className="font-mono">
@@ -715,7 +996,9 @@ export function RecitersAdminClient({
                   <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-4 text-xs">
                     <h3 className="font-bold">
                       تقرير التغطية: {coverage.completeSurahsCount} / ١١٤ سورة
-                      مكتملة ({coverage.coveragePercent}%)
+                      مكتملة ({coverage.coveragePercent}%) · إجمالي الملفات:{" "}
+                      {serverCoverageBySetId[activeSet.id]?.filesCount ??
+                        setFiles.length}
                     </h3>
                     <p className="mt-1 text-[var(--text-muted)]">
                       السور المفقودة ({coverage.missingSurahs.length}):{" "}
@@ -733,7 +1016,7 @@ export function RecitersAdminClient({
                       <span>الملفات المرفوعة ({setFiles.length})</span>
                     </h3>
                     <div className="max-h-56 space-y-1 overflow-y-auto text-xs">
-                      {setFiles.map((f) => (
+                      {setFiles.map((f, idx) => (
                         <div
                           key={f.id}
                           className="flex items-center justify-between border-b border-[var(--border-subtle)]/50 py-1.5"
@@ -742,7 +1025,27 @@ export function RecitersAdminClient({
                             سورة {f.surahNumber}
                             {f.ayahNumber ? ` · آية ${f.ayahNumber}` : ""}
                           </span>
-                          <div className="flex gap-2">
+                          <div className="flex gap-1.5">
+                            <button
+                              type="button"
+                              disabled={isPending || idx === 0}
+                              onClick={() => handleMoveFile(idx, -1)}
+                              aria-label="تحريك لأعلى"
+                              className="rounded border border-[var(--border-subtle)] p-1 text-[var(--text-muted)] disabled:opacity-30"
+                            >
+                              <ArrowUp className="h-3 w-3" />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={
+                                isPending || idx === setFiles.length - 1
+                              }
+                              onClick={() => handleMoveFile(idx, 1)}
+                              aria-label="تحريك لأسفل"
+                              className="rounded border border-[var(--border-subtle)] p-1 text-[var(--text-muted)] disabled:opacity-30"
+                            >
+                              <ArrowDown className="h-3 w-3" />
+                            </button>
                             <button
                               type="button"
                               onClick={() => setTimingFileId(f.id)}

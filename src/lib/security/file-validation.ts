@@ -323,6 +323,18 @@ export function validateMediaHeaderBytes(
       : { valid: false, error: "توقيع ملف AAC غير صالح." };
   }
 
+  if (mime === "audio/webm") {
+    const hasEbml =
+      bytes.length >= 4 &&
+      bytes[0] === 0x1a &&
+      bytes[1] === 0x45 &&
+      bytes[2] === 0xdf &&
+      bytes[3] === 0xa3;
+    return hasEbml
+      ? { valid: true }
+      : { valid: false, error: "توقيع ملف WebM غير صالح." };
+  }
+
   return { valid: false, error: "نوع الملف غير مدعوم للتحقق الثنائي." };
 }
 

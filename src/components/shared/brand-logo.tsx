@@ -1,3 +1,4 @@
+import Image from "next/image";
 import type { SiteConfig } from "@/config/site";
 
 interface BrandLogoProps {
@@ -21,16 +22,20 @@ export function BrandLogo({ siteConfig, size = "md" }: BrandLogoProps) {
   if (lightUrl && darkUrl) {
     return (
       <span className="inline-flex items-center">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
+        <Image
           src={lightUrl}
           alt={altText}
+          width={180}
+          height={56}
+          unoptimized
           className={`${imgHeight} w-auto object-contain dark:hidden`}
         />
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
+        <Image
           src={darkUrl}
           alt={altText}
+          width={180}
+          height={56}
+          unoptimized
           className={`hidden ${imgHeight} w-auto rounded-xl object-contain dark:block`}
         />
       </span>
@@ -40,10 +45,12 @@ export function BrandLogo({ siteConfig, size = "md" }: BrandLogoProps) {
   if (singleLogoUrl) {
     return (
       <span className="inline-flex items-center transition-colors dark:rounded-xl dark:bg-[var(--ivory)] dark:px-2 dark:py-1 dark:ring-1 dark:ring-[var(--border-gold)]">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
+        <Image
           src={singleLogoUrl}
           alt={altText}
+          width={180}
+          height={56}
+          unoptimized
           className={`${size === "sm" ? "h-14" : "h-11"} w-auto object-contain`}
         />
       </span>

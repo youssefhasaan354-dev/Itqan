@@ -8,35 +8,51 @@ export default async function AdminRecitersPage() {
   await requireAdminPageAccess("reciters.write");
   const admin = createSupabaseAdminClient();
 
-  const [recitersRes, riwayatRes, editionsRes, setsRes, filesRes, surahsRes] =
-    await Promise.all([
-      admin
-        .from("reciters")
-        .select("*")
-        .order("sort_order", { ascending: true }),
-      admin
-        .from("riwayat")
-        .select("id, name_ar")
-        .is("deleted_at", null)
-        .order("sort_order", { ascending: true }),
-      admin
-        .from("mushaf_editions")
-        .select("id, name_ar")
-        .is("deleted_at", null),
-      admin
-        .from("recitation_sets")
-        .select("*")
-        .order("created_at", { ascending: false }),
-      admin
-        .from("recitation_files")
-        .select("*")
-        .order("sort_order", { ascending: true })
-        .limit(1000),
-      admin
-        .from("surahs")
-        .select("number, ayah_count")
-        .order("number", { ascending: true }),
-    ]);
+  const [
+    recitersRes,
+    riwayatRes,
+    editionsRes,
+    setsRes,
+    filesRes,
+    surahsRes,
+    coverageRes,
+  ] = await Promise.all([
+    admin.from("reciters").select("*").order("sort_order", { ascending: true }),
+    admin
+      .from("riwayat")
+      .select("id, name_ar")
+      .is("deleted_at", null)
+      .order("sort_order", { ascending: true }),
+    admin.from("mushaf_editions").select("id, name_ar").is("deleted_at", null),
+    admin
+      .from("recitation_sets")
+      .select("*")
+      .order("created_at", { ascending: false }),
+    admin
+      .from("recitation_files")
+      .select("*")
+      .order("sort_order", { ascending: true })
+      .limit(1000),
+    admin
+      .from("surahs")
+      .select("number, ayah_count")
+      .order("number", { ascending: true }),
+    admin
+      .from("recitation_set_coverage_view")
+      .select("set_id, files_count, present_surahs, complete_surahs_count"),
+  ]);
+
+  const serverCoverageBySetId: Record<
+    string,
+    { filesCount: number; completeSurahsCount: number; presentSurahs: number[] }
+  > = {};
+  for (const cov of coverageRes.data ?? []) {
+    serverCoverageBySetId[cov.set_id] = {
+      filesCount: cov.files_count,
+      completeSurahsCount: cov.complete_surahs_count,
+      presentSurahs: cov.present_surahs ?? [],
+    };
+  }
 
   return (
     <RecitersAdminClient
@@ -88,6 +104,7 @@ export default async function AdminRecitersPage() {
         surah: s.number,
         ayahCount: s.ayah_count,
       }))}
+      serverCoverageBySetId={serverCoverageBySetId}
     />
   );
 }

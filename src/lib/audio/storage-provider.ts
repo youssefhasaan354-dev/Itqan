@@ -221,11 +221,49 @@ export class BunnyAudioStorageProvider implements AudioStorageProvider {
   }
 }
 
+export class ExternalCdnAudioStorageProvider implements AudioStorageProvider {
+  readonly kind = "external_cdn" as const;
+
+  getAllowedPublicHost(): string | null {
+    return null;
+  }
+
+  async createDirectUploadUrl(): Promise<DirectUploadTarget> {
+    throw new Error(
+      "Direct upload is not supported on external_cdn sets; switch the set storage provider to supabase."
+    );
+  }
+
+  async createPlaybackUrl(params: {
+    storagePath: string;
+    prefix?: string;
+  }): Promise<string> {
+    const raw = params.storagePath.trim();
+    const url = /^https:\/\//i.test(raw)
+      ? raw
+      : params.prefix
+        ? `${params.prefix.replace(/\/+$/, "")}/${raw.replace(/^\/+/, "")}`
+        : raw;
+
+    if (!isAllowedSafeAudioUrl(url)) {
+      throw new Error(
+        "External CDN playback URL failed startup allowlist validation."
+      );
+    }
+    return url;
+  }
+
+  async deleteObject(): Promise<void> {
+    // External CDN metadata delete only affects the database row
+  }
+}
+
 export function getAudioStorageProvider(
   overrideKind?: AudioProviderKind
 ): AudioStorageProvider {
   const kind = overrideKind ?? getServerEnv().AUDIO_STORAGE_PROVIDER;
   if (kind === "r2") return new CloudflareR2AudioStorageProvider();
   if (kind === "bunny") return new BunnyAudioStorageProvider();
+  if (kind === "external_cdn") return new ExternalCdnAudioStorageProvider();
   return new SupabaseAudioStorageProvider();
 }

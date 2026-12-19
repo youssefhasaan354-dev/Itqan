@@ -176,6 +176,7 @@ export function LessonPlayerClient({
         lessonId: lesson.id,
         watchedSeconds: safeSec,
         deltaSeconds: Math.min(delta, 1800),
+        playbackRate,
         completed: explicitCompleted,
       });
 
@@ -187,9 +188,11 @@ export function LessonPlayerClient({
         if (explicitCompleted !== undefined) {
           setProgressBanner(res.message);
         }
+      } else if (explicitCompleted !== undefined) {
+        setProgressBanner(res.error);
       }
     },
-    [course.id, isEnrolled, lesson.id]
+    [course.id, isEnrolled, lesson.id, playbackRate]
   );
 
   // Save progress periodically every 15s while media is playing

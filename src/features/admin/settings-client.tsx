@@ -1,6 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import Image from "next/image";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -337,10 +338,12 @@ export function SettingsClient({
               <span className="text-xs font-semibold">{item.label}</span>
               {item.url ? (
                 <div className="flex h-16 items-center justify-center rounded-lg bg-[var(--ivory)] p-2">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
+                  <Image
                     src={item.url}
                     alt={item.label}
+                    width={160}
+                    height={48}
+                    unoptimized
                     className="max-h-12 w-auto object-contain"
                   />
                 </div>

@@ -28,29 +28,35 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Check backup database secret
+      - name: Check backup secrets
         id: check
         env:
           BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
         run: |
           if [ -z "$BACKUP_DATABASE_URL" ]; then
             echo "configured=false" >> "$GITHUB_OUTPUT"
             echo "Notice: BACKUP_DATABASE_URL secret is not set yet (pre-launch). Skipping backup."
             exit 0
           fi
+          if [ -z "$BACKUP_ENCRYPTION_PASSPHRASE" ]; then
+            echo "ERROR: BACKUP_DATABASE_URL is configured but BACKUP_ENCRYPTION_PASSPHRASE is missing. Refusing to upload unencrypted backup."
+            exit 1
+          fi
           echo "configured=true" >> "$GITHUB_OUTPUT"
 
-      - name: Run logical backup
+      - name: Run encrypted logical backup
         if: steps.check.outputs.configured == 'true'
         env:
           BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
-        run: pnpm backup:db -- --out .backups
+          BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
+        run: pnpm backup:db -- --out .backups --require-encryption
 
-      - name: Upload private workflow artifact
+      - name: Upload encrypted workflow artifact (7-day retention)
         if: steps.check.outputs.configured == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: supabase-logical-backup-${{ github.run_id }}
-          path: .backups/*.sql.gz
-          retention-days: 30
+          path: .backups/*.sql.gz.enc
+          retention-days: 7
           if-no-files-found: error

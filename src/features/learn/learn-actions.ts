@@ -21,6 +21,11 @@ import {
   type QuestionType,
   type QuizGradingResult,
 } from "@/features/learn/quiz-grading";
+import {
+  evaluateLessonProgressUpdate,
+  type ExistingProgressSnapshot,
+} from "@/features/learn/progress-guard";
+import { writeAuditLog } from "@/lib/audit";
 import { getAuthSessionContext, hasPermission } from "@/lib/auth/session";
 import { consumeRateLimit } from "@/lib/security/rate-limit";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -29,12 +34,15 @@ import type { Json } from "@/lib/supabase/types";
 async function assertStudentCourseEnrollment(
   userId: string,
   courseId: string
-): Promise<{ ok: true; courseSlug: string } | { ok: false; error: string }> {
+): Promise<
+  | { ok: true; courseSlug: string; videoOpenMode: "embed" | "external" }
+  | { ok: false; error: string }
+> {
   const admin = createSupabaseAdminClient();
   const [{ data: course }, { data: enrollment }] = await Promise.all([
     admin
       .from("courses")
-      .select("id, slug, teacher_id, status, deleted_at")
+      .select("id, slug, teacher_id, video_open_mode, status, deleted_at")
       .eq("id", courseId)
       .is("deleted_at", null)
       .maybeSingle(),
@@ -65,7 +73,11 @@ async function assertStudentCourseEnrollment(
     };
   }
 
-  return { ok: true, courseSlug: course.slug };
+  return {
+    ok: true,
+    courseSlug: course.slug,
+    videoOpenMode: course.video_open_mode === "external" ? "external" : "embed",
+  };
 }
 
 export async function saveLessonProgressAction(rawInput: unknown): Promise<
@@ -94,30 +106,83 @@ export async function saveLessonProgressAction(rawInput: unknown): Promise<
   }
 
   const admin = createSupabaseAdminClient();
-  const { data: lesson } = await admin
-    .from("lessons")
-    .select("id, course_id, status, deleted_at")
-    .eq("id", input.lessonId)
-    .eq("course_id", input.courseId)
-    .is("deleted_at", null)
-    .maybeSingle();
+  const [{ data: lesson }, { data: settingsRow }, { data: existing }] =
+    await Promise.all([
+      admin
+        .from("lessons")
+        .select("id, course_id, duration_seconds, status, deleted_at")
+        .eq("id", input.lessonId)
+        .eq("course_id", input.courseId)
+        .is("deleted_at", null)
+        .maybeSingle(),
+      admin
+        .from("site_settings")
+        .select("video_completion_threshold_pct")
+        .eq("id", 1)
+        .maybeSingle(),
+      admin
+        .from("progress")
+        .select(
+          "id, created_at, updated_at, watched_seconds, completed, completed_at"
+        )
+        .eq("user_id", userId)
+        .eq("lesson_id", input.lessonId)
+        .maybeSingle(),
+    ]);
 
   if (!lesson || lesson.status !== "published") {
     return { ok: false, error: "الدرس غير متاح." };
   }
 
-  const { data: existing } = await admin
-    .from("progress")
-    .select("id, completed, completed_at, watched_seconds")
-    .eq("user_id", userId)
-    .eq("lesson_id", input.lessonId)
-    .maybeSingle();
+  const existingSnapshot: ExistingProgressSnapshot | null = existing
+    ? {
+        createdAt: existing.created_at,
+        updatedAt: existing.updated_at,
+        watchedSeconds: existing.watched_seconds,
+        completed: existing.completed,
+        completedAt: existing.completed_at,
+      }
+    : null;
 
-  const nextCompleted =
-    input.completed !== undefined
-      ? input.completed
-      : Boolean(existing?.completed);
-  const becameCompleted = nextCompleted && !existing?.completed;
+  const evaluation = evaluateLessonProgressUpdate({
+    nowMs: Date.now(),
+    inputWatchedSeconds: input.watchedSeconds,
+    inputDeltaSeconds: input.deltaSeconds,
+    inputCompleted: input.completed,
+    playbackRate: input.playbackRate,
+    lessonDurationSeconds: lesson.duration_seconds,
+    completionThresholdPct: settingsRow?.video_completion_threshold_pct ?? 80,
+    videoOpenMode: access.videoOpenMode,
+    existing: existingSnapshot,
+  });
+
+  if (!evaluation.ok) {
+    await writeAuditLog({
+      actorId: ctx.realUser.userId,
+      impersonatorId: ctx.isImpersonating ? ctx.realUser.userId : null,
+      action:
+        evaluation.suspiciousReason === "single_claim_completion" ||
+        evaluation.suspiciousReason === "completion_threshold_not_met"
+          ? "suspicious_completion_claim"
+          : "suspicious_progress_jump",
+      entityType: "progress",
+      entityId: input.lessonId,
+      beforeData: existing
+        ? {
+            watched_seconds: existing.watched_seconds,
+            completed: existing.completed,
+            updated_at: existing.updated_at,
+          }
+        : null,
+      afterData: {
+        reason: evaluation.suspiciousReason,
+        course_id: input.courseId,
+        ...evaluation.auditDetails,
+      } as Json,
+    });
+    return { ok: false, error: evaluation.error };
+  }
+
   const now = new Date().toISOString();
 
   const { error: upsertErr } = await admin.from("progress").upsert(
@@ -125,14 +190,11 @@ export async function saveLessonProgressAction(rawInput: unknown): Promise<
       user_id: userId,
       course_id: input.courseId,
       lesson_id: input.lessonId,
-      watched_seconds: Math.max(
-        input.watchedSeconds,
-        input.completed === undefined
-          ? (existing?.watched_seconds ?? 0)
-          : input.watchedSeconds
-      ),
-      completed: nextCompleted,
-      completed_at: nextCompleted ? (existing?.completed_at ?? now) : null,
+      watched_seconds: evaluation.nextWatchedSeconds,
+      completed: evaluation.nextCompleted,
+      completed_at: evaluation.nextCompleted
+        ? (existing?.completed_at ?? now)
+        : null,
       updated_at: now,
     },
     { onConflict: "user_id,lesson_id" }
@@ -144,11 +206,11 @@ export async function saveLessonProgressAction(rawInput: unknown): Promise<
 
   await recordLearningActivityAndStreak({
     userId,
-    deltaSeconds: input.deltaSeconds,
-    completedLesson: becameCompleted,
+    deltaSeconds: evaluation.effectiveDeltaSeconds,
+    completedLesson: evaluation.becameCompleted,
   });
 
-  const cert = nextCompleted
+  const cert = evaluation.nextCompleted
     ? await maybeIssueCourseCertificate({
         userId,
         courseId: input.courseId,
@@ -162,13 +224,13 @@ export async function saveLessonProgressAction(rawInput: unknown): Promise<
   return {
     ok: true,
     data: {
-      completed: nextCompleted,
-      watchedSeconds: input.watchedSeconds,
+      completed: evaluation.nextCompleted,
+      watchedSeconds: evaluation.nextWatchedSeconds,
       courseCompleted: cert.courseCompleted,
       certificateCode: cert.certificateCode,
       newlyIssuedCertificate: cert.newlyIssued,
     },
-    message: becameCompleted
+    message: evaluation.becameCompleted
       ? "أحسنت! تم تسجيل إتمام الدرس."
       : "تم حفظ موضع المتابعة.",
   };

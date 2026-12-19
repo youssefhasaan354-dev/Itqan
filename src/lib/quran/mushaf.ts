@@ -208,7 +208,7 @@ export async function getPublishedMultiRiwayaCatalog(): Promise<{
       };
     }
 
-    const [riwRes, edRes, setsRes, recRes, filesRes] = await Promise.all([
+    const [riwRes, edRes, setsRes, recRes, covRes] = await Promise.all([
       supabase
         .from("riwayat")
         .select("id, slug, name_ar, imam_ar, rawi_ar")
@@ -234,7 +234,9 @@ export async function getPublishedMultiRiwayaCatalog(): Promise<{
         .eq("is_active", true)
         .eq("status", "published")
         .is("deleted_at", null),
-      supabase.from("recitation_files").select("set_id, surah_number"),
+      supabase
+        .from("recitation_set_coverage_view")
+        .select("set_id, complete_surahs_count"),
     ]);
 
     const riwayaSlugById = new Map<string, string>();
@@ -271,11 +273,9 @@ export async function getPublishedMultiRiwayaCatalog(): Promise<{
     }
 
     const recMap = new Map((recRes.data ?? []).map((r) => [r.id, r]));
-    const surahsBySetId = new Map<string, Set<number>>();
-    for (const f of filesRes.data ?? []) {
-      const set = surahsBySetId.get(f.set_id) ?? new Set<number>();
-      set.add(f.surah_number);
-      surahsBySetId.set(f.set_id, set);
+    const coverageCountBySetId = new Map<string, number>();
+    for (const cov of covRes.data ?? []) {
+      coverageCountBySetId.set(cov.set_id, cov.complete_surahs_count);
     }
 
     for (const s of setsRes.data ?? []) {
@@ -292,7 +292,7 @@ export async function getPublishedMultiRiwayaCatalog(): Promise<{
         setId: s.id,
         granularity:
           s.granularity === "surah_files" ? "surah_files" : "ayah_files",
-        coveredSurahsCount: surahsBySetId.get(s.id)?.size ?? 0,
+        coveredSurahsCount: coverageCountBySetId.get(s.id) ?? 0,
       });
       recitersByRiwayaSlug[rSlug] = list;
     }

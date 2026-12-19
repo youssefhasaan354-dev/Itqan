@@ -660,3 +660,63 @@ export async function rollbackEditionImportAction(
     message: `تم التراجع إلى الإصدار (${versionNumber})؛ يرجى مراجعة الطبعة قبل إعادة النشر.`,
   };
 }
+
+export async function toggleDeleteEditionAction(
+  id: string,
+  restore = false
+): Promise<ActionResult> {
+  const auth = await assertActionPermission("mushaf.write");
+  if (!auth.ok) return { ok: false, error: auth.error };
+
+  const parsedId = z.string().uuid().safeParse(id);
+  if (!parsedId.success) {
+    return { ok: false, error: "معرّف الطبعة غير صالح." };
+  }
+
+  const admin = createSupabaseAdminClient();
+  const { data: before } = await admin
+    .from("mushaf_editions")
+    .select("id, deleted_at, status")
+    .eq("id", parsedId.data)
+    .maybeSingle();
+
+  if (!before) {
+    return { ok: false, error: "الطبعة غير موجودة." };
+  }
+
+  const nextDeletedAt = restore ? null : new Date().toISOString();
+  const nextStatus = restore
+    ? before.status === "published"
+      ? "verified"
+      : before.status
+    : "draft";
+
+  const { error } = await admin
+    .from("mushaf_editions")
+    .update({
+      deleted_at: nextDeletedAt,
+      status: nextStatus,
+    })
+    .eq("id", parsedId.data);
+
+  if (error) {
+    return { ok: false, error: "تعذر تحديث حالة الطبعة." };
+  }
+
+  await writeAuditLog({
+    actorId: auth.ctx.realUser.userId,
+    impersonatorId: auth.ctx.isImpersonating ? auth.ctx.realUser.userId : null,
+    action: restore ? "restore" : "soft_delete",
+    entityType: "mushaf_editions",
+    entityId: parsedId.data,
+    beforeData: before,
+    afterData: { deleted_at: nextDeletedAt, status: nextStatus },
+  });
+
+  revalidateMushafRoutes();
+  return {
+    ok: true,
+    data: undefined,
+    message: restore ? "تمت استعادة الطبعة." : "تم نقل الطبعة إلى المحذوفات.",
+  };
+}

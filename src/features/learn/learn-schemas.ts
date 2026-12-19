@@ -5,6 +5,7 @@ export const saveProgressSchema = z.object({
   lessonId: z.string().uuid(),
   watchedSeconds: z.coerce.number().int().min(0).max(86400),
   deltaSeconds: z.coerce.number().int().min(0).max(1800).default(0),
+  playbackRate: z.coerce.number().min(0.5).max(2).optional(),
   completed: z.boolean().optional(),
 });
 

@@ -238,12 +238,16 @@ export function MushafAudioBar({
     [ayahs, ensureTracksLoaded, onActiveAyahChange, playbackSpeed, reciterId]
   );
 
+  const playAyahRef = useRef(playAyahAtId);
+  useEffect(() => {
+    playAyahRef.current = playAyahAtId;
+  }, [playAyahAtId]);
+
   useEffect(() => {
     if (!playTriggerRequest) return;
     setRemainingRepeats(repeatCount === 0 ? 0 : repeatCount);
-    void playAyahAtId(playTriggerRequest.ayahId);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [playTriggerRequest?.nonce]);
+    void playAyahRef.current(playTriggerRequest.ayahId);
+  }, [playTriggerRequest, repeatCount]);
 
   useEffect(() => {
     if (audioRef.current) {

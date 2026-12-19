@@ -18,6 +18,7 @@ import {
   commitImportEditionAction,
   dryRunImportEditionAction,
   rollbackEditionImportAction,
+  toggleDeleteEditionAction,
   toggleDeleteRiwayaAction,
   upsertMushafEditionAction,
   upsertRiwayaAction,
@@ -695,6 +696,36 @@ export function MushafAdminClient({
                       className="rounded-lg bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)]"
                     >
                       نشر الطبعة (Publish)
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isPending}
+                      onClick={() =>
+                        startTransition(async () => {
+                          const res = await toggleDeleteEditionAction(
+                            ed.id,
+                            Boolean(ed.deletedAt)
+                          );
+                          setFeedback({
+                            type: res.ok ? "ok" : "err",
+                            text: res.ok ? res.message : res.error,
+                          });
+                          router.refresh();
+                        })
+                      }
+                      className="inline-flex items-center gap-1 rounded-lg border border-red-500/30 px-2.5 py-1.5 text-xs text-red-600"
+                    >
+                      {ed.deletedAt ? (
+                        <>
+                          <RotateCcw className="h-3 w-3" />
+                          <span>استعادة</span>
+                        </>
+                      ) : (
+                        <>
+                          <Trash2 className="h-3 w-3" />
+                          <span>حذف</span>
+                        </>
+                      )}
                     </button>
                   </div>
                 </div>

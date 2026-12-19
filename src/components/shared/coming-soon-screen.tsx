@@ -1,3 +1,4 @@
+import Image from "next/image";
 import type { SiteConfig } from "@/config/site";
 import { GeometricPattern } from "@/components/shared/geometric-pattern";
 
@@ -10,12 +11,12 @@ export function ComingSoonScreen({ siteConfig }: { siteConfig: SiteConfig }) {
       <GeometricPattern className="pointer-events-none absolute h-[420px] w-[420px]" />
       <div className="relative z-10 mx-auto max-w-lg rounded-3xl border border-[var(--border-gold)] bg-[var(--bg-elevated)]/95 p-8 text-center shadow-sm backdrop-blur-sm sm:p-10">
         <div className="mx-auto inline-flex items-center justify-center rounded-2xl bg-transparent p-2 dark:bg-[#f6f1e4]">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+          <Image
             src="/brand/logo-navbar.png"
             alt={`شعار ${siteConfig.platformNameAr}`}
             width={180}
             height={52}
+            unoptimized
             className="h-12 w-auto object-contain"
           />
         </div>

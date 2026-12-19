@@ -1223,6 +1223,7 @@ export type Database = {
           watched_seconds: number;
           completed: boolean;
           completed_at: string | null;
+          created_at: string;
           updated_at: string;
         };
         Insert: {
@@ -1233,12 +1234,14 @@ export type Database = {
           watched_seconds?: number;
           completed?: boolean;
           completed_at?: string | null;
+          created_at?: string;
           updated_at?: string;
         };
         Update: {
           watched_seconds?: number;
           completed?: boolean;
           completed_at?: string | null;
+          created_at?: string;
           updated_at?: string;
         };
         Relationships: [];
@@ -2307,6 +2310,15 @@ export type Database = {
           bio_ar: string | null;
           teacher_title_ar: string | null;
           teacher_specialties: string[];
+        };
+        Relationships: [];
+      };
+      recitation_set_coverage_view: {
+        Row: {
+          set_id: string;
+          files_count: number;
+          present_surahs: number[];
+          complete_surahs_count: number;
         };
         Relationships: [];
       };

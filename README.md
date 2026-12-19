@@ -100,14 +100,16 @@
   - تم ضبط مهمة Vercel Cron يومية (`/api/health?cron=1` محمية بـ `CRON_SECRET`) بالإضافة إلى مسار عمل GitHub Actions يومي (`.github/workflows/keep-alive.yml`).
   - **تنبيه مستودعات GitHub العامة:** قد يعطّل GitHub مهام الجدولة التلقائية (`schedule`) في المستودعات العامة بعد **60 يوماً** من انعدام النشاط البرمجي في المستودع؛ يُرجى مراجعة تبويب Actions وإعادة تفعيل الجدولة أو عمل Commit دوري.
   - **الاستعادة من الإيقاف (Resume):** عند توقف مشروع Supabase مجاني، افتح لوحة Supabase واضغط **Restore / Resume project** وانتظر دقائق حتى يعود الاتصال، أو انتقل إلى خطة **Supabase Pro** لإلغاء الإيقاف التلقائي نهائياً وضمان استمرارية الإنتاج دون انقطاع.
-- **النسخ الاحتياطي المنطقي والاستعادة (Backup & Restore):**
-  - تشغيل نسخة احتياطية فورية (مضغوطة بصيغة `.sql.gz`):
+- **النسخ الاحتياطي المنطقي المشفَّر والاستعادة (Encrypted Backup & Restore):**
+  - **تنبيه مهم:** النسخة الناتجة عن `pg_dump` / `supabase db dump` تشمل **قاعدة البيانات فقط** ولا تشمل ملفات حاويات التخزين (`Supabase Storage`: الصوتيات، الإيصالات، الصور)؛ يلزم مزامنة حاويات التخزين بشكل مستقل عند الاعتماد عليها.
+  - تشغيل نسخة احتياطية فورية مشفَّرة (`AES-256-GCM` بصيغة `.sql.gz.enc`):
     ```bash
-    BACKUP_DATABASE_URL="postgresql://..." pnpm backup:db
+    BACKUP_DATABASE_URL="postgresql://..." BACKUP_ENCRYPTION_PASSPHRASE="<passphrase-min-16-chars>" pnpm backup:db -- --require-encryption
     ```
-  - يعمل أيضاً أسبوعياً عبر `.github/workflows/backup-db.yml` ويحفظ النسخة كـ Artifact خاص في GitHub Actions (يتطلب تعيين `BACKUP_DATABASE_URL` في أسرار المستودع).
-  - **الاستعادة من ملف `.sql.gz`:** فك الضغط ثم طبّق الملف على مشروع Postgres جديد:
+  - يعمل أيضاً أسبوعياً عبر `.github/workflows/backup-db.yml` ويحفظ النسخة المشفَّرة كـ Artifact خاص لمدة **7 أيام فقط** في GitHub Actions (يتطلب تعيين سري `BACKUP_DATABASE_URL` و`BACKUP_ENCRYPTION_PASSPHRASE` في أسرار المستودع).
+  - **فك التشفير والاستعادة على مشروع Postgres جديد:**
     ```bash
+    BACKUP_ENCRYPTION_PASSPHRASE="<passphrase>" pnpm backup:db -- --decrypt .backups/athar-db-*.sql.gz.enc
     gzip -d .backups/athar-db-*.sql.gz
     psql "$TARGET_DATABASE_URL" -f .backups/athar-db-*.sql
     ```

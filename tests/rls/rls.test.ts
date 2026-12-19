@@ -2815,4 +2815,65 @@ describe("Supabase RLS Security Suite", () => {
       }
     }
   });
+
+  it("Prompt 2 + Migration 0028: backfilled Hafs recitation_sets, coverage view & multi-riwaya RLS gates", async () => {
+    const anonClient = makeClient();
+
+    // 1) Coverage view reflects all 12 backfilled Hafs reciter sets with 6236 files & 114 complete surahs
+    const { data: covRows, error: covErr } = await adminService
+      .from("recitation_set_coverage_view")
+      .select("set_id, files_count, complete_surahs_count")
+      .gte("files_count", 6236);
+    expect(covErr).toBeNull();
+    expect((covRows ?? []).length).toBeGreaterThanOrEqual(12);
+    expect(covRows?.[0]?.complete_surahs_count).toBe(114);
+
+    // 2) Draft riwayat (e.g. warsh seeded as draft) and draft recitation_sets stay hidden from anon/student/teacher
+    const [
+      { data: anonRiwayat },
+      { data: studentRiwayat },
+      { data: teacherSets },
+    ] = await Promise.all([
+      anonClient.from("riwayat").select("slug").eq("slug", "warsh"),
+      studentA.client.from("riwayat").select("slug").eq("slug", "warsh"),
+      teacherA.client.from("recitation_sets").select("id, status"),
+    ]);
+    expect(anonRiwayat ?? []).toHaveLength(0);
+    expect(studentRiwayat ?? []).toHaveLength(0);
+    expect((teacherSets ?? []).every((s) => s.status === "published")).toBe(
+      true
+    );
+
+    // 3) Student, teacher, and anon CANNOT write to riwayat, mushaf_editions, recitation_sets, or recitation_files
+    const [rWriteStudent, mWriteTeacher, sWriteStudent, fWriteAnon] =
+      await Promise.all([
+        studentA.client.from("riwayat").insert({
+          slug: `bad-riwaya-${runTag}`,
+          name_ar: "رواية مرفوضة",
+          imam_ar: "إمام",
+          rawi_ar: "راو",
+        }),
+        teacherA.client.from("mushaf_editions").insert({
+          riwaya_id: "00000000-0000-0000-0000-000000000001",
+          slug: `bad-edition-${runTag}`,
+          name_ar: "طبعة مرفوضة",
+          layout_source: "test",
+        }),
+        studentA.client
+          .from("recitation_sets")
+          .update({ rights_source_text: "tampered" })
+          .eq("storage_prefix", "maher_almuaiqly/128kbps")
+          .select("id"),
+        anonClient.from("recitation_files").insert({
+          set_id: "00000000-0000-0000-0000-000000000001",
+          surah_number: 1,
+          storage_path: "evil/001001.mp3",
+        }),
+      ]);
+
+    expect(rWriteStudent.error).not.toBeNull();
+    expect(mWriteTeacher.error).not.toBeNull();
+    expect(sWriteStudent.data ?? []).toHaveLength(0);
+    expect(fWriteAnon.error).not.toBeNull();
+  });
 });

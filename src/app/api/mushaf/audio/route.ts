@@ -2,7 +2,10 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { isDatabaseEnvReady } from "@/config/public-env";
 import { isVisibilityEnabled } from "@/config/site";
-import { getAudioStorageProvider } from "@/lib/audio/storage-provider";
+import {
+  ExternalCdnAudioStorageProvider,
+  getAudioStorageProvider,
+} from "@/lib/audio/storage-provider";
 import { getSiteConfig } from "@/lib/supabase/site-settings";
 import {
   buildSafeReciterAudioUrl,
@@ -104,7 +107,7 @@ export async function GET(req: Request) {
   if (parsed.data.setId) {
     const { data: setRow } = await supabase
       .from("recitation_sets")
-      .select("id, granularity, storage_provider, reciter_id")
+      .select("id, granularity, storage_provider, storage_prefix, reciter_id")
       .eq("id", parsed.data.setId)
       .eq("reciter_id", parsed.data.reciterId)
       .eq("status", "published")
@@ -162,10 +165,16 @@ export async function GET(req: Request) {
 
     const signedUrlByFileId = new Map<string, string>();
     for (const f of files) {
-      const url = await storageProvider.createPlaybackUrl({
-        storagePath: f.storage_path,
-        expiresInSeconds: 7200,
-      });
+      const url =
+        storageProvider instanceof ExternalCdnAudioStorageProvider
+          ? await storageProvider.createPlaybackUrl({
+              storagePath: f.storage_path,
+              prefix: setRow.storage_prefix,
+            })
+          : await storageProvider.createPlaybackUrl({
+              storagePath: f.storage_path,
+              expiresInSeconds: 7200,
+            });
       if (!isAllowedSafeAudioUrl(url)) {
         return NextResponse.json(
           { error: "مصدر الملف الصوتي خارج النطاقات المعتمدة." },

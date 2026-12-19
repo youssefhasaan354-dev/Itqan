@@ -645,3 +645,91 @@ export async function deleteRecitationFileAction(
   revalidateRecitersRoutes();
   return { ok: true, data: undefined, message: "تم حذف الملف الصوتي بنجاح." };
 }
+
+export async function toggleDeleteRecitationSetAction(
+  id: string,
+  restore = false
+): Promise<ActionResult> {
+  const auth = await assertActionPermission("reciters.write");
+  if (!auth.ok) return { ok: false, error: auth.error };
+
+  const idOk = z.string().uuid().safeParse(id);
+  if (!idOk.success) return { ok: false, error: "معرّف المجموعة غير صالح." };
+
+  const admin = createSupabaseAdminClient();
+  const { data: beforeRow } = await admin
+    .from("recitation_sets")
+    .select("*")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (!beforeRow) return { ok: false, error: "مجموعة التلاوة غير موجودة." };
+
+  const deletedAt = restore ? null : new Date().toISOString();
+  const { error } = await admin
+    .from("recitation_sets")
+    .update({ deleted_at: deletedAt })
+    .eq("id", id);
+
+  if (error) return { ok: false, error: "تعذر تحديث حالة مجموعة التلاوة." };
+
+  await writeAuditLog({
+    actorId: auth.ctx.realUser.userId,
+    impersonatorId: auth.ctx.isImpersonating ? auth.ctx.realUser.userId : null,
+    action: restore ? "restore" : "soft_delete",
+    entityType: "recitation_sets",
+    entityId: id,
+    beforeData: beforeRow,
+    afterData: { deleted_at: deletedAt },
+  });
+
+  revalidateRecitersRoutes();
+  return {
+    ok: true,
+    data: undefined,
+    message: restore
+      ? "تمت استعادة مجموعة التلاوة."
+      : "تم نقل مجموعة التلاوة إلى سلة المحذوفات.",
+  };
+}
+
+export async function reorderRecitationFilesAction(rawInput: {
+  setId: string;
+  orderedIds: string[];
+}): Promise<ActionResult> {
+  const auth = await assertActionPermission("audio.write");
+  if (!auth.ok) return { ok: false, error: auth.error };
+
+  const parsed = z
+    .object({
+      setId: z.string().uuid(),
+      orderedIds: z.array(z.string().uuid()).min(1).max(200),
+    })
+    .safeParse(rawInput);
+
+  if (!parsed.success) {
+    return { ok: false, error: "بيانات إعادة الترتيب غير صالحة." };
+  }
+
+  const admin = createSupabaseAdminClient();
+  for (let i = 0; i < parsed.data.orderedIds.length; i++) {
+    const fileId = parsed.data.orderedIds[i]!;
+    await admin
+      .from("recitation_files")
+      .update({ sort_order: i + 1 })
+      .eq("id", fileId)
+      .eq("set_id", parsed.data.setId);
+  }
+
+  await writeAuditLog({
+    actorId: auth.ctx.realUser.userId,
+    impersonatorId: auth.ctx.isImpersonating ? auth.ctx.realUser.userId : null,
+    action: "reorder_audio",
+    entityType: "recitation_files",
+    entityId: parsed.data.setId,
+    afterData: { count: parsed.data.orderedIds.length },
+  });
+
+  revalidateRecitersRoutes();
+  return { ok: true, data: undefined, message: "تم تحديث ترتيب الملفات." };
+}
