@@ -2816,17 +2816,129 @@ describe("Supabase RLS Security Suite", () => {
     }
   });
 
-  it("Prompt 2 + Migration 0028: backfilled Hafs recitation_sets, coverage view & multi-riwaya RLS gates", async () => {
+  it("Prompt 2 + Migration 0028/0029: backfilled Hafs recitation_sets, coverage view & multi-riwaya RLS gates", async () => {
     const anonClient = makeClient();
 
-    // 1) Coverage view reflects all 12 backfilled Hafs reciter sets with 6236 files & 114 complete surahs
-    const { data: covRows, error: covErr } = await adminService
-      .from("recitation_set_coverage_view")
-      .select("set_id, files_count, complete_surahs_count")
-      .gte("files_count", 6236);
-    expect(covErr).toBeNull();
-    expect((covRows ?? []).length).toBeGreaterThanOrEqual(12);
-    expect(covRows?.[0]?.complete_surahs_count).toBe(114);
+    // 1) On populated DBs (like itqan-dev after import-quran), all legacy Hafs sets reflect 6,236 files & 114 surahs
+    const { count: legacyAudioCount } = await adminService
+      .from("ayah_audio")
+      .select("id", { count: "exact", head: true });
+
+    if ((legacyAudioCount ?? 0) > 0) {
+      const { data: covRows, error: covErr } = await adminService
+        .from("recitation_set_coverage_view")
+        .select("set_id, files_count, complete_surahs_count")
+        .gte("files_count", 6236);
+      expect(covErr).toBeNull();
+      expect((covRows ?? []).length).toBeGreaterThanOrEqual(12);
+      expect(covRows?.[0]?.complete_surahs_count).toBe(114);
+    }
+
+    // 1b) Always verify recitation_set_coverage_view works on fresh DBs (CI) AND hides draft sets from anon/student/teacher
+    const { data: hafsRiwaya } = await adminService
+      .from("riwayat")
+      .select("id")
+      .eq("slug", "hafs-an-asim")
+      .single();
+    expect(hafsRiwaya).not.toBeNull();
+
+    let tmpReciterId = "";
+    let tmpSetId = "";
+    try {
+      const { data: tmpRec, error: recErr } = await adminService
+        .from("reciters")
+        .insert({
+          slug: `rls-cov-rec-${runTag}`,
+          name_ar: "قارئ تغطية مؤقت",
+          name_en: "RLS Coverage Reciter",
+          style_ar: "مرتل",
+          source_provider: "platform",
+          source_id: "rls-cov",
+          audio_base_url: "https://verses.quran.com/rls-test",
+          status: "draft",
+          is_active: false,
+        })
+        .select("id")
+        .single();
+      expect(recErr).toBeNull();
+      tmpReciterId = tmpRec!.id;
+
+      const { data: tmpSet, error: setErr } = await adminService
+        .from("recitation_sets")
+        .insert({
+          reciter_id: tmpReciterId,
+          riwaya_id: hafsRiwaya!.id,
+          title_ar: "تلاوة مسودة لاختبار التغطية",
+          style: "murattal",
+          granularity: "ayah_files",
+          storage_provider: "supabase",
+          storage_prefix: `rls-cov/${runTag}`,
+          rights_source_text: "",
+          status: "draft",
+        })
+        .select("id")
+        .single();
+      expect(setErr).toBeNull();
+      tmpSetId = tmpSet!.id;
+
+      const { error: fileErr } = await adminService
+        .from("recitation_files")
+        .insert({
+          set_id: tmpSetId,
+          surah_number: 1,
+          ayah_number: 1,
+          storage_path: `rls-cov/${runTag}/001001.mp3`,
+          sort_order: 1,
+        });
+      expect(fileErr).toBeNull();
+
+      const [
+        { data: svcCov },
+        { data: adminCov },
+        { data: anonCov },
+        { data: stuCov },
+        { data: teaCov },
+      ] = await Promise.all([
+        adminService
+          .from("recitation_set_coverage_view")
+          .select("set_id, files_count")
+          .eq("set_id", tmpSetId),
+        adminUser.client
+          .from("recitation_set_coverage_view")
+          .select("set_id, files_count")
+          .eq("set_id", tmpSetId),
+        anonClient
+          .from("recitation_set_coverage_view")
+          .select("set_id, files_count")
+          .eq("set_id", tmpSetId),
+        studentA.client
+          .from("recitation_set_coverage_view")
+          .select("set_id, files_count")
+          .eq("set_id", tmpSetId),
+        teacherA.client
+          .from("recitation_set_coverage_view")
+          .select("set_id, files_count")
+          .eq("set_id", tmpSetId),
+      ]);
+
+      expect(svcCov ?? []).toHaveLength(1);
+      expect(svcCov![0]?.files_count).toBe(1);
+      expect(adminCov ?? []).toHaveLength(1);
+      expect(anonCov ?? []).toHaveLength(0);
+      expect(stuCov ?? []).toHaveLength(0);
+      expect(teaCov ?? []).toHaveLength(0);
+    } finally {
+      if (tmpSetId) {
+        await adminService
+          .from("recitation_files")
+          .delete()
+          .eq("set_id", tmpSetId);
+        await adminService.from("recitation_sets").delete().eq("id", tmpSetId);
+      }
+      if (tmpReciterId) {
+        await adminService.from("reciters").delete().eq("id", tmpReciterId);
+      }
+    }
 
     // 2) Draft riwayat (e.g. warsh seeded as draft) and draft recitation_sets stay hidden from anon/student/teacher
     const [
