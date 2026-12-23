@@ -60,7 +60,9 @@
 
 - [ ] تفعيل وضع الحماية على النطاق (HTTPS إجباري + Vercel Firewall / Rate Limiting).
 - [ ] التحقق من `ALLOW_TEST_USERS` غير مضبوط في بيئة الإنتاج.
-- [ ] التحقق من نجاح `/api/health`، `/courses`، `/mushaf` (أو `/quran-sources`)، `/orders`، `/admin/commerce`.
+- [ ] التأكد من فصل بيئة المعاينة (`VERCEL_ENV=preview` -> `itqan-dev` فقط مع `noindex`) عن بيئة الإنتاج (`VERCEL_ENV=production` -> قاعدة الإنتاج المعزولة مع `site_settings.project_environment = 'production'`).
+- [ ] مراجعة الإحصائيات العامة على الصفحة الرئيسية بعد الاستيراد للتأكد من تطابقها الحقيقي مع قاعدة البيانات، واستيفاء مراجعة [`docs/owner-guide.ar.md`](./docs/owner-guide.ar.md) مع فريق الإدارة.
+- [ ] التحقق من نجاح `/api/health`، `/courses`، `/mushaf` (أو `/quran-sources`)، `/orders`، `/admin/commerce` واجتياز التنقل بلوحة المفاتيح ومعالم قارئ الشاشة.
 - [ ] فحص سجل التدقيق `/admin/audit-log` للتأكد من تسجيل جميع عمليات الموافقة والاسترداد والتسجيل اليدوي.
 
 ## 5) مصادر الصوت والتلاوات والنص القرآني وشروط الاستخدام

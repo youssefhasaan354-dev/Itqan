@@ -19,6 +19,7 @@ import { formatMinorUnitsEgp } from "@/lib/payments/state-machine";
 import { getHomeMushafPreview } from "@/lib/quran/mushaf";
 import { getPublishedCoursesCatalog } from "@/lib/supabase/courses";
 import { getPublicHomeContent } from "@/lib/supabase/home-content";
+import { getPublicPlatformMetrics } from "@/lib/supabase/public-stats";
 import { getSiteConfig } from "@/lib/supabase/site-settings";
 import { getPublishedTracks } from "@/lib/supabase/tracks";
 
@@ -29,15 +30,15 @@ const HowItWorksStory = nextDynamic(() =>
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [t, siteConfig, tracks, homeContent, mushafPreview] = await Promise.all(
-    [
+  const [t, siteConfig, tracks, homeContent, mushafPreview, platformMetrics] =
+    await Promise.all([
       getTranslations("home"),
       getSiteConfig(),
       getPublishedTracks(),
       getPublicHomeContent(),
       getHomeMushafPreview(),
-    ]
-  );
+      getPublicPlatformMetrics(),
+    ]);
 
   if (!isVisibilityEnabled(siteConfig, "page_home")) {
     notFound();
@@ -90,38 +91,41 @@ export default async function HomePage() {
         secondaryLabel={t("secondaryCta")}
       />
 
-      {/* Verified Platform Metrics Strip */}
-      <SacredReveal className="mx-auto max-w-5xl px-4 pb-10 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-3 gap-3 rounded-2xl border border-[var(--border-gold)]/55 bg-[var(--bg-elevated)]/90 px-4 py-4 text-center shadow-xs sm:gap-6 sm:px-8">
-          <div>
-            <p className="font-display text-xl font-bold text-[var(--accent-gold)] sm:text-2xl">
-              <CountUpStat value={114} numeralStyle={siteConfig.numeralStyle} />
-            </p>
-            <p className="mt-0.5 text-[11px] text-[var(--text-muted)] sm:text-xs">
-              سورة موثّقة
-            </p>
+      {/* Verified DB-Backed Platform Metrics Strip (hidden when zero or below minimum) */}
+      {platformMetrics.length > 0 && (
+        <SacredReveal className="mx-auto max-w-5xl px-4 pb-10 sm:px-6 lg:px-8">
+          <div
+            className={`grid gap-3 rounded-2xl border border-[var(--border-gold)]/55 bg-[var(--bg-elevated)]/90 px-4 py-4 text-center shadow-xs sm:gap-6 sm:px-8 ${
+              platformMetrics.length >= 4
+                ? "grid-cols-2 sm:grid-cols-4"
+                : platformMetrics.length === 3
+                  ? "grid-cols-3"
+                  : platformMetrics.length === 2
+                    ? "grid-cols-2"
+                    : "grid-cols-1"
+            }`}
+          >
+            {platformMetrics.map((metric, idx) => (
+              <div
+                key={metric.key}
+                className={
+                  idx > 0 ? "border-s border-[var(--border-subtle)] px-2" : ""
+                }
+              >
+                <p className="font-display text-xl font-bold text-[var(--accent-gold)] sm:text-2xl">
+                  <CountUpStat
+                    value={metric.value}
+                    numeralStyle={siteConfig.numeralStyle}
+                  />
+                </p>
+                <p className="mt-0.5 text-[11px] text-[var(--text-muted)] sm:text-xs">
+                  {metric.labelAr}
+                </p>
+              </div>
+            ))}
           </div>
-          <div className="border-x border-[var(--border-subtle)] px-2">
-            <p className="font-display text-xl font-bold text-[var(--accent-gold)] sm:text-2xl">
-              <CountUpStat
-                value={6236}
-                numeralStyle={siteConfig.numeralStyle}
-              />
-            </p>
-            <p className="mt-0.5 text-[11px] text-[var(--text-muted)] sm:text-xs">
-              آية بالرسم العثماني
-            </p>
-          </div>
-          <div>
-            <p className="font-display text-xl font-bold text-[var(--accent-gold)] sm:text-2xl">
-              <CountUpStat value={604} numeralStyle={siteConfig.numeralStyle} />
-            </p>
-            <p className="mt-0.5 text-[11px] text-[var(--text-muted)] sm:text-xs">
-              صفحة مصحف المدينة
-            </p>
-          </div>
-        </div>
-      </SacredReveal>
+        </SacredReveal>
+      )}
 
       <GoldHairline className="mx-auto max-w-5xl" />
 

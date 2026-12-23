@@ -19,13 +19,43 @@ export const publicEnvSchema = z.object({
 
 export type PublicEnv = z.infer<typeof publicEnvSchema>;
 
-export function resolveDefaultAppUrl(): string {
-  const explicit = process.env.NEXT_PUBLIC_APP_URL?.trim();
+export function isPreviewDeployEnv(
+  env: Record<string, string | undefined> = process.env
+): boolean {
+  return (
+    (env.VERCEL_ENV ?? env.NEXT_PUBLIC_VERCEL_ENV ?? "")
+      .trim()
+      .toLowerCase() === "preview"
+  );
+}
+
+export function resolveDefaultAppUrl(
+  env: Record<string, string | undefined> = process.env
+): string {
+  if (isPreviewDeployEnv(env)) {
+    const previewHost =
+      env.VERCEL_URL?.trim() ||
+      env.NEXT_PUBLIC_VERCEL_URL?.trim() ||
+      env.VERCEL_BRANCH_URL?.trim() ||
+      env.NEXT_PUBLIC_VERCEL_BRANCH_URL?.trim();
+    if (previewHost) {
+      return `https://${previewHost.replace(/^https?:\/\//, "")}`;
+    }
+  }
+
+  const explicit = env.NEXT_PUBLIC_APP_URL?.trim();
   if (explicit) return explicit;
-  const prodHost = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
+
+  const prodHost = env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
   if (prodHost) return `https://${prodHost.replace(/^https?:\/\//, "")}`;
-  const previewHost = process.env.VERCEL_URL?.trim();
-  if (previewHost) return `https://${previewHost.replace(/^https?:\/\//, "")}`;
+
+  const vercelHost =
+    env.VERCEL_URL?.trim() ||
+    env.NEXT_PUBLIC_VERCEL_URL?.trim() ||
+    env.VERCEL_BRANCH_URL?.trim() ||
+    env.NEXT_PUBLIC_VERCEL_BRANCH_URL?.trim();
+  if (vercelHost) return `https://${vercelHost.replace(/^https?:\/\//, "")}`;
+
   return "http://localhost:3000";
 }
 

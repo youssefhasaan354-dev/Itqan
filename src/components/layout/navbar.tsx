@@ -51,6 +51,7 @@ export async function Navbar({
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <Link
           href="/"
+          aria-label={`${siteConfig.platformNameAr} — ${t("home")}`}
           className="flex items-center transition-opacity hover:opacity-85"
         >
           <BrandLogo siteConfig={siteConfig} />

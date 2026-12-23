@@ -10,7 +10,11 @@ import { MotionProvider } from "@/components/providers/motion-provider";
 import { RouteTransitionShell } from "@/components/motion/sacred-motion";
 import { QueryProvider } from "@/components/providers/query-provider";
 import { ThemeProvider } from "@/components/providers/theme-provider";
-import { getPublicEnv, isDatabaseEnvReady } from "@/config/public-env";
+import {
+  getPublicEnv,
+  isDatabaseEnvReady,
+  isPreviewDeployEnv,
+} from "@/config/public-env";
 import { DEFAULT_SITE_CONFIG } from "@/config/site";
 import { canAccessAdminArea, getAuthSessionContext } from "@/lib/auth/session";
 import { getSiteConfig } from "@/lib/supabase/site-settings";
@@ -79,6 +83,7 @@ const uthmaniHafs = localFont({
 
 export async function generateMetadata(): Promise<Metadata> {
   const envReady = isDatabaseEnvReady();
+  const isPreview = isPreviewDeployEnv();
   const siteConfig = envReady ? await getSiteConfig() : DEFAULT_SITE_CONFIG;
   const appUrl = getPublicEnv().NEXT_PUBLIC_APP_URL;
   const ogVersion = encodeURIComponent(
@@ -88,7 +93,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
   return {
     metadataBase: new URL(appUrl),
-    robots: envReady ? undefined : { index: false, follow: false },
+    robots:
+      !envReady || isPreview ? { index: false, follow: false } : undefined,
     title: {
       default: fullHomeTitle,
       template: `%s | ${siteConfig.platformNameAr}`,

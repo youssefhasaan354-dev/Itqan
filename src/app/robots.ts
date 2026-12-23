@@ -1,5 +1,9 @@
 import type { MetadataRoute } from "next";
-import { getPublicEnv, isDatabaseEnvReady } from "@/config/public-env";
+import {
+  getPublicEnv,
+  isDatabaseEnvReady,
+  isPreviewDeployEnv,
+} from "@/config/public-env";
 import { isVisibilityEnabled } from "@/config/site";
 import { getSiteConfig } from "@/lib/supabase/site-settings";
 
@@ -10,7 +14,7 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
     getPublicEnv().NEXT_PUBLIC_APP_URL?.replace(/\/+$/, "") ||
     "http://localhost:3000";
 
-  if (!isDatabaseEnvReady()) {
+  if (!isDatabaseEnvReady() || isPreviewDeployEnv()) {
     return {
       rules: {
         userAgent: "*",

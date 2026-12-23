@@ -119,7 +119,9 @@ export default async function PublicCourseDetailPage({
                 aria-hidden="true"
               />
               <h2 className="font-display text-xl font-bold">
-                المنهج الدراسي ({course.modules.length} وحدات)
+                {course.modules.length > 0
+                  ? `المنهج الدراسي (${course.modules.length} وحدات)`
+                  : "المنهج الدراسي"}
               </h2>
             </div>
 

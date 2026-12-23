@@ -24,6 +24,7 @@
     "sync-recitations": "tsx scripts/sync-recitations.ts",
     "verify-quran": "tsx scripts/verify-quran.ts",
     "verify-editions": "tsx scripts/verify-editions.ts",
+    "verify:fresh-db": "tsx scripts/verify-fresh-db-proof.ts",
     "backup:db": "tsx scripts/backup-db.ts",
     "seed:demo": "tsx scripts/seed-demo.ts"
   },

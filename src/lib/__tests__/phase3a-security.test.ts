@@ -164,5 +164,41 @@ describe("Phase 3a Security Follow-ups (Mock Production Guard)", () => {
         }
       )
     ).rejects.toThrow(/SECURITY FATAL/i);
+
+    // Production deploy pointing at a DEV DB (even without mock_gateway enabled) MUST fail
+    await expect(
+      assertProductionBootSafety(
+        makeFakeAdmin({ projectEnvironment: "development" }),
+        {
+          NODE_ENV: "production",
+          VERCEL_ENV: "production",
+        }
+      )
+    ).rejects.toThrow(/SECURITY FATAL/i);
+
+    // Preview deploy pointing at a DEV DB MUST pass the production-safety guard
+    await expect(
+      assertProductionBootSafety(
+        makeFakeAdmin({
+          projectEnvironment: "development",
+          enabledMockMethods: [{ id: "pm-1", code: "mock_gateway" }],
+        }),
+        {
+          NODE_ENV: "production",
+          VERCEL_ENV: "preview",
+        }
+      )
+    ).resolves.toBeUndefined();
+
+    // Preview deploy accidentally pointing at a PRODUCTION DB MUST fail
+    await expect(
+      assertProductionBootSafety(
+        makeFakeAdmin({ projectEnvironment: "production" }),
+        {
+          NODE_ENV: "production",
+          VERCEL_ENV: "preview",
+        }
+      )
+    ).rejects.toThrow(/SECURITY FATAL/i);
   });
 });

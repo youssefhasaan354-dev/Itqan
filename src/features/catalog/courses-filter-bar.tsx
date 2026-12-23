@@ -50,6 +50,7 @@ export function CoursesFilterBar({
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="ابحث عن دورة..."
+          aria-label="ابحث عن دورة"
           className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] py-2 ps-9 pe-3 text-sm text-[var(--text-primary)]"
         />
       </div>

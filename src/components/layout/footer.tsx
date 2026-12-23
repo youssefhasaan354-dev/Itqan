@@ -81,11 +81,11 @@ export async function Footer({ siteConfig, envReady = true }: FooterProps) {
               showLiveSessions ||
               showSources ||
               showLegal) && (
-              <>
+              <nav aria-label="روابط التذييل">
                 <h2 className="text-sm font-semibold text-[var(--text-primary)]">
                   {t("linksTitle")}
                 </h2>
-                <ul className="space-y-2 text-sm text-[var(--text-muted)]">
+                <ul className="mt-3 space-y-2 text-sm text-[var(--text-muted)]">
                   {showHome && (
                     <li>
                       <Link
@@ -167,7 +167,7 @@ export async function Footer({ siteConfig, envReady = true }: FooterProps) {
                     </>
                   )}
                 </ul>
-              </>
+              </nav>
             )}
             {hasContactInfo && (
               <div className="space-y-1 pt-2 text-sm text-[var(--text-muted)]">

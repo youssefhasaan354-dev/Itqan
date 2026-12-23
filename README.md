@@ -71,9 +71,32 @@
 
 ## النشر على Vercel + Supabase
 
+### بيئة المعاينة الخاصة على Vercel (`preview` branch)
+
+لمراجعة التصميم على الأجهزة الحقيقية أمام قاعدة بيانات التطوير (`itqan-dev`) دون لمس بيئة الإنتاج:
+
+1. ادفع تغييراتك إلى فرع معاينة مخصص (مثل `preview`):
+   ```bash
+   git checkout -b preview
+   git push -u origin preview
+   ```
+2. في لوحة **Vercel Project → Settings → Environment Variables**، أضف أسماء المتغيرات التالية لنطاق **Preview فقط** (لا تضعها في Production قبل يوم الإطلاق):
+   - `NEXT_PUBLIC_SUPABASE_URL`
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+   - `SUPABASE_SERVICE_ROLE_KEY`
+   - _(اختيارياً عند الحاجة)_ `ALLOWED_AUDIO_HOSTS`، `CRON_SECRET`
+   - لا تعيّن `NEXT_PUBLIC_APP_URL` على مستوى Preview العام؛ يشتق التطبيق عنوان المعاينة تلقائياً من `VERCEL_URL` / `VERCEL_BRANCH_URL` لضبط روابط التحويل (`auth`) وصور `OG` وخريطة الموقع `sitemap`.
+3. في لوحة **Supabase Dev (`itqan-dev`) → Authentication → URL Configuration → Redirect URLs**، أضف نمط النطاق العام لمعاينات Vercel:
+   - `https://*.vercel.app/**` (أو نمط المشروع المحدد `https://*-<team>.vercel.app/**` حسب اسم حسابك على Vercel).
+4. **ملاحظات أمان المعاينة:**
+   - تستخدم المعاينة **بيانات الاختبار** الموجودة في `itqan-dev` فقط؛ لا توجه `VERCEL_ENV=preview` إلى قاعدة الإنتاج (`site_settings.project_environment = 'production'`) ولا توجه `VERCEL_ENV=production` إلى قاعدة التطوير، وإلا يرفض حارس البناء والتشغيل (`check-prod-safety`) العملية فوراً.
+   - تُضاف ترويسات `X-Robots-Tag: noindex, nofollow, noarchive` و`robots` (`noindex`) و`Disallow: /` تلقائياً على جميع نشرات المعاينة لمنع فهرستها في محركات البحث.
+
+### بيئة الإنتاج عند الإطلاق
+
 1. أنشئ مشروع Supabase منفصل للإنتاج وطبق عليه الترحيلات عبر `npx supabase db push --remote`.
 2. شغّل `pnpm import-quran` و`pnpm verify-quran` موجهَين لقاعدة الإنتاج وراجع تقرير العينة يدوياً.
-3. أضف متغيرات البيئة في إعدادات مشروع Vercel (مع تفعيل مزود SMTP مخصص وبوابة Paymob عند الإطلاق).
+3. أضف متغيرات البيئة في إعدادات مشروع Vercel لنطاق **Production** (مع تفعيل مزود SMTP مخصص وقيمة `site_settings.project_environment = 'production'`).
 
 ## دليل التشغيل والنشر للإنتاج (Production Deployment Runbook)
 

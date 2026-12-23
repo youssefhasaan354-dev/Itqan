@@ -135,4 +135,39 @@ test.describe("Prompt 2.5 — Design, Motion, Accessibility & Performance Gates"
     const restoredScroll = await page.evaluate(() => window.scrollY);
     expect(restoredScroll).toBeGreaterThan(50);
   });
+
+  test("keyboard-only walkthrough verifies landmarks, accessible labels, and visible focus rings on public routes", async ({
+    page,
+  }) => {
+    for (const route of ["/", "/courses", "/mushaf"]) {
+      await page.goto(route, { waitUntil: "networkidle" });
+
+      await expect(page.getByRole("banner")).toHaveCount(1);
+      await expect(page.getByRole("main")).toHaveCount(1);
+      await expect(page.getByRole("contentinfo")).toHaveCount(1);
+      const labeledNavCount = await page.locator("nav[aria-label]").count();
+      expect(labeledNavCount).toBeGreaterThanOrEqual(1);
+
+      // Tab forward cleanly through interactive controls and verify visible focus style
+      await page.keyboard.press("Tab");
+      await page.keyboard.press("Tab");
+      const activeFocus = await page.evaluate(() => {
+        const el = document.activeElement as HTMLElement | null;
+        if (!el) return null;
+        const st = getComputedStyle(el);
+        return {
+          tag: el.tagName,
+          outlineStyle: st.outlineStyle,
+          outlineWidth: st.outlineWidth,
+          hasAriaOrText:
+            Boolean(el.getAttribute("aria-label")) ||
+            Boolean((el.textContent ?? "").trim()),
+        };
+      });
+
+      expect(activeFocus).not.toBeNull();
+      expect(activeFocus?.hasAriaOrText).toBe(true);
+      expect(activeFocus?.outlineStyle).not.toBe("none");
+    }
+  });
 });

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { publicEnvSchema, serverEnvSchema } from "@/config/env";
+import { isPreviewDeployEnv, resolveDefaultAppUrl } from "@/config/public-env";
 
 describe("Environment schemas (including sb_publishable_ / sb_secret_ keys)", () => {
   it("accepts new Supabase sb_publishable_ and sb_secret_ key formats", () => {
@@ -29,5 +30,36 @@ describe("Environment schemas (including sb_publishable_ / sb_secret_ keys)", ()
     });
     expect(pub.NEXT_PUBLIC_SUPABASE_URL).toBeUndefined();
     expect(pub.NEXT_PUBLIC_SUPABASE_ANON_KEY).toBeUndefined();
+  });
+
+  it("derives preview base URL from VERCEL_URL / VERCEL_BRANCH_URL instead of VERCEL_PROJECT_PRODUCTION_URL", () => {
+    expect(isPreviewDeployEnv({ VERCEL_ENV: "preview" })).toBe(true);
+    expect(isPreviewDeployEnv({ VERCEL_ENV: "production" })).toBe(false);
+
+    expect(
+      resolveDefaultAppUrl({
+        VERCEL_ENV: "preview",
+        NEXT_PUBLIC_APP_URL: "http://localhost:3000",
+        VERCEL_URL: "itqan-git-preview-demo.vercel.app",
+        VERCEL_BRANCH_URL: "itqan-git-preview.vercel.app",
+        VERCEL_PROJECT_PRODUCTION_URL: "itqan-eg.vercel.app",
+      })
+    ).toBe("https://itqan-git-preview-demo.vercel.app");
+
+    expect(
+      resolveDefaultAppUrl({
+        VERCEL_ENV: "preview",
+        VERCEL_BRANCH_URL: "itqan-git-preview.vercel.app",
+        VERCEL_PROJECT_PRODUCTION_URL: "itqan-eg.vercel.app",
+      })
+    ).toBe("https://itqan-git-preview.vercel.app");
+
+    expect(
+      resolveDefaultAppUrl({
+        VERCEL_ENV: "production",
+        VERCEL_URL: "itqan-abc123.vercel.app",
+        VERCEL_PROJECT_PRODUCTION_URL: "athar-alquran.example.com",
+      })
+    ).toBe("https://athar-alquran.example.com");
   });
 });
