@@ -8,7 +8,7 @@ export default async function NotFoundPage() {
   return (
     <section className="relative flex min-h-[70dvh] items-center justify-center overflow-hidden px-4 py-20">
       <GeometricPattern className="absolute h-[420px] w-[420px]" />
-      <div className="relative z-10 mx-auto max-w-lg rounded-3xl border border-[var(--border-gold)] bg-[var(--bg-elevated)]/90 p-10 text-center backdrop-blur-sm">
+      <div className="sacred-card relative z-10 mx-auto max-w-lg rounded-3xl border border-[var(--border-gold)] bg-[var(--bg-elevated)]/92 p-10 text-center backdrop-blur-sm">
         <p className="font-display text-5xl font-bold text-[var(--accent-gold)]">
           ٤٠٤
         </p>

@@ -32,7 +32,7 @@ export async function updateSiteSettingsAction(
   const { data: beforeRow } = await admin
     .from("site_settings")
     .select(
-      "platform_name_ar, platform_name_en, tagline_ar, color_preset, default_locale, numeral_style, contact_email, contact_phone, social_links, payment_provider, feature_toggles, maintenance_mode, logo_light_media_id, logo_dark_media_id, favicon_media_id, visibility_registry, whatsapp_number, whatsapp_message_template, default_video_open_mode, video_completion_threshold_pct"
+      "platform_name_ar, platform_name_en, tagline_ar, color_preset, default_locale, numeral_style, contact_email, contact_phone, social_links, payment_provider, feature_toggles, maintenance_mode, logo_light_media_id, logo_dark_media_id, favicon_media_id, visibility_registry, whatsapp_number, whatsapp_message_template, default_video_open_mode, video_completion_threshold_pct, motion_level"
     )
     .eq("id", 1)
     .single();
@@ -72,6 +72,7 @@ export async function updateSiteSettingsAction(
       input.whatsappMessageTemplate.trim() || DEFAULT_WHATSAPP_MESSAGE_TEMPLATE,
     default_video_open_mode: input.defaultVideoOpenMode,
     video_completion_threshold_pct: input.videoCompletionThresholdPct,
+    motion_level: input.motionLevel,
     updated_by: auth.ctx.effectiveUser.userId,
     updated_at: new Date().toISOString(),
   };

@@ -222,7 +222,7 @@ export async function Footer({ siteConfig, envReady = true }: FooterProps) {
           <p>
             © {currentYear} {siteConfig.platformNameAr} — {t("rights")}
           </p>
-          <p className="font-mono text-[11px] opacity-75">
+          <p className="font-mono text-[11px] text-[var(--text-secondary)]">
             Quran.com API v4 · AlQuran Cloud · EveryAyah · KFGQPC
           </p>
         </div>

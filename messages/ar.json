@@ -52,7 +52,12 @@
     "finalCtaFallbackTitle": "ابدأ خطوتك القادمة مع كتاب الله اليوم",
     "finalCtaFallbackBody": "يمكنك البدء مباشرة بتصفح المصحف الشريف أو إنشاء حساب طالب لحفظ علاماتك ومتابعة تقدمك.",
     "finalCtaPrimary": "إنشاء حساب طالب",
-    "finalCtaSecondary": "افتح المصحف الشريف"
+    "finalCtaSecondary": "افتح المصحف الشريف",
+    "mushafPreviewHeading": "معاينة حيّة من المصحف الشريف",
+    "mushafPreviewSubtitle": "نصوص قرآنية موثّقة تُجلب مباشرةً من قاعدة البيانات وتُعرض بالرسم العثماني الأصيل.",
+    "featuredCoursesHeading": "الدورات التعليمية المتاحة",
+    "featuredCoursesSubtitle": "برامج مسجلة ومرتبطة بمتابعة التقدم والآيات القرآنية الموثّقة.",
+    "viewAllCourses": "عرض جميع الدورات"
   },
   "tracks": {
     "backHome": "العودة إلى الرئيسية",

@@ -6,6 +6,7 @@ import {
 
 export type NumeralStyle = "western" | "arabic_indic";
 export type VideoOpenMode = "embed" | "external";
+export type MotionLevel = "full" | "reduced" | "off";
 export type ColorPreset =
   "navy_gold" | "emerald_gold" | "deep_emerald" | "warm_ivory";
 
@@ -39,6 +40,7 @@ export interface SiteConfig {
   whatsappMessageTemplate: string;
   defaultVideoOpenMode: VideoOpenMode;
   videoCompletionThresholdPct: number;
+  motionLevel: MotionLevel;
 }
 
 /**
@@ -67,6 +69,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     "السلام عليكم، أرغب في الاشتراك في دورة: {course_title}\nالرابط: {course_url}",
   defaultVideoOpenMode: "embed",
   videoCompletionThresholdPct: 80,
+  motionLevel: "full",
 };
 
 export function isVisibilityEnabled(

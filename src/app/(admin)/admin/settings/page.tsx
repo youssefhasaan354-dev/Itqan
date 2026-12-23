@@ -80,6 +80,10 @@ export default async function AdminSettingsPage() {
         defaultVideoOpenMode:
           row?.default_video_open_mode === "external" ? "external" : "embed",
         videoCompletionThresholdPct: row?.video_completion_threshold_pct ?? 80,
+        motionLevel:
+          row?.motion_level === "off" || row?.motion_level === "reduced"
+            ? row.motion_level
+            : "full",
       }}
       initialAssetUrls={{
         logoLight: buildUrl(publicView?.logo_light_path),

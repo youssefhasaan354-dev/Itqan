@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BookOpen, Eye, Lock, User } from "lucide-react";
+import { AyahMedallion } from "@/components/shared/ayah-medallion";
 import { GoldHairline } from "@/components/shared/gold-hairline";
 import { getPublicEnv } from "@/config/env";
 import { isOnlinePaymentsEnabled, isVisibilityEnabled } from "@/config/site";
@@ -128,13 +129,18 @@ export default async function PublicCourseDetailPage({
               </p>
             ) : (
               <div className="space-y-4">
-                {course.modules.map((mod) => (
+                {course.modules.map((mod, modIdx) => (
                   <div
                     key={mod.id}
-                    className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-5"
+                    className="sacred-card rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-5"
                   >
-                    <h3 className="font-display text-base font-bold text-[var(--text-primary)]">
-                      {mod.titleAr}
+                    <h3 className="font-display flex items-center gap-2.5 text-base font-bold text-[var(--text-primary)]">
+                      <AyahMedallion
+                        number={modIdx + 1}
+                        numeralStyle={siteConfig.numeralStyle}
+                        size="sm"
+                      />
+                      <span>{mod.titleAr}</span>
                     </h3>
                     {mod.lessons.length === 0 ? (
                       <p className="mt-2 text-xs text-[var(--text-muted)]">

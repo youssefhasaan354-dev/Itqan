@@ -104,6 +104,10 @@ async function fetchSiteConfigUncached(): Promise<SiteConfig> {
       data.video_completion_threshold_pct <= 100
         ? data.video_completion_threshold_pct
         : 80,
+    motionLevel:
+      data.motion_level === "off" || data.motion_level === "reduced"
+        ? data.motion_level
+        : "full",
   };
 }
 

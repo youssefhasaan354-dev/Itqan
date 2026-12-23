@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { BrandLogo } from "@/components/shared/brand-logo";
 import { isVisibilityEnabled, type SiteConfig } from "@/config/site";
+import { MobileNavDrawer, type NavLinkItem } from "./mobile-nav-drawer";
 import { ThemeToggle } from "./theme-toggle";
 
 interface NavbarProps {
@@ -30,8 +31,23 @@ export async function Navbar({
     envReady && isVisibilityEnabled(siteConfig, "page_student_dashboard");
   const showAuth = envReady && isVisibilityEnabled(siteConfig, "page_auth");
 
+  const navLinks: NavLinkItem[] = [];
+  if (showHome) navLinks.push({ href: "/", label: t("home") });
+  if (showCourses) navLinks.push({ href: "/courses", label: t("courses") });
+  if (showMushaf) navLinks.push({ href: "/mushaf", label: t("mushaf") });
+  if (showSources) {
+    navLinks.push({ href: "/quran-sources", label: t("quranSources") });
+  }
+  if (canAccessAdmin) {
+    navLinks.push({
+      href: "/admin",
+      label: adminT("title"),
+      highlight: true,
+    });
+  }
+
   return (
-    <header className="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[var(--bg-primary)]/90 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[var(--bg-primary)]/92 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <Link
           href="/"
@@ -40,51 +56,24 @@ export async function Navbar({
           <BrandLogo siteConfig={siteConfig} />
         </Link>
 
-        {envReady && (
+        {envReady && navLinks.length > 0 && (
           <nav
             aria-label="التنقل الرئيسي"
             className="hidden items-center gap-6 text-sm font-medium text-[var(--text-secondary)] md:flex"
           >
-            {showHome && (
+            {navLinks.map((item) => (
               <Link
-                href="/"
-                className="transition-colors hover:text-[var(--accent-gold)]"
+                key={item.href}
+                href={item.href}
+                className={
+                  item.highlight
+                    ? "font-semibold text-[var(--accent-gold)] transition-opacity hover:opacity-85"
+                    : "transition-colors hover:text-[var(--accent-gold)]"
+                }
               >
-                {t("home")}
+                {item.label}
               </Link>
-            )}
-            {showCourses && (
-              <Link
-                href="/courses"
-                className="transition-colors hover:text-[var(--accent-gold)]"
-              >
-                {t("courses")}
-              </Link>
-            )}
-            {showMushaf && (
-              <Link
-                href="/mushaf"
-                className="transition-colors hover:text-[var(--accent-gold)]"
-              >
-                {t("mushaf")}
-              </Link>
-            )}
-            {showSources && (
-              <Link
-                href="/quran-sources"
-                className="transition-colors hover:text-[var(--accent-gold)]"
-              >
-                {t("quranSources")}
-              </Link>
-            )}
-            {canAccessAdmin && (
-              <Link
-                href="/admin"
-                className="font-semibold text-[var(--accent-gold)] transition-opacity hover:opacity-85"
-              >
-                {adminT("title")}
-              </Link>
-            )}
+            ))}
           </nav>
         )}
 
@@ -116,6 +105,13 @@ export async function Navbar({
                 </Link>
               </>
             ) : null)}
+          {envReady && (
+            <MobileNavDrawer
+              links={navLinks}
+              registerHref={!isAuthenticated && showAuth ? "/register" : null}
+              registerLabel={t("register")}
+            />
+          )}
         </div>
       </div>
     </header>

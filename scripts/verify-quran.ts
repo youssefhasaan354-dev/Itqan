@@ -22,6 +22,7 @@ import {
   normalizeUthmaniForChecksum,
   sha256Hex,
 } from "../src/lib/quran/normalization";
+import { verifyMultiRiwayaSyncCoverage } from "../src/lib/quran/sync-recitations";
 import { loadLocalEnv } from "./env-loader";
 import type { QuranManifest, QuranPagesManifest } from "./import-quran";
 
@@ -372,8 +373,19 @@ async function main() {
       `p.${row.page} | lines=${row.distinctLines} | ${row.firstAyah}..${row.lastAyah} | surahStart=${row.hasSurahStart}`
     );
   }
+
+  const syncReport = await verifyMultiRiwayaSyncCoverage(supabase);
   console.log(
-    "LIVE DB VERIFY-QURAN PASSED: 114 surahs, 6,236 ayahs, 604 pages, 30 juz, checksums, independent page boundaries & monotonic lines verified."
+    `\n=== MULTI-RIWAYA RECITATION COVERAGE (${syncReport.length} sets) ===`
+  );
+  for (const row of syncReport) {
+    console.log(
+      `set=${row.setId} | ${row.reciterNameAr} (${row.style}) | files=${row.filesCount} | complete_surahs=${row.completeSurahsCount}/114 | timings=${row.timingsCount}`
+    );
+  }
+
+  console.log(
+    "LIVE DB VERIFY-QURAN PASSED: 114 surahs, 6,236 ayahs, 604 pages, 30 juz, checksums, independent page boundaries, monotonic lines & recitation sync coverage verified."
   );
 }
 

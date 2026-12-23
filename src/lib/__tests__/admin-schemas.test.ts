@@ -39,6 +39,7 @@ describe("Admin Zod schemas", () => {
         "السلام عليكم، أرغب في الاشتراك في دورة: {course_title}",
       defaultVideoOpenMode: "embed",
       videoCompletionThresholdPct: 80,
+      motionLevel: "full",
     });
 
     expect(parsed.success).toBe(true);
@@ -73,6 +74,7 @@ describe("Admin Zod schemas", () => {
       whatsappMessageTemplate: "test",
       defaultVideoOpenMode: "embed",
       videoCompletionThresholdPct: 80,
+      motionLevel: "full",
     });
     expect(invalidWa.success).toBe(false);
   });

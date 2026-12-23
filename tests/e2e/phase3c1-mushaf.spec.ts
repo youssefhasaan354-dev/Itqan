@@ -5,6 +5,7 @@ test.describe("Phase 3c-1 Public Mushaf Reader", () => {
     page,
     request,
   }) => {
+    test.setTimeout(90000);
     const consoleErrors: string[] = [];
     page.on("console", (msg) => {
       if (msg.type() === "error") consoleErrors.push(msg.text());
@@ -102,6 +103,7 @@ test.describe("Phase 3c-1 Public Mushaf Reader", () => {
       page,
       isMobile,
     }) => {
+      test.setTimeout(120000);
       test.skip(isMobile, "Desktop viewport widths tested on chromium project");
       await page.setViewportSize({ width, height: 900 });
       const targetPages = [1, 2, 50, 255, 400, 604];

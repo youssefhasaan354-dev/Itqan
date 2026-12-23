@@ -32,6 +32,8 @@
   --border-subtle: rgba(0, 32, 87, 0.14);
   --border-gold: rgba(202, 142, 43, 0.45);
   --focus-ring: #0f3a7d;
+  --shadow-sacred: 0 10px 30px -14px rgba(0, 32, 87, 0.12);
+  --shadow-sacred-lg: 0 22px 54px -22px rgba(0, 32, 87, 0.22);
 
   /* Semantic Status Tokens */
   --status-success-bg: rgba(0, 32, 87, 0.08);
@@ -54,6 +56,8 @@
   --border-subtle: rgba(230, 191, 115, 0.18);
   --border-gold: rgba(202, 142, 43, 0.5);
   --focus-ring: var(--gold-light);
+  --shadow-sacred: 0 12px 34px -14px rgba(0, 0, 0, 0.55);
+  --shadow-sacred-lg: 0 24px 60px -20px rgba(0, 0, 0, 0.72);
 
   --status-success-bg: rgba(230, 191, 115, 0.12);
   --status-success-border: rgba(230, 191, 115, 0.42);
@@ -127,6 +131,91 @@ body {
     transparent
   );
   opacity: 0.6;
+}
+
+/* Elevated sacred card with GPU-only hover light-sweep on fine-pointer full motion */
+.sacred-card {
+  position: relative;
+  overflow: hidden;
+  box-shadow: var(--shadow-sacred);
+  transition:
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.25s ease,
+    box-shadow 0.35s ease;
+}
+
+.card-light-sweep::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: -120%;
+  width: 65%;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    transparent 15%,
+    rgba(230, 191, 115, 0.16) 50%,
+    transparent 85%
+  );
+  opacity: 0;
+  transform: translate3d(0, 0, 0);
+  transition:
+    transform 0.75s cubic-bezier(0.65, 0, 0.35, 1),
+    opacity 0.25s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sacred-card:hover {
+    transform: translate3d(0, -3px, 0);
+    box-shadow: var(--shadow-sacred-lg);
+  }
+  .card-light-sweep:hover::after {
+    opacity: 1;
+    transform: translate3d(340%, 0, 0);
+  }
+}
+
+html[data-motion="reduced"] .card-light-sweep::after,
+html[data-motion="off"] .card-light-sweep::after,
+html[data-motion="reduced"] .sacred-rotate,
+html[data-motion="off"] .sacred-rotate,
+html[data-motion="reduced"] .sacred-word-rise,
+html[data-motion="off"] .sacred-word-rise {
+  display: none;
+  animation: none !important;
+}
+
+@keyframes sacred-word-rise {
+  from {
+    opacity: 0.96;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+  .sacred-word-rise {
+    animation: sacred-word-rise 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+html[data-motion="reduced"] .sacred-word-rise,
+html[data-motion="off"] .sacred-word-rise {
+  display: inline-block;
+  animation: none !important;
+  transform: none !important;
+}
+
+html[data-motion="off"] *,
+html[data-motion="off"] *::before,
+html[data-motion="off"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
 }
 
 /*

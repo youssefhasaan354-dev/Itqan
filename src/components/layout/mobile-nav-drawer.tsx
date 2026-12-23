@@ -1,0 +1,84 @@
+"use client";
+
+import Link from "next/link";
+import { Menu, X } from "lucide-react";
+import { useState } from "react";
+
+export interface NavLinkItem {
+  href: string;
+  label: string;
+  highlight?: boolean;
+}
+
+/**
+ * Accessible mobile RTL navigation drawer triggered from the top bar.
+ */
+export function MobileNavDrawer({
+  links,
+  registerHref,
+  registerLabel,
+}: {
+  links: NavLinkItem[];
+  registerHref: string | null;
+  registerLabel: string;
+}) {
+  const [open, setOpen] = useState(false);
+
+  if (links.length === 0 && !registerHref) return null;
+
+  return (
+    <div className="md:hidden">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls="mobile-primary-nav"
+        aria-label={open ? "إغلاق قائمة التنقل" : "فتح قائمة التنقل"}
+        onClick={() => setOpen((v) => !v)}
+        className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)]"
+      >
+        {open ? (
+          <X className="h-4 w-4" aria-hidden="true" />
+        ) : (
+          <Menu className="h-4 w-4" aria-hidden="true" />
+        )}
+      </button>
+
+      {open && (
+        <nav
+          id="mobile-primary-nav"
+          aria-label="التنقل على الجوال"
+          className="absolute inset-x-0 top-16 z-50 border-b border-[var(--border-gold)] bg-[var(--bg-elevated)]/98 px-4 py-4 shadow-lg backdrop-blur-md"
+        >
+          <ul className="space-y-1.5">
+            {links.map((item) => (
+              <li key={item.href}>
+                <Link
+                  href={item.href}
+                  onClick={() => setOpen(false)}
+                  className={`block rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors ${
+                    item.highlight
+                      ? "bg-[var(--bg-secondary)] text-[var(--accent-gold)]"
+                      : "text-[var(--text-primary)] hover:bg-[var(--bg-secondary)]"
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              </li>
+            ))}
+            {registerHref && (
+              <li className="pt-2">
+                <Link
+                  href={registerHref}
+                  onClick={() => setOpen(false)}
+                  className="block rounded-full bg-[var(--accent-primary)] px-4 py-2.5 text-center text-sm font-semibold text-[var(--accent-primary-fg)]"
+                >
+                  {registerLabel}
+                </Link>
+              </li>
+            )}
+          </ul>
+        </nav>
+      )}
+    </div>
+  );
+}

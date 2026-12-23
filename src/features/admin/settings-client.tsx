@@ -556,6 +556,30 @@ export function SettingsClient({
                 </p>
               )}
             </div>
+
+            <div className="sm:col-span-2">
+              <label
+                htmlFor="motionLevel"
+                className="mb-1 block text-xs font-medium"
+              >
+                مستوى الحركة والتأثيرات البصرية (Motion Level)
+              </label>
+              <select
+                id="motionLevel"
+                {...form.register("motionLevel")}
+                className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3.5 py-2 text-sm"
+              >
+                <option value="full">
+                  كامل (Full — تمرير سلس وحركات هادئة؛ مخفف تلقائياً على الجوال
+                  وعند تفعيل تقليل الحركة)
+                </option>
+                <option value="reduced">
+                  مخفف (Reduced — تلاشي وحركة بسيطة دون Parallax أو
+                  ScrollTrigger)
+                </option>
+                <option value="off">معطل (Off — ثبات كامل دون تحريك)</option>
+              </select>
+            </div>
           </div>
         </div>
 

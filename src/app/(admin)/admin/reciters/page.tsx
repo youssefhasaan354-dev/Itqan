@@ -1,5 +1,6 @@
 import { RecitersAdminClient } from "@/features/admin/reciters-admin-client";
 import { requireAdminPageAccess } from "@/lib/auth/session";
+import { resolveAudioStorageMaxFileBytes } from "@/lib/audio/storage-limits";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
@@ -105,6 +106,12 @@ export default async function AdminRecitersPage() {
         ayahCount: s.ayah_count,
       }))}
       serverCoverageBySetId={serverCoverageBySetId}
+      maxUploadBytesByProvider={{
+        supabase: resolveAudioStorageMaxFileBytes("supabase"),
+        r2: resolveAudioStorageMaxFileBytes("r2"),
+        bunny: resolveAudioStorageMaxFileBytes("bunny"),
+        external_cdn: resolveAudioStorageMaxFileBytes("external_cdn"),
+      }}
     />
   );
 }

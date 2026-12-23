@@ -9,7 +9,7 @@ export function ComingSoonScreen({ siteConfig }: { siteConfig: SiteConfig }) {
       className="relative flex min-h-[75dvh] items-center justify-center overflow-hidden px-4 py-16"
     >
       <GeometricPattern className="pointer-events-none absolute h-[420px] w-[420px]" />
-      <div className="relative z-10 mx-auto max-w-lg rounded-3xl border border-[var(--border-gold)] bg-[var(--bg-elevated)]/95 p-8 text-center shadow-sm backdrop-blur-sm sm:p-10">
+      <div className="sacred-card relative z-10 mx-auto max-w-lg rounded-3xl border border-[var(--border-gold)] bg-[var(--bg-elevated)]/95 p-8 text-center backdrop-blur-sm sm:p-10">
         <div className="mx-auto inline-flex items-center justify-center rounded-2xl bg-transparent p-2 dark:bg-[#f6f1e4]">
           <Image
             src="/brand/logo-navbar.png"

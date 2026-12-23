@@ -90,6 +90,7 @@ export const updateSiteSettingsSchema = z.object({
     .int()
     .min(50, "الحد الأدنى لنسبة الإتمام هو ٥٠٪")
     .max(100, "الحد الأقصى لنسبة الإتمام هو ١٠٠٪"),
+  motionLevel: z.enum(["full", "reduced", "off"]),
 });
 
 export type UpdateSiteSettingsInput = z.infer<typeof updateSiteSettingsSchema>;

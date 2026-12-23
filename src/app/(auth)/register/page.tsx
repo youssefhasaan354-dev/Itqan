@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ComingSoonScreen } from "@/components/shared/coming-soon-screen";
+import { GeometricPattern } from "@/components/shared/geometric-pattern";
 import { isSupabaseConfigured } from "@/config/env";
 import { isDatabaseEnvReady } from "@/config/public-env";
 import { DEFAULT_SITE_CONFIG, isVisibilityEnabled } from "@/config/site";
@@ -9,6 +10,8 @@ import { RegisterForm } from "./register-form";
 
 export const metadata: Metadata = {
   title: "إنشاء حساب جديد",
+  description:
+    "أنشئ حساباً في منصة أثر القرآن لحفظ علامات المصحف ومتابعة الدورات التعليمية.",
 };
 
 export const dynamic = "force-dynamic";
@@ -24,8 +27,11 @@ export default async function RegisterPage() {
   }
 
   return (
-    <section className="flex min-h-[72dvh] items-center justify-center px-4 py-12">
-      <RegisterForm supabaseReady={isSupabaseConfigured()} />
+    <section className="relative flex min-h-[72dvh] items-center justify-center overflow-hidden px-4 py-12">
+      <GeometricPattern className="pointer-events-none absolute h-[460px] w-[460px] opacity-65" />
+      <div className="relative z-10 w-full">
+        <RegisterForm supabaseReady={isSupabaseConfigured()} />
+      </div>
     </section>
   );
 }

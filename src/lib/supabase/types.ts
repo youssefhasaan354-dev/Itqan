@@ -165,6 +165,7 @@ export type Database = {
           whatsapp_message_template: string;
           default_video_open_mode: "embed" | "external";
           video_completion_threshold_pct: number;
+          motion_level: "full" | "reduced" | "off";
           updated_by: string | null;
           updated_at: string;
         };
@@ -193,6 +194,7 @@ export type Database = {
           whatsapp_message_template?: string;
           default_video_open_mode?: "embed" | "external";
           video_completion_threshold_pct?: number;
+          motion_level?: "full" | "reduced" | "off";
           updated_by?: string | null;
         };
         Update: {
@@ -219,6 +221,7 @@ export type Database = {
           whatsapp_message_template?: string;
           default_video_open_mode?: "embed" | "external";
           video_completion_threshold_pct?: number;
+          motion_level?: "full" | "reduced" | "off";
           updated_by?: string | null;
           updated_at?: string;
         };
@@ -2273,6 +2276,7 @@ export type Database = {
           whatsapp_message_template: string;
           default_video_open_mode: "embed" | "external";
           video_completion_threshold_pct: number;
+          motion_level: "full" | "reduced" | "off";
         };
         Relationships: [];
       };
@@ -2423,6 +2427,10 @@ export type Database = {
       };
       verify_certificate_by_code: {
         Args: { p_code: string };
+        Returns: Json;
+      };
+      sync_legacy_reciters_to_multi_riwaya: {
+        Args: { p_reciter_id?: string | null };
         Returns: Json;
       };
     };

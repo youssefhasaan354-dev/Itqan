@@ -1,6 +1,7 @@
 import "server-only";
 
 import { unstable_cache } from "next/cache";
+import { isDatabaseEnvReady } from "@/config/public-env";
 import { CANONICAL_JUZ_COUNT } from "./canonical";
 import {
   buildMadaniPageLines,
@@ -367,6 +368,33 @@ export async function getMushafSearchIndex(): Promise<MushafSearchIndexItem[]> {
   }
 }
 
+const getCachedHafsPageRows = unstable_cache(
+  async (safePage: number) => {
+    const admin = createSupabaseAdminClient();
+    let lastErrorMessage = "";
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const { data, error } = await admin
+        .from("ayahs")
+        .select(
+          "id, surah_number, ayah_number, verse_key, text_uthmani, text_uthmani_tajweed, juz, hizb, page, sajdah, words_meta"
+        )
+        .eq("page", safePage)
+        .order("id", { ascending: true });
+
+      if (!error && data && data.length > 0) {
+        return data;
+      }
+      lastErrorMessage = error?.message ?? `0 rows on page ${safePage}`;
+      if (attempt === 0) {
+        await new Promise((r) => setTimeout(r, 200));
+      }
+    }
+    throw new Error(lastErrorMessage);
+  },
+  ["mushaf-hafs-page-v1"],
+  { revalidate: 86400 }
+);
+
 export async function getMushafPageData(
   pageNumber: number,
   editionSlug = "hafs-default"
@@ -377,15 +405,7 @@ export async function getMushafPageData(
   loadError: string | null;
 }> {
   const safePage = clampMushafPage(pageNumber);
-  const [catalog, supabase] = await Promise.all([
-    getMushafCatalogData(),
-    createSupabaseServerClient(),
-  ]);
-
-  if (!supabase) {
-    console.error(
-      "[mushaf] getMushafPageData: Supabase client is null (missing NEXT_PUBLIC_SUPABASE_URL or NEXT_PUBLIC_SUPABASE_ANON_KEY)."
-    );
+  if (!isDatabaseEnvReady()) {
     return {
       page: safePage,
       ayahs: [],
@@ -395,9 +415,21 @@ export async function getMushafPageData(
     };
   }
 
+  const catalog = await getMushafCatalogData();
   const surahsMap = new Map(catalog.surahs.map((s) => [s.number, s]));
 
   if (editionSlug && editionSlug !== "hafs-default") {
+    const supabase = await createSupabaseServerClient();
+    if (!supabase) {
+      return {
+        page: safePage,
+        ayahs: [],
+        madaniLines: [],
+        loadError:
+          "خدمة قاعدة البيانات غير مهيأة حالياً لعرض المصحف الشريف. يُرجى المحاولة بعد قليل.",
+      };
+    }
+
     const { data: edRow } = await supabase
       .from("mushaf_editions")
       .select("id, pages_count, current_import_version")
@@ -463,19 +495,14 @@ export async function getMushafPageData(
     };
   }
 
-  const { data, error } = await supabase
-    .from("ayahs")
-    .select(
-      "id, surah_number, ayah_number, verse_key, text_uthmani, text_uthmani_tajweed, juz, hizb, page, sajdah, words_meta"
-    )
-    .eq("page", safePage)
-    .order("id", { ascending: true });
-
-  if (error || !data || data.length === 0) {
+  let data: Awaited<ReturnType<typeof getCachedHafsPageRows>>;
+  try {
+    data = await getCachedHafsPageRows(safePage);
+  } catch (err) {
     console.error("[mushaf] getMushafPageData failed:", {
       safePage,
-      error: error?.message,
-      rowCount: data?.length ?? 0,
+      error: err instanceof Error ? err.message : String(err),
+      rowCount: 0,
     });
     return {
       page: safePage,
@@ -611,4 +638,56 @@ export async function getMushafUserState(
     notesByAyahId,
     preferredReciterId: profileRes.data?.preferred_reciter_id ?? null,
   };
+}
+
+export interface HomeMushafPreviewData {
+  surahNameAr: string;
+  page: number;
+  ayahs: Array<{
+    verseKey: string;
+    ayahNumber: number;
+    textUthmani: string;
+  }>;
+}
+
+const getCachedHomeMushafPreview = unstable_cache(
+  async (): Promise<HomeMushafPreviewData | null> => {
+    if (!isDatabaseEnvReady()) return null;
+    const admin = createSupabaseAdminClient();
+    const [{ data: surahRow }, { data: ayahRows }] = await Promise.all([
+      admin.from("surahs").select("name_ar").eq("number", 1).maybeSingle(),
+      admin
+        .from("ayahs")
+        .select("verse_key, ayah_number, page, text_uthmani")
+        .eq("surah_number", 1)
+        .order("ayah_number", { ascending: true })
+        .limit(7),
+    ]);
+
+    if (!surahRow || !ayahRows || ayahRows.length === 0) {
+      return null;
+    }
+
+    return {
+      surahNameAr: surahRow.name_ar,
+      page: ayahRows[0]?.page ?? 1,
+      ayahs: ayahRows.map((a) => ({
+        verseKey: a.verse_key,
+        ayahNumber: a.ayah_number,
+        textUthmani: a.text_uthmani,
+      })),
+    };
+  },
+  ["home-mushaf-preview-v1"],
+  { revalidate: 3600 }
+);
+
+export async function getHomeMushafPreview(): Promise<HomeMushafPreviewData | null> {
+  if (!isDatabaseEnvReady()) return null;
+  try {
+    return await getCachedHomeMushafPreview();
+  } catch (err) {
+    console.error("[mushaf] getHomeMushafPreview error:", err);
+    return null;
+  }
 }

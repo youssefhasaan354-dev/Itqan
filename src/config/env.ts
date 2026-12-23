@@ -33,6 +33,20 @@ export const serverEnvSchema = publicEnvSchema.extend({
     .enum(["supabase", "r2", "bunny"])
     .optional()
     .default("supabase"),
+  SUPABASE_STORAGE_MAX_FILE_SIZE_MB: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(200)
+    .optional()
+    .default(50),
+  AUDIO_STORAGE_MAX_FILE_SIZE_MB: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(500)
+    .optional()
+    .default(200),
   R2_ACCOUNT_ID: optionalNonEmptyString,
   R2_ACCESS_KEY_ID: optionalNonEmptyString,
   R2_SECRET_ACCESS_KEY: optionalNonEmptyString,
@@ -89,6 +103,10 @@ export function getServerEnv(): ServerEnv {
     CRON_SECRET: process.env.CRON_SECRET,
     ALLOWED_AUDIO_HOSTS: process.env.ALLOWED_AUDIO_HOSTS,
     AUDIO_STORAGE_PROVIDER: process.env.AUDIO_STORAGE_PROVIDER || "supabase",
+    SUPABASE_STORAGE_MAX_FILE_SIZE_MB:
+      process.env.SUPABASE_STORAGE_MAX_FILE_SIZE_MB || undefined,
+    AUDIO_STORAGE_MAX_FILE_SIZE_MB:
+      process.env.AUDIO_STORAGE_MAX_FILE_SIZE_MB || undefined,
     R2_ACCOUNT_ID: process.env.R2_ACCOUNT_ID,
     R2_ACCESS_KEY_ID: process.env.R2_ACCESS_KEY_ID,
     R2_SECRET_ACCESS_KEY: process.env.R2_SECRET_ACCESS_KEY,

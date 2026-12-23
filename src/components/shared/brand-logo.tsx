@@ -19,6 +19,9 @@ export function BrandLogo({ siteConfig, size = "md" }: BrandLogoProps) {
   const altText = `شعار ${siteConfig.platformNameAr}`;
   const imgHeight = size === "sm" ? "h-14" : "h-12";
 
+  const isOptimizableSrc = (src: string) =>
+    src.startsWith("/brand/") || src.includes(".supabase.co/");
+
   if (lightUrl && darkUrl) {
     return (
       <span className="inline-flex items-center">
@@ -27,7 +30,8 @@ export function BrandLogo({ siteConfig, size = "md" }: BrandLogoProps) {
           alt={altText}
           width={180}
           height={56}
-          unoptimized
+          priority={size === "md"}
+          unoptimized={!isOptimizableSrc(lightUrl)}
           className={`${imgHeight} w-auto object-contain dark:hidden`}
         />
         <Image
@@ -35,7 +39,8 @@ export function BrandLogo({ siteConfig, size = "md" }: BrandLogoProps) {
           alt={altText}
           width={180}
           height={56}
-          unoptimized
+          priority={size === "md"}
+          unoptimized={!isOptimizableSrc(darkUrl)}
           className={`hidden ${imgHeight} w-auto rounded-xl object-contain dark:block`}
         />
       </span>
@@ -50,7 +55,8 @@ export function BrandLogo({ siteConfig, size = "md" }: BrandLogoProps) {
           alt={altText}
           width={180}
           height={56}
-          unoptimized
+          priority={size === "md"}
+          unoptimized={!isOptimizableSrc(singleLogoUrl)}
           className={`${size === "sm" ? "h-14" : "h-11"} w-auto object-contain`}
         />
       </span>

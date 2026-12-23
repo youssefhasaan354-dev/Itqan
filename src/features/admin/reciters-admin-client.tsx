@@ -34,6 +34,10 @@ import {
   parseRecitationAudioFilename,
 } from "@/lib/audio/recitation-importer";
 import {
+  buildStorageFileSizeExceededMessage,
+  resolveAudioStorageMaxFileBytes,
+} from "@/lib/audio/storage-limits";
+import {
   streamExtractRecitationZip,
   validateLocalAudioMagicBytes,
 } from "@/lib/audio/zip-stream";
@@ -85,6 +89,7 @@ export function RecitersAdminClient({
   initialFiles,
   surahAyahCounts,
   serverCoverageBySetId = {},
+  maxUploadBytesByProvider,
 }: {
   initialReciters: AdminReciterRow[];
   riwayatOptions: Array<{ id: string; nameAr: string }>;
@@ -95,6 +100,10 @@ export function RecitersAdminClient({
   serverCoverageBySetId?: Record<
     string,
     { filesCount: number; completeSurahsCount: number; presentSurahs: number[] }
+  >;
+  maxUploadBytesByProvider?: Record<
+    "supabase" | "r2" | "bunny" | "external_cdn",
+    number
   >;
 }) {
   const router = useRouter();
@@ -156,13 +165,34 @@ export function RecitersAdminClient({
 
   const activeSet = initialSets.find((s) => s.id === selectedSetId) ?? null;
 
+  const activeMaxUploadBytes = activeSet
+    ? (maxUploadBytesByProvider?.[activeSet.storageProvider] ??
+      resolveAudioStorageMaxFileBytes(activeSet.storageProvider))
+    : resolveAudioStorageMaxFileBytes("supabase");
+  const activeMaxUploadMb = Math.round(activeMaxUploadBytes / (1024 * 1024));
+
   const parsedPreview = useMemo(() => {
     if (!activeSet) return [];
-    return pendingFiles.map((file) => ({
-      file,
-      parsed: parseRecitationAudioFilename(file.name, activeSet.granularity),
-    }));
-  }, [pendingFiles, activeSet]);
+    return pendingFiles.map((file) => {
+      if (file.size > activeMaxUploadBytes) {
+        return {
+          file,
+          parsed: {
+            ok: false as const,
+            reason: buildStorageFileSizeExceededMessage({
+              fileSizeBytes: file.size,
+              maxAllowedBytes: activeMaxUploadBytes,
+              provider: activeSet.storageProvider,
+            }),
+          },
+        };
+      }
+      return {
+        file,
+        parsed: parseRecitationAudioFilename(file.name, activeSet.granularity),
+      };
+    });
+  }, [pendingFiles, activeSet, activeMaxUploadBytes]);
 
   const setFiles = useMemo(
     () => initialFiles.filter((f) => f.setId === selectedSetId),
@@ -313,7 +343,19 @@ export function RecitersAdminClient({
           ...p,
           [item.file.name]: "فحص البصمة...",
         }));
-        const magicCheck = await validateLocalAudioMagicBytes(item.file);
+        const sizeErrMsg =
+          item.file.size > activeMaxUploadBytes
+            ? buildStorageFileSizeExceededMessage({
+                fileSizeBytes: item.file.size,
+                maxAllowedBytes: activeMaxUploadBytes,
+                provider: activeSet.storageProvider,
+              })
+            : undefined;
+        const magicCheck = await validateLocalAudioMagicBytes(
+          item.file,
+          activeMaxUploadBytes,
+          sizeErrMsg
+        );
         if (!magicCheck.valid) {
           nextFailed.push(item.file.name);
           setUploadProgress((p) => ({
@@ -834,6 +876,22 @@ export function RecitersAdminClient({
 
             {activeSet && (
               <>
+                <div className="rounded-xl border border-[var(--border-gold)]/45 bg-[var(--bg-primary)] px-4 py-2.5 text-xs text-[var(--text-secondary)]">
+                  الحد الأقصى لحجم الملف المفرد لمزود التخزين الحالي (
+                  <strong className="text-[var(--text-primary)]">
+                    {activeSet.storageProvider}
+                  </strong>
+                  ):{" "}
+                  <strong className="text-[var(--accent-gold)]">
+                    {activeMaxUploadMb} ميجابايت
+                  </strong>{" "}
+                  (سقف الخطة المجانية في Supabase هو ٥٠ ميجابايت؛ للتسجيلات
+                  الكبيرة ارفع عبر خطة Pro مع ضبط{" "}
+                  <span dir="ltr" className="font-mono">
+                    SUPABASE_STORAGE_MAX_FILE_SIZE_MB
+                  </span>{" "}
+                  أو بدّل إلى Cloudflare R2 / Bunny Storage).
+                </div>
                 <div className="grid gap-3 md:grid-cols-3">
                   <label className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[var(--border-gold)] bg-[var(--bg-primary)] p-5 text-center">
                     <FolderUp className="mb-2 h-6 w-6 text-[var(--accent-gold)]" />

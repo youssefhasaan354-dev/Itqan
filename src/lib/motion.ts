@@ -1,4 +1,5 @@
 import type { Transition, Variants } from "framer-motion";
+import type { MotionLevel } from "@/config/site";
 
 export const SACRED_EASE = [0.22, 1, 0.36, 1] as const;
 export const GOLD_SWEEP_EASE = [0.65, 0, 0.35, 1] as const;
@@ -7,7 +8,7 @@ export const GSAP_SACRED_EASE = "power3.out";
 export const MOTION_DURATION = {
   micro: 0.18,
   standard: 0.42,
-  editorial: 0.75,
+  editorial: 0.72,
   ambient: 48,
 } as const;
 
@@ -52,7 +53,7 @@ export const staggerContainerVariant: Variants = {
   visible: {
     transition: {
       staggerChildren: 0.06,
-      delayChildren: 0.05,
+      delayChildren: 0.04,
     },
   },
 };
@@ -65,8 +66,27 @@ export function prefersReducedMotion(): boolean {
 export function isLowPowerDevice(): boolean {
   if (typeof window === "undefined") return false;
   const coarse = window.matchMedia("(pointer: coarse)").matches;
+  const narrow = window.matchMedia("(max-width: 767px)").matches;
   const lowCores =
     typeof navigator.hardwareConcurrency === "number" &&
     navigator.hardwareConcurrency <= 4;
-  return coarse || lowCores;
+  return coarse || narrow || lowCores;
+}
+
+/**
+ * Resolves effective client motion tier from admin site_settings override,
+ * OS `prefers-reduced-motion`, and low-power/mobile hardware profile.
+ */
+export function resolveEffectiveMotion(params: {
+  adminMotionLevel: MotionLevel;
+  osReducedMotion: boolean;
+  lowPowerDevice: boolean;
+}): MotionLevel {
+  if (params.adminMotionLevel === "off" || params.osReducedMotion) {
+    return "off";
+  }
+  if (params.adminMotionLevel === "reduced" || params.lowPowerDevice) {
+    return "reduced";
+  }
+  return "full";
 }

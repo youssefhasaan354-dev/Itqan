@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 
 /**
  * Layered Islamic 8-pointed star (girih) geometric SVG backdrop.
- * Automatically pauses ambient rotation when off-screen via IntersectionObserver.
+ * Automatically pauses ambient rotation when off-screen via IntersectionObserver,
+ * and stops completely when motion_level is reduced/off or reduced-motion is requested.
  */
 export function GeometricPattern({ className = "" }: { className?: string }) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -36,8 +37,8 @@ export function GeometricPattern({ className = "" }: { className?: string }) {
     >
       <svg
         viewBox="0 0 400 400"
-        className={`h-full w-full text-[var(--gold)] opacity-[0.14] transition-transform duration-1000 ${
-          inView ? "animate-[spin_90s_linear_infinite]" : ""
+        className={`h-full w-full text-[var(--gold)] opacity-[0.14] ${
+          inView ? "sacred-rotate animate-[spin_90s_linear_infinite]" : ""
         }`}
         fill="none"
       >
@@ -50,7 +51,8 @@ export function GeometricPattern({ className = "" }: { className?: string }) {
             height="200"
             transform="rotate(45 200 200)"
           />
-          <circle cx="200" cy="200" r="142" strokeDasharray="4 6" />
+          <circle cx="200" cy="200" r="148" strokeDasharray="4 6" />
+          <circle cx="200" cy="200" r="118" strokeOpacity="0.55" />
           <circle cx="200" cy="200" r="78" />
           <rect
             x="144"
@@ -66,6 +68,9 @@ export function GeometricPattern({ className = "" }: { className?: string }) {
             height="112"
             transform="rotate(67.5 200 200)"
           />
+        </g>
+        <g stroke="currentColor" strokeWidth="0.6" strokeOpacity="0.45">
+          <polygon points="200,32 232,168 368,200 232,232 200,368 168,232 32,200 168,168" />
         </g>
       </svg>
     </div>

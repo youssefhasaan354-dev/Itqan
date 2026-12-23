@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AyahMedallion } from "@/components/shared/ayah-medallion";
+import { GoldHairline } from "@/components/shared/gold-hairline";
 import { isVisibilityEnabled } from "@/config/site";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getSiteConfig } from "@/lib/supabase/site-settings";
@@ -48,16 +50,24 @@ export default async function PublicBlogPage() {
         </div>
       ) : (
         <div className="grid gap-5 md:grid-cols-2">
-          {visiblePosts.map((post) => (
+          {visiblePosts.map((post, idx) => (
             <Link
               key={post.id}
               href={`/blog/${post.slug}`}
-              className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-6 transition-colors hover:border-[var(--border-gold)]"
+              className="sacred-card card-light-sweep rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-6 hover:border-[var(--border-gold)]"
             >
-              <p className="text-xs font-medium text-[var(--accent-gold)]">
-                {post.category}
-              </p>
-              <h2 className="font-display mt-2 text-xl font-bold text-[var(--text-primary)]">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-medium text-[var(--accent-gold)]">
+                  {post.category}
+                </p>
+                <AyahMedallion
+                  number={idx + 1}
+                  numeralStyle={siteConfig.numeralStyle}
+                  size="sm"
+                />
+              </div>
+              <GoldHairline className="my-3" />
+              <h2 className="font-display text-xl font-bold text-[var(--text-primary)]">
                 {post.title_ar}
               </h2>
               {post.excerpt_ar && (

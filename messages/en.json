@@ -52,7 +52,12 @@
     "finalCtaFallbackTitle": "Start Your Next Step Today",
     "finalCtaFallbackBody": "Open the interactive Mushaf reader right away or create an account to save bookmarks and track progress.",
     "finalCtaPrimary": "Create Student Account",
-    "finalCtaSecondary": "Open Mushaf"
+    "finalCtaSecondary": "Open Mushaf",
+    "mushafPreviewHeading": "Live Mushaf Preview",
+    "mushafPreviewSubtitle": "Authentic Quranic verses pulled directly from our verified database in Uthmani script.",
+    "featuredCoursesHeading": "Available Courses",
+    "featuredCoursesSubtitle": "Guided recorded programs integrated with verified Quranic references and progress tracking.",
+    "viewAllCourses": "Explore All Courses"
   },
   "tracks": {
     "backHome": "Back to Home",

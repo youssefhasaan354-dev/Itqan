@@ -8,6 +8,11 @@ import {
   parseRecitationAudioFilename,
 } from "@/lib/audio/recitation-importer";
 import { getAudioStorageProvider } from "@/lib/audio/storage-provider";
+import {
+  buildStorageFileSizeExceededMessage,
+  resolveAudioStorageMaxFileBytes,
+  type AudioUploadProviderKind,
+} from "@/lib/audio/storage-limits";
 import { writeAuditLog } from "@/lib/audit";
 import { assertActionPermission } from "@/lib/auth/session";
 import { isAllowedAudioHost } from "@/lib/quran/audio-security";
@@ -358,6 +363,22 @@ export async function prepareRecitationAudioUploadAction(
 
   if (!setRow) return { ok: false, error: "مجموعة التلاوة غير موجودة." };
 
+  const providerKind: AudioUploadProviderKind =
+    setRow.storage_provider === "r2" || setRow.storage_provider === "bunny"
+      ? setRow.storage_provider
+      : "supabase";
+  const maxAllowedBytes = resolveAudioStorageMaxFileBytes(providerKind);
+  if (parsed.data.sizeBytes > maxAllowedBytes) {
+    return {
+      ok: false,
+      error: buildStorageFileSizeExceededMessage({
+        fileSizeBytes: parsed.data.sizeBytes,
+        maxAllowedBytes,
+        provider: providerKind,
+      }),
+    };
+  }
+
   const granularity =
     setRow.granularity === "surah_files" ? "surah_files" : "ayah_files";
   const parsedFile = parseRecitationAudioFilename(
@@ -431,12 +452,31 @@ export async function finalizeRecitationAudioUploadAction(
   const admin = createSupabaseAdminClient();
   const { data: setRow } = await admin
     .from("recitation_sets")
-    .select("id, granularity")
+    .select("id, granularity, storage_provider")
     .eq("id", setId)
     .is("deleted_at", null)
     .maybeSingle();
 
   if (!setRow) return { ok: false, error: "المجموعة غير موجودة." };
+
+  const providerKind: AudioUploadProviderKind =
+    setRow.storage_provider === "r2" || setRow.storage_provider === "bunny"
+      ? setRow.storage_provider
+      : "supabase";
+  const maxAllowedBytes = resolveAudioStorageMaxFileBytes(providerKind);
+  if (sizeBytes > maxAllowedBytes) {
+    if (providerKind === "supabase") {
+      await admin.storage.from("recitation-audio").remove([storagePath]);
+    }
+    return {
+      ok: false,
+      error: buildStorageFileSizeExceededMessage({
+        fileSizeBytes: sizeBytes,
+        maxAllowedBytes,
+        provider: providerKind,
+      }),
+    };
+  }
 
   // Validate magic bytes cleanly using a tiny range read from the signed URL (no full buffering)
   try {

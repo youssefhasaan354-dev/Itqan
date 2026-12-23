@@ -7,6 +7,7 @@ import { Footer } from "@/components/layout/footer";
 import { ImpersonationBanner } from "@/components/layout/impersonation-banner";
 import { Navbar } from "@/components/layout/navbar";
 import { MotionProvider } from "@/components/providers/motion-provider";
+import { RouteTransitionShell } from "@/components/motion/sacred-motion";
 import { QueryProvider } from "@/components/providers/query-provider";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { getPublicEnv, isDatabaseEnvReady } from "@/config/public-env";
@@ -52,11 +53,6 @@ const ibmPlexArabic = localFont({
 const reemKufi = localFont({
   src: [
     {
-      path: "../../public/fonts/reem-kufi-600.woff2",
-      weight: "600",
-      style: "normal",
-    },
-    {
       path: "../../public/fonts/reem-kufi-700.woff2",
       weight: "700",
       style: "normal",
@@ -76,6 +72,7 @@ const uthmaniHafs = localFont({
   ],
   variable: "--font-uthmani-hafs",
   display: "swap",
+  preload: false,
   adjustFontFallback: false,
   fallback: [],
 });
@@ -168,7 +165,7 @@ export default async function RootLayout({
         <NextIntlClientProvider locale={locale} messages={messages}>
           <ThemeProvider>
             <QueryProvider>
-              <MotionProvider>
+              <MotionProvider motionLevel={siteConfig.motionLevel}>
                 {authCtx?.isImpersonating && (
                   <ImpersonationBanner
                     targetName={authCtx.effectiveUser.fullName}
@@ -183,7 +180,7 @@ export default async function RootLayout({
                   envReady={envReady}
                 />
                 <main id="main-content" className="flex-1">
-                  {children}
+                  <RouteTransitionShell>{children}</RouteTransitionShell>
                 </main>
                 <Footer siteConfig={siteConfig} envReady={envReady} />
               </MotionProvider>

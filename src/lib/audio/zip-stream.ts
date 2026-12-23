@@ -261,7 +261,9 @@ export async function streamExtractRecitationZip(
  * before starting a network upload.
  */
 export async function validateLocalAudioMagicBytes(
-  file: File
+  file: File,
+  maxSingleFileBytes = MAX_SINGLE_AUDIO_FILE_BYTES,
+  customSizeError?: string
 ): Promise<{ valid: true; mime: string } | { valid: false; error: string }> {
   const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
   const resolvedMime =
@@ -269,10 +271,12 @@ export async function validateLocalAudioMagicBytes(
       ? file.type
       : (ARCHIVE_EXTENSION_TO_MIME[ext] ?? "audio/mpeg");
 
-  if (file.size <= 0 || file.size > MAX_SINGLE_AUDIO_FILE_BYTES) {
+  if (file.size <= 0 || file.size > maxSingleFileBytes) {
     return {
       valid: false,
-      error: "حجم الملف يجب أن لا يتجاوز ٢٠٠ ميجابايت.",
+      error:
+        customSizeError ??
+        `حجم الملف يجب أن لا يتجاوز ${Math.round(maxSingleFileBytes / (1024 * 1024))} ميجابايت.`,
     };
   }
 

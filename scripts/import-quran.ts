@@ -30,6 +30,7 @@ import {
   sha256Hex,
   stripPrependedBasmalah,
 } from "../src/lib/quran/normalization";
+import { syncMultiRiwayaRecitations } from "../src/lib/quran/sync-recitations";
 import { loadLocalEnv } from "./env-loader";
 
 interface QuranComChapter {
@@ -758,6 +759,17 @@ async function main() {
       for (const r of reciterSummaryReport) {
         console.log(
           `${r.slug} | ${r.name_ar} (${r.style_ar}) | segments: ${r.segment_ayahs}/${CANONICAL_AYAH_COUNT} | supports_word_sync=${r.supports_word_sync}`
+        );
+      }
+
+      const syncSummary = await syncMultiRiwayaRecitations(supabase);
+      console.log("\n=== MULTI-RIWAYA RECITATION SYNC REPORT ===");
+      console.log(
+        `Totals: sets=${syncSummary.totalSets}, files=${syncSummary.totalFiles}, timings=${syncSummary.totalTimings}`
+      );
+      for (const row of syncSummary.perSetReport) {
+        console.log(
+          `${row.reciterNameAr} (${row.style}) | files=${row.filesCount}/${CANONICAL_AYAH_COUNT} | complete_surahs=${row.completeSurahsCount}/114 | timings=${row.timingsCount}`
         );
       }
       console.log("Database Quran import completed.");

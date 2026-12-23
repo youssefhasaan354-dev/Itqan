@@ -2927,6 +2927,29 @@ describe("Supabase RLS Security Suite", () => {
       expect(anonCov ?? []).toHaveLength(0);
       expect(stuCov ?? []).toHaveLength(0);
       expect(teaCov ?? []).toHaveLength(0);
+
+      // 1c) Launch Fix 0: sync_legacy_reciters_to_multi_riwaya() is service_role-only & idempotent
+      const [{ error: stuSyncErr }, { data: sync1, error: sync1Err }] =
+        await Promise.all([
+          studentA.client.rpc("sync_legacy_reciters_to_multi_riwaya"),
+          adminService.rpc("sync_legacy_reciters_to_multi_riwaya"),
+        ]);
+      expect(stuSyncErr).not.toBeNull();
+      expect(sync1Err).toBeNull();
+      expect(sync1).toBeTruthy();
+
+      const { data: sync2, error: sync2Err } = await adminService.rpc(
+        "sync_legacy_reciters_to_multi_riwaya"
+      );
+      expect(sync2Err).toBeNull();
+      const s2Obj = sync2 as {
+        sets_inserted?: number;
+        files_inserted?: number;
+        timings_inserted?: number;
+      };
+      expect(s2Obj.sets_inserted).toBe(0);
+      expect(s2Obj.files_inserted).toBe(0);
+      expect(s2Obj.timings_inserted).toBe(0);
     } finally {
       if (tmpSetId) {
         await adminService
@@ -2936,6 +2959,10 @@ describe("Supabase RLS Security Suite", () => {
         await adminService.from("recitation_sets").delete().eq("id", tmpSetId);
       }
       if (tmpReciterId) {
+        await adminService
+          .from("recitation_sets")
+          .delete()
+          .eq("reciter_id", tmpReciterId);
         await adminService.from("reciters").delete().eq("id", tmpReciterId);
       }
     }

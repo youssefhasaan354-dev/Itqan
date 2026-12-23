@@ -21,6 +21,7 @@
     "check:secrets": "tsx scripts/check-secrets.ts",
     "bootstrap:admin": "tsx scripts/bootstrap-super-admin.ts",
     "import-quran": "tsx scripts/import-quran.ts",
+    "sync-recitations": "tsx scripts/sync-recitations.ts",
     "verify-quran": "tsx scripts/verify-quran.ts",
     "verify-editions": "tsx scripts/verify-editions.ts",
     "backup:db": "tsx scripts/backup-db.ts",
@@ -47,6 +48,7 @@
     "zod": "^3.24.2"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/eslintrc": "^3.3.1",
     "@playwright/test": "^1.51.1",
     "@tailwindcss/postcss": "^4.1.3",
