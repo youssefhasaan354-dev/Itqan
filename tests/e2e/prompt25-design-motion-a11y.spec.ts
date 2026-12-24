@@ -170,4 +170,60 @@ test.describe("Prompt 2.5 — Design, Motion, Accessibility & Performance Gates"
       expect(activeFocus?.outlineStyle).not.toBe("none");
     }
   });
+
+  test("Prompt 2.8: default theme stays light under dark OS preference and mobile parity holds at 360x800, 390x844, 768x1024", async ({
+    browser,
+  }) => {
+    const darkOsCtx = await browser.newContext({
+      viewport: { width: 1280, height: 800 },
+      colorScheme: "dark",
+      locale: "ar-EG",
+    });
+    const dPage = await darkOsCtx.newPage();
+    await dPage.goto("/", { waitUntil: "networkidle" });
+
+    // Light default regardless of OS dark preference
+    await expect(dPage.locator("html")).not.toHaveClass(/dark/);
+    const bgColor = await dPage.evaluate(
+      () => getComputedStyle(document.body).backgroundColor
+    );
+    expect(bgColor).toBe("rgb(255, 255, 255)");
+
+    const desktopHeadings = await dPage
+      .locator("main h1, main h2")
+      .allTextContents();
+    await darkOsCtx.close();
+
+    for (const vp of [
+      { width: 360, height: 800 },
+      { width: 390, height: 844 },
+      { width: 768, height: 1024 },
+    ]) {
+      const mCtx = await browser.newContext({
+        viewport: vp,
+        colorScheme: "dark",
+        locale: "ar-EG",
+      });
+      const mPage = await mCtx.newPage();
+      await mPage.goto("/", { waitUntil: "networkidle" });
+      await expect(mPage.locator("html")).not.toHaveClass(/dark/);
+      await expect(mPage.locator("html")).toHaveAttribute(
+        "data-motion",
+        "full"
+      );
+
+      const mobileHeadings = await mPage
+        .locator("main h1, main h2")
+        .allTextContents();
+      expect(mobileHeadings).toEqual(desktopHeadings);
+
+      const hasHorizontalOverflow = await mPage.evaluate(
+        () =>
+          document.documentElement.scrollWidth >
+          document.documentElement.clientWidth
+      );
+      expect(hasHorizontalOverflow).toBe(false);
+      await mCtx.close();
+    }
+  });
 });

@@ -123,8 +123,8 @@ export async function generateMetadata(): Promise<Metadata> {
 const ANTI_FOUC_THEME_SCRIPT = `
 (function() {
   try {
-    var pref = localStorage.getItem('itqan-theme') || 'system';
-    var isDark = pref === 'dark' || (pref === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    var pref = localStorage.getItem('itqan-theme') || 'light';
+    var isDark = pref === 'dark';
     if (isDark) {
       document.documentElement.classList.add('dark');
     } else {

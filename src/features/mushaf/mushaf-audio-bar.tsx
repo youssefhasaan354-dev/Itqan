@@ -599,7 +599,7 @@ export function MushafAudioBar({
               className="inline-flex items-center gap-0.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2 py-1.5 text-[11px]"
             >
               <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">السورة السابقة</span>
+              <span>السورة السابقة</span>
             </button>
           )}
 
@@ -659,7 +659,7 @@ export function MushafAudioBar({
               aria-label="السورة التالية"
               className="inline-flex items-center gap-0.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2 py-1.5 text-[11px]"
             >
-              <span className="hidden sm:inline">السورة التالية</span>
+              <span>السورة التالية</span>
               <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           )}

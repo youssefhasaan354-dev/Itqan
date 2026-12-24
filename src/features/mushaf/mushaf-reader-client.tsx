@@ -494,7 +494,7 @@ export function MushafReaderClient({
               className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-1.5 text-xs text-[var(--text-muted)] hover:border-[var(--border-gold)]"
             >
               <Info className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">دليل الألوان</span>
+              <span>دليل الألوان</span>
             </button>
           </div>
         </div>
@@ -597,7 +597,7 @@ export function MushafReaderClient({
               className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-2 text-xs disabled:opacity-40"
             >
               <ChevronRight className="h-4 w-4" aria-hidden="true" />
-              <span className="hidden sm:inline">السابقة</span>
+              <span>السابقة</span>
             </button>
 
             <form
@@ -632,7 +632,7 @@ export function MushafReaderClient({
               aria-label="الصفحة التالية"
               className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-2 text-xs disabled:opacity-40"
             >
-              <span className="hidden sm:inline">التالية</span>
+              <span>التالية</span>
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>

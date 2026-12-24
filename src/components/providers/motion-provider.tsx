@@ -14,6 +14,7 @@ import { MotionConfig } from "framer-motion";
 import type { MotionLevel } from "@/config/site";
 import {
   isLowPowerDevice,
+  isTouchDevice,
   prefersReducedMotion,
   resolveEffectiveMotion,
 } from "@/lib/motion";
@@ -121,14 +122,40 @@ export function MotionProvider({
 
   const [osReduced, setOsReduced] = useState(false);
   const [lowPower, setLowPower] = useState(false);
+  const [isTouch, setIsTouch] = useState(false);
 
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let batteryLow = false;
+
     const syncEnv = () => {
       setOsReduced(prefersReducedMotion());
-      setLowPower(isLowPowerDevice());
+      setLowPower(isLowPowerDevice() || batteryLow);
+      setIsTouch(isTouchDevice());
     };
     syncEnv();
+
+    const navWithBattery = navigator as Navigator & {
+      getBattery?: () => Promise<{
+        level: number;
+        charging: boolean;
+        addEventListener?: (t: string, cb: () => void) => void;
+      }>;
+    };
+    navWithBattery
+      .getBattery?.()
+      .then((bat) => {
+        const updateBat = () => {
+          batteryLow = !bat.charging && bat.level <= 0.2;
+          syncEnv();
+        };
+        updateBat();
+        bat.addEventListener?.("levelchange", updateBat);
+        bat.addEventListener?.("chargingchange", updateBat);
+      })
+      .catch(() => {
+        // Battery API unavailable or blocked
+      });
 
     mq.addEventListener("change", syncEnv);
     window.addEventListener("resize", syncEnv, { passive: true });
@@ -167,9 +194,10 @@ export function MotionProvider({
     }
   }, [pathname]);
 
-  // Lazy-load Lenis + GSAP ScrollTrigger on ONE shared ticker ONLY for desktop full-motion pages
+  // Lazy-load Lenis + GSAP ScrollTrigger on ONE shared ticker ONLY for desktop fine-pointer public pages.
+  // Touch devices keep 100% native momentum scrolling (no Lenis scroll-jacking).
   useEffect(() => {
-    if (effectiveMotion !== "full" || isReaderOrAdmin) {
+    if (effectiveMotion !== "full" || isReaderOrAdmin || isTouch) {
       return;
     }
 
@@ -214,7 +242,7 @@ export function MotionProvider({
       cancelled = true;
       cleanupFn?.();
     };
-  }, [effectiveMotion, isReaderOrAdmin]);
+  }, [effectiveMotion, isReaderOrAdmin, isTouch]);
 
   const contextValue = useMemo(
     () => ({
@@ -231,7 +259,7 @@ export function MotionProvider({
         reducedMotion={effectiveMotion === "off" ? "always" : "user"}
       >
         <GoldCursorGlow
-          enabled={effectiveMotion === "full" && !isReaderOrAdmin}
+          enabled={effectiveMotion === "full" && !isReaderOrAdmin && !isTouch}
         />
         {children}
       </MotionConfig>

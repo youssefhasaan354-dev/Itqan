@@ -175,7 +175,9 @@ export function OrdersTab({
               <table className="w-full text-start text-xs">
                 <thead>
                   <tr className="border-b border-[var(--border-subtle)] text-[var(--text-muted)]">
-                    <th className="py-2 text-start">رقم الطلب</th>
+                    <th className="sticky start-0 z-10 bg-[var(--bg-elevated)] py-2 pe-3 text-start">
+                      رقم الطلب
+                    </th>
                     <th className="py-2 text-start">الطالب</th>
                     <th className="py-2 text-start">المبلغ</th>
                     <th className="py-2 text-start">الحالة</th>
@@ -185,7 +187,9 @@ export function OrdersTab({
                 <tbody className="divide-y divide-[var(--border-subtle)]">
                   {filtered.map((o) => (
                     <tr key={o.id}>
-                      <td className="py-2.5 font-mono">{o.orderNumber}</td>
+                      <td className="sticky start-0 z-10 bg-[var(--bg-elevated)] py-2.5 pe-3 font-mono">
+                        {o.orderNumber}
+                      </td>
                       <td className="py-2.5">{o.userLabel}</td>
                       <td className="py-2.5">
                         {(o.totalCents / 100).toFixed(2)} {o.currency}

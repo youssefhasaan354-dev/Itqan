@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from "react";
 
-export type ThemePreference = "system" | "light" | "dark";
+export type ThemePreference = "light" | "dark";
 export type ResolvedTheme = "light" | "dark";
 
 interface ThemeContextValue {
@@ -21,13 +21,6 @@ interface ThemeContextValue {
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 const STORAGE_KEY = "itqan-theme";
 
-function resolveSystemTheme(): ResolvedTheme {
-  if (typeof window === "undefined") return "light";
-  return window.matchMedia("(prefers-color-scheme: dark)").matches
-    ? "dark"
-    : "light";
-}
-
 function applyThemeClass(resolved: ResolvedTheme) {
   const root = document.documentElement;
   if (resolved === "dark") {
@@ -38,40 +31,22 @@ function applyThemeClass(resolved: ResolvedTheme) {
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [preference, setPreferenceState] = useState<ThemePreference>("system");
+  const [preference, setPreferenceState] = useState<ThemePreference>("light");
   const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>("light");
 
   useEffect(() => {
     const saved = window.localStorage.getItem(STORAGE_KEY);
-    const initial: ThemePreference =
-      saved === "light" || saved === "dark" || saved === "system"
-        ? saved
-        : "system";
+    const initial: ThemePreference = saved === "dark" ? "dark" : "light";
     setPreferenceState(initial);
-
-    const resolved = initial === "system" ? resolveSystemTheme() : initial;
-    setResolvedTheme(resolved);
-    applyThemeClass(resolved);
-
-    const media = window.matchMedia("(prefers-color-scheme: dark)");
-    const handleChange = () => {
-      const current = window.localStorage.getItem(STORAGE_KEY);
-      if (!current || current === "system") {
-        const nextResolved = media.matches ? "dark" : "light";
-        setResolvedTheme(nextResolved);
-        applyThemeClass(nextResolved);
-      }
-    };
-    media.addEventListener("change", handleChange);
-    return () => media.removeEventListener("change", handleChange);
+    setResolvedTheme(initial);
+    applyThemeClass(initial);
   }, []);
 
   const setPreference = useCallback((next: ThemePreference) => {
     setPreferenceState(next);
     window.localStorage.setItem(STORAGE_KEY, next);
-    const nextResolved = next === "system" ? resolveSystemTheme() : next;
-    setResolvedTheme(nextResolved);
-    applyThemeClass(nextResolved);
+    setResolvedTheme(next);
+    applyThemeClass(next);
   }, []);
 
   return (

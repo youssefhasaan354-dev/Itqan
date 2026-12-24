@@ -192,7 +192,9 @@ export function AnalyticsClient({
             <table className="w-full text-start text-xs">
               <thead>
                 <tr className="border-b border-[var(--border-subtle)] text-[var(--text-muted)]">
-                  <th className="py-2 text-start">الدرس</th>
+                  <th className="sticky start-0 z-10 bg-[var(--bg-elevated)] py-2 pe-3 text-start">
+                    الدرس
+                  </th>
                   <th className="py-2 text-start">الدورة</th>
                   <th className="py-2 text-start">بدء التعلم</th>
                   <th className="py-2 text-start">الإتمام</th>
@@ -203,7 +205,9 @@ export function AnalyticsClient({
               <tbody className="divide-y divide-[var(--border-subtle)]">
                 {funnel.map((row) => (
                   <tr key={row.lessonId}>
-                    <td className="py-2 font-medium">{row.lessonTitleAr}</td>
+                    <td className="sticky start-0 z-10 bg-[var(--bg-elevated)] py-2 pe-3 font-medium">
+                      {row.lessonTitleAr}
+                    </td>
                     <td className="py-2 text-[var(--text-muted)]">
                       {row.courseTitleAr}
                     </td>

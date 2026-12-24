@@ -265,7 +265,7 @@ export function SettingsClient({
                 الأزرق الكحلي والذهبي (الافتراضي)
               </option>
               <option value="deep_emerald">الكحلي العميق والذهبي</option>
-              <option value="warm_ivory">العاجي الدافئ</option>
+              <option value="warm_ivory">الأبيض النقي والكحلي</option>
             </select>
           </div>
           <div>
