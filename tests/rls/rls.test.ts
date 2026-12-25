@@ -3362,6 +3362,208 @@ describe("Supabase RLS Security Suite", () => {
       expect(expDelA.data?.every((d) => d.user_id === studentA.id)).toBe(true);
       // Student A can read own profile and NOT Student B's private preferences
       expect(expProfilesA.data?.some((p) => p.id === studentB.id)).toBe(false);
+
+      // 6) Prompt 3.0 Phase 1 Fix A: Direct student bookings writes blocked; book/cancel via row-locking SECURITY DEFINER RPCs
+      const { data: settingsBefore } = await adminService
+        .from("site_settings")
+        .select("visibility_registry")
+        .eq("id", 1)
+        .single();
+      const origVis =
+        (settingsBefore?.visibility_registry as Record<string, boolean>) ?? {};
+      let lockCourseId: string | null = null;
+      let lockSessionId: string | null = null;
+      let lockEnrollAId: string | null = null;
+      let lockEnrollBId: string | null = null;
+
+      try {
+        await adminService
+          .from("site_settings")
+          .update({
+            visibility_registry: { ...origVis, live_sessions_enabled: true },
+          })
+          .eq("id", 1);
+
+        const { data: trackRow } = await adminService
+          .from("tracks")
+          .select("id")
+          .limit(1)
+          .single();
+        const { data: createdCourse } = await adminService
+          .from("courses")
+          .insert({
+            track_id: trackRow!.id,
+            teacher_id: teacherA.id,
+            slug: `rls-book-lock-${runTag}`,
+            title_ar: "دورة اختبار قفل الحجز",
+            status: "published",
+            is_free: false,
+            price_cents: 5000,
+          })
+          .select("id")
+          .single();
+        lockCourseId = createdCourse!.id;
+
+        const nowMs = Date.now();
+        const { data: createdSession } = await adminService
+          .from("live_sessions")
+          .insert({
+            course_id: lockCourseId,
+            teacher_id: teacherA.id,
+            title_ar: `حلقة اختبار القفل ${runTag}`,
+            starts_at: new Date(nowMs - 5 * 60_000).toISOString(),
+            ends_at: new Date(nowMs + 55 * 60_000).toISOString(),
+            max_capacity: 1,
+            meeting_url: "https://meet.example.invalid/locked-room",
+            status: "live",
+          })
+          .select("id")
+          .single();
+        lockSessionId = createdSession!.id;
+
+        // Direct INSERT into bookings by unenrolled student MUST fail
+        const { error: directBookInsErr } = await studentA.client
+          .from("bookings")
+          .insert({
+            session_id: lockSessionId,
+            user_id: studentA.id,
+            status: "confirmed",
+          });
+        expect(directBookInsErr).not.toBeNull();
+
+        // Book RPC as unenrolled student MUST fail and meeting link MUST stay null
+        const { error: unenrolledRpcErr } = await studentA.client.rpc(
+          "book_live_session",
+          { p_session_id: lockSessionId }
+        );
+        expect(unenrolledRpcErr).not.toBeNull();
+        const { data: deniedLink } = await studentA.client.rpc(
+          "get_session_meeting_link",
+          { p_session_id: lockSessionId }
+        );
+        expect(deniedLink).toBeNull();
+
+        // Enroll both Student A and Student B; capacity is 1
+        const [enA, enB] = await Promise.all([
+          adminService
+            .from("enrollments")
+            .insert({
+              user_id: studentA.id,
+              course_id: lockCourseId,
+              source: "manual_grant",
+              status: "active",
+            })
+            .select("id")
+            .single(),
+          adminService
+            .from("enrollments")
+            .insert({
+              user_id: studentB.id,
+              course_id: lockCourseId,
+              source: "manual_grant",
+              status: "active",
+            })
+            .select("id")
+            .single(),
+        ]);
+        expect(enA.error).toBeNull();
+        expect(enB.error).toBeNull();
+        lockEnrollAId = enA.data?.id ?? null;
+        lockEnrollBId = enB.data?.id ?? null;
+
+        // Student A books via RPC -> succeeds and unlocks meeting link
+        const { error: bookAErr } = await studentA.client.rpc(
+          "book_live_session",
+          { p_session_id: lockSessionId }
+        );
+        expect(bookAErr).toBeNull();
+        const { data: allowedLink } = await studentA.client.rpc(
+          "get_session_meeting_link",
+          { p_session_id: lockSessionId }
+        );
+        expect(allowedLink).toBe("https://meet.example.invalid/locked-room");
+
+        // Capacity (1) reached -> Student B cannot book via RPC nor insert/update directly
+        const [{ error: capErr }, { error: bDirectUpd }] = await Promise.all([
+          studentB.client.rpc("book_live_session", {
+            p_session_id: lockSessionId,
+          }),
+          studentB.client.from("bookings").insert({
+            session_id: lockSessionId,
+            user_id: studentB.id,
+            status: "confirmed",
+          }),
+        ]);
+        expect(capErr).not.toBeNull();
+        expect(bDirectUpd).not.toBeNull();
+
+        // Student A cancels via RPC; cannot re-confirm via direct UPDATE
+        const { error: cancelAErr } = await studentA.client.rpc(
+          "cancel_live_session_booking",
+          { p_session_id: lockSessionId }
+        );
+        expect(cancelAErr).toBeNull();
+
+        const { data: directReconfirm } = await studentA.client
+          .from("bookings")
+          .update({ status: "confirmed" })
+          .eq("session_id", lockSessionId)
+          .eq("user_id", studentA.id)
+          .select("id");
+        expect(directReconfirm ?? []).toHaveLength(0);
+
+        // Now freed seat allows Student B via RPC
+        const { error: bookBErr } = await studentB.client.rpc(
+          "book_live_session",
+          { p_session_id: lockSessionId }
+        );
+        expect(bookBErr).toBeNull();
+
+        // Suspended student cannot book via RPC
+        await adminService
+          .from("profiles")
+          .update({ is_suspended: true })
+          .eq("id", studentA.id);
+        const { error: suspendedBookErr } = await studentA.client.rpc(
+          "book_live_session",
+          { p_session_id: lockSessionId }
+        );
+        expect(suspendedBookErr).not.toBeNull();
+        await adminService
+          .from("profiles")
+          .update({ is_suspended: false })
+          .eq("id", studentA.id);
+      } finally {
+        await adminService
+          .from("site_settings")
+          .update({ visibility_registry: origVis })
+          .eq("id", 1);
+        if (lockSessionId) {
+          await adminService
+            .from("bookings")
+            .delete()
+            .eq("session_id", lockSessionId);
+          await adminService
+            .from("live_sessions")
+            .delete()
+            .eq("id", lockSessionId);
+        }
+        if (lockEnrollAId) {
+          await adminService
+            .from("enrollments")
+            .delete()
+            .eq("id", lockEnrollAId);
+        }
+        if (lockEnrollBId) {
+          await adminService
+            .from("enrollments")
+            .delete()
+            .eq("id", lockEnrollBId);
+        }
+        if (lockCourseId) {
+          await adminService.from("courses").delete().eq("id", lockCourseId);
+        }
+      }
     } finally {
       await adminService.storage
         .from("user-avatars")

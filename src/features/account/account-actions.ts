@@ -294,77 +294,58 @@ export async function bookLiveSessionAction(
     return { ok: false, error: "وحدة الحلقات المباشرة غير مفعّلة حالياً." };
   }
   if (!ctx) return { ok: false, error: "يجب تسجيل الدخول لحجز حلقة." };
+  if (ctx.isImpersonating) {
+    return {
+      ok: false,
+      error: "لا يُسمح بحجز المقاعد أثناء وضع التصفح البديل.",
+    };
+  }
   if (!z.string().uuid().safeParse(sessionId).success) {
     return { ok: false, error: "معرّف الحلقة غير صالح." };
   }
 
-  const userId = ctx.effectiveUser.userId;
-  const admin = createSupabaseAdminClient();
-  const { data: session } = await admin
-    .from("live_sessions")
-    .select("id, course_id, max_capacity, starts_at, status")
-    .eq("id", sessionId)
-    .is("deleted_at", null)
-    .maybeSingle();
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return { ok: false, error: "تعذر الاتصال بقاعدة البيانات." };
 
-  if (
-    !session ||
-    session.status === "cancelled" ||
-    session.status === "completed"
-  ) {
-    return { ok: false, error: "هذه الحلقة غير متاحة للحجز." };
-  }
+  const { data: bookingId, error } = await supabase.rpc("book_live_session", {
+    p_session_id: sessionId,
+  });
 
-  if (session.course_id) {
-    const { data: enrollment } = await admin
-      .from("enrollments")
-      .select("id, expires_at")
-      .eq("user_id", userId)
-      .eq("course_id", session.course_id)
-      .eq("status", "active")
-      .is("deleted_at", null)
-      .maybeSingle();
-    const isActive =
-      Boolean(enrollment) &&
-      (!enrollment?.expires_at ||
-        new Date(enrollment.expires_at).getTime() > Date.now());
-    if (!isActive) {
+  if (error || !bookingId) {
+    const msg = error?.message ?? "";
+    if (msg.includes("Not enrolled")) {
       return {
         ok: false,
         error: "هذه الحلقة مخصصة للمشتركين في الدورة المرتبطة بها.",
       };
     }
-  }
-
-  if (typeof session.max_capacity === "number" && session.max_capacity > 0) {
-    const { count } = await admin
-      .from("bookings")
-      .select("id", { count: "exact", head: true })
-      .eq("session_id", sessionId)
-      .eq("status", "confirmed");
-    if ((count ?? 0) >= session.max_capacity) {
+    if (msg.includes("capacity reached")) {
       return { ok: false, error: "اكتمل العدد الأقصى للمقاعد في هذه الحلقة." };
     }
+    if (
+      msg.includes("not open") ||
+      msg.includes("ended") ||
+      msg.includes("not found")
+    ) {
+      return { ok: false, error: "هذه الحلقة غير متاحة للحجز حالياً." };
+    }
+    if (msg.includes("suspended")) {
+      return { ok: false, error: "الحساب معلق أو محذوف ولا يمكنه الحجز." };
+    }
+    return { ok: false, error: "تعذر إتمام حجز الحلقة." };
   }
-
-  const { error } = await admin.from("bookings").upsert(
-    {
-      session_id: sessionId,
-      user_id: userId,
-      status: "confirmed",
-    },
-    { onConflict: "session_id,user_id" }
-  );
-
-  if (error) return { ok: false, error: "تعذر إتمام حجز الحلقة." };
 
   await writeAuditLog({
     actorId: ctx.realUser.userId,
-    impersonatorId: ctx.isImpersonating ? ctx.realUser.userId : null,
+    impersonatorId: null,
     action: "book_session",
     entityType: "bookings",
-    entityId: sessionId,
-    afterData: { user_id: userId, status: "confirmed" },
+    entityId: bookingId,
+    afterData: {
+      session_id: sessionId,
+      user_id: ctx.effectiveUser.userId,
+      status: "confirmed",
+    },
   });
 
   revalidatePath("/sessions");
@@ -386,6 +367,12 @@ export async function cancelSessionBookingAction(
     return { ok: false, error: "وحدة الحلقات المباشرة غير مفعّلة." };
   }
   if (!ctx) return { ok: false, error: "يجب تسجيل الدخول أولاً." };
+  if (ctx.isImpersonating) {
+    return {
+      ok: false,
+      error: "لا يُسمح بإلغاء المقاعد أثناء وضع التصفح البديل.",
+    };
+  }
   if (!z.string().uuid().safeParse(sessionId).success) {
     return { ok: false, error: "معرّف الحلقة غير صالح." };
   }
@@ -393,13 +380,36 @@ export async function cancelSessionBookingAction(
   const supabase = await createSupabaseServerClient();
   if (!supabase) return { ok: false, error: "تعذر الاتصال بقاعدة البيانات." };
 
-  const { error } = await supabase
-    .from("bookings")
-    .update({ status: "cancelled" })
-    .eq("session_id", sessionId)
-    .eq("user_id", ctx.effectiveUser.userId);
+  const { data: bookingId, error } = await supabase.rpc(
+    "cancel_live_session_booking",
+    {
+      p_session_id: sessionId,
+    }
+  );
 
-  if (error) return { ok: false, error: "تعذر إلغاء الحجز." };
+  if (error || !bookingId) {
+    const msg = error?.message ?? "";
+    if (msg.includes("ended") || msg.includes("inactive")) {
+      return {
+        ok: false,
+        error: "لا يمكن إلغاء الحجز بعد انتهاء أو إلغاء الحلقة.",
+      };
+    }
+    return { ok: false, error: "تعذر إلغاء الحجز." };
+  }
+
+  await writeAuditLog({
+    actorId: ctx.realUser.userId,
+    impersonatorId: null,
+    action: "cancel_session_booking",
+    entityType: "bookings",
+    entityId: bookingId,
+    afterData: {
+      session_id: sessionId,
+      user_id: ctx.effectiveUser.userId,
+      status: "cancelled",
+    },
+  });
 
   revalidatePath("/sessions");
   revalidatePath("/dashboard");

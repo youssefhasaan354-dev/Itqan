@@ -563,51 +563,118 @@ export async function reviewAccountDeletionAction(
   const nowIso = new Date().toISOString();
 
   if (decision === "approved") {
+    const uid = reqRow.user_id;
+
     // 1) Remove any private user-avatars objects and soft-delete their media_assets
-    const { data: avatarAssets } = await admin
+    const { data: avatarAssets, error: avatarListErr } = await admin
       .from("media_assets")
       .select("id, storage_path")
-      .eq("uploaded_by", reqRow.user_id)
+      .eq("uploaded_by", uid)
       .eq("bucket", "user-avatars")
       .is("deleted_at", null);
+    if (avatarListErr) {
+      return { ok: false, error: "تعذر قراءة ملفات الصور الشخصية لحذفها." };
+    }
 
     const avatarPaths = (avatarAssets ?? [])
       .map((a) => a.storage_path)
       .filter((p): p is string => Boolean(p));
     if (avatarPaths.length > 0) {
-      await admin.storage.from("user-avatars").remove(avatarPaths);
-      await admin
+      const { error: storageErr } = await admin.storage
+        .from("user-avatars")
+        .remove(avatarPaths);
+      if (storageErr) {
+        return {
+          ok: false,
+          error: "تعذر إزالة ملف الصورة الشخصية من حاوية التخزين.",
+        };
+      }
+
+      const { error: mediaErr } = await admin
         .from("media_assets")
         .update({ deleted_at: nowIso })
-        .eq("uploaded_by", reqRow.user_id)
+        .eq("uploaded_by", uid)
         .eq("bucket", "user-avatars");
+      if (mediaErr) {
+        return { ok: false, error: "تعذر تحديث سجل وسائط الصورة الشخصية." };
+      }
     }
 
-    // 2) Delete personal bookmarks, notes, notifications, and search history
-    await Promise.all([
-      admin.from("bookmarks").delete().eq("user_id", reqRow.user_id),
-      admin.from("notes").delete().eq("user_id", reqRow.user_id),
-      admin.from("notifications").delete().eq("user_id", reqRow.user_id),
+    // 2) Delete personal learning/activity rows & search history cleanly (fail closed on any error)
+    const deleteResults = await Promise.all([
+      admin.from("bookmarks").delete().eq("user_id", uid),
+      admin.from("notes").delete().eq("user_id", uid),
+      admin.from("notifications").delete().eq("user_id", uid),
+      admin.from("user_search_history").delete().eq("user_id", uid),
+      admin.from("progress").delete().eq("user_id", uid),
+      admin.from("attempts").delete().eq("user_id", uid),
+      admin.from("learning_daily_stats").delete().eq("user_id", uid),
+      admin.from("bookings").delete().eq("user_id", uid),
     ]);
+    if (deleteResults.some((r) => Boolean(r.error))) {
+      return {
+        ok: false,
+        error: "تعذر حذف بعض السجلات الشخصية للمستخدم؛ لم يُعتمد الطلب.",
+      };
+    }
 
-    // 3) Anonymize profile while retaining immutable financial orders & certificate ledger IDs
-    await admin
+    // 3) Revoke active enrollments & hide public certificate name snapshot
+    const [enrollUpd, certUpd] = await Promise.all([
+      admin
+        .from("enrollments")
+        .update({
+          status: "revoked",
+          grant_reason: "إلغاء تلقائي عند حذف الحساب",
+          deleted_at: nowIso,
+        })
+        .eq("user_id", uid),
+      admin
+        .from("certificates")
+        .update({ hide_student_name: true })
+        .eq("user_id", uid),
+    ]);
+    if (enrollUpd.error || certUpd.error) {
+      return {
+        ok: false,
+        error: "تعذر إيقاف الاشتراكات أو إخفاء اسم الشهادات؛ لم يُعتمد الطلب.",
+      };
+    }
+
+    // 4) Anonymize profile while retaining immutable order/payment/certificate UUID linkage
+    const { error: profErr } = await admin
       .from("profiles")
       .update({
         full_name: "حساب محذوف",
         bio_ar: null,
         teacher_title_ar: null,
+        teacher_specialties: [],
         avatar_media_id: null,
+        preferred_reciter_id: null,
+        hide_name_on_certificates: true,
+        daily_goal_minutes: 15,
+        streak_count: 0,
+        last_active_date: null,
         is_teacher: false,
         is_suspended: true,
         deleted_at: nowIso,
       })
-      .eq("id", reqRow.user_id);
+      .eq("id", uid);
+    if (profErr) {
+      return { ok: false, error: "تعذر إخفاء بيانات الملف الشخصي." };
+    }
 
-    // 4) Ban auth user from logging in again
-    await admin.auth.admin.updateUserById(reqRow.user_id, {
+    // 5) Anonymize auth email + metadata and ban auth login permanently
+    const { error: authUpdErr } = await admin.auth.admin.updateUserById(uid, {
+      email: `deleted-${uid}@deleted.invalid`,
+      user_metadata: { full_name: "حساب محذوف" },
       ban_duration: "876000h",
     });
+    if (authUpdErr) {
+      return {
+        ok: false,
+        error: "تعذر تعطيل وتجهيل حساب المصادقة؛ لم يُعتمد الطلب.",
+      };
+    }
   }
 
   const { error: upErr } = await admin

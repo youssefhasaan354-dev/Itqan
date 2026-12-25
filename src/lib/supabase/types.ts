@@ -2485,6 +2485,14 @@ export type Database = {
         Args: { p_session_id: string };
         Returns: string | null;
       };
+      book_live_session: {
+        Args: { p_session_id: string };
+        Returns: string;
+      };
+      cancel_live_session_booking: {
+        Args: { p_session_id: string };
+        Returns: string;
+      };
       get_admin_analytics_summary: {
         Args: { p_days?: number };
         Returns: Json;
