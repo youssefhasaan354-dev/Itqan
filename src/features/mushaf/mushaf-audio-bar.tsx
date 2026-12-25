@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ChevronLeft,
   ChevronRight,
+  Clock,
   Pause,
   Play,
   Repeat,
@@ -45,11 +46,20 @@ interface MushafAudioBarProps {
   onActiveAyahChange: (ayahId: number | null) => void;
   onActiveWordChange: (highlight: ActiveWordHighlight | null) => void;
   onReciterChange?: (reciterId: string) => void;
+  onActiveReciterMetaChange?: (reciter: MushafReciterInfo | null) => void;
   onNavigateSurahDelta?: (delta: -1 | 1) => void;
   playTriggerRequest?: { ayahId: number; nonce: number } | null;
+  repeatTriggerRequest?: { ayahId: number; nonce: number } | null;
 }
 
 const SPEED_OPTIONS = [0.75, 1, 1.25, 1.5, 2] as const;
+const SLEEP_TIMER_OPTIONS = [
+  { minutes: 0, label: "بدون مؤقت" },
+  { minutes: 10, label: "١٠ دقائق" },
+  { minutes: 20, label: "٢٠ دقيقة" },
+  { minutes: 30, label: "٣٠ دقيقة" },
+  { minutes: 60, label: "٦٠ دقيقة" },
+] as const;
 
 export function MushafAudioBar({
   ayahs,
@@ -60,8 +70,10 @@ export function MushafAudioBar({
   onActiveAyahChange,
   onActiveWordChange,
   onReciterChange,
+  onActiveReciterMetaChange,
   onNavigateSurahDelta,
   playTriggerRequest,
+  repeatTriggerRequest,
 }: MushafAudioBarProps) {
   const defaultReciter = useMemo(() => {
     if (initialReciterId && reciters.some((r) => r.id === initialReciterId)) {
@@ -94,6 +106,8 @@ export function MushafAudioBar({
   const [abPointB, setAbPointB] = useState<number | null>(null);
   const [remainingRepeats, setRemainingRepeats] = useState<number>(1);
   const [progressRatio, setProgressRatio] = useState<number>(0);
+  const [sleepMinutes, setSleepMinutes] = useState<number>(0);
+  const [sleepRemainingSec, setSleepRemainingSec] = useState<number>(0);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const preloadAudioRef = useRef<HTMLAudioElement | null>(null);
@@ -110,6 +124,38 @@ export function MushafAudioBar({
     () => reciters.find((r) => r.id === reciterId) ?? null,
     [reciters, reciterId]
   );
+
+  useEffect(() => {
+    onActiveReciterMetaChange?.(currentReciter);
+  }, [currentReciter, onActiveReciterMetaChange]);
+
+  useEffect(() => {
+    if (!repeatTriggerRequest) return;
+    setRepeatFromAyahId(repeatTriggerRequest.ayahId);
+    setRepeatToAyahId(repeatTriggerRequest.ayahId);
+    setRepeatCount(3);
+    setRemainingRepeats(3);
+  }, [repeatTriggerRequest]);
+
+  useEffect(() => {
+    if (sleepMinutes <= 0) {
+      setSleepRemainingSec(0);
+      return;
+    }
+    setSleepRemainingSec(sleepMinutes * 60);
+    const id = window.setInterval(() => {
+      setSleepRemainingSec((prev) => {
+        if (prev <= 1) {
+          audioRef.current?.pause();
+          setIsPlaying(false);
+          setSleepMinutes(0);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [sleepMinutes]);
 
   useEffect(() => {
     const first = ayahs[0]?.id ?? 1;
@@ -599,7 +645,7 @@ export function MushafAudioBar({
               className="inline-flex items-center gap-0.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2 py-1.5 text-[11px]"
             >
               <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">السورة السابقة</span>
+              <span>السورة السابقة</span>
             </button>
           )}
 
@@ -659,7 +705,7 @@ export function MushafAudioBar({
               aria-label="السورة التالية"
               className="inline-flex items-center gap-0.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2 py-1.5 text-[11px]"
             >
-              <span className="hidden sm:inline">السورة التالية</span>
+              <span>السورة التالية</span>
               <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           )}
@@ -775,6 +821,37 @@ export function MushafAudioBar({
               إلغاء A-B
             </button>
           )}
+
+          {/* Sleep Timer */}
+          <label
+            htmlFor="mushaf-sleep-timer"
+            className="ms-1 flex items-center gap-1 text-[11px] text-[var(--text-muted)]"
+          >
+            <Clock
+              className="h-3.5 w-3.5 text-[var(--accent-gold)]"
+              aria-hidden="true"
+            />
+            <span className="sr-only">مؤقت النوم</span>
+          </label>
+          <select
+            id="mushaf-sleep-timer"
+            aria-label="مؤقت النوم"
+            value={sleepMinutes}
+            onChange={(e) => setSleepMinutes(Number(e.target.value))}
+            className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2 py-1 text-[11px]"
+          >
+            {SLEEP_TIMER_OPTIONS.map((opt) => (
+              <option key={opt.minutes} value={opt.minutes}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
+          {sleepRemainingSec > 0 && (
+            <span className="rounded-full bg-[var(--bg-secondary)] px-2 py-0.5 text-[11px] font-semibold text-[var(--accent-gold)]">
+              {Math.floor(sleepRemainingSec / 60)}:
+              {String(sleepRemainingSec % 60).padStart(2, "0")}
+            </span>
+          )}
         </div>
       </div>
 
@@ -824,6 +901,49 @@ export function MushafAudioBar({
               />
             </div>
           )}
+        </div>
+      )}
+
+      {/* Sticky Floating Mini Player (active when a track is loaded or playing) */}
+      {playingAyahId !== null && (
+        <div
+          role="region"
+          aria-label="المشغّل المصغّر المثبت"
+          className="fixed inset-x-3 bottom-3 z-40 mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl border border-[var(--border-gold)] bg-[var(--bg-elevated)]/95 px-4 py-2.5 shadow-xl backdrop-blur-md sm:inset-x-auto sm:end-6 sm:w-96"
+        >
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-xs font-bold text-[var(--text-primary)]">
+              {activeAyahLabel}
+            </p>
+            <p className="truncate text-[11px] text-[var(--text-muted)]">
+              {currentReciter?.nameAr}
+              {sleepRemainingSec > 0
+                ? ` · مؤقت ${Math.ceil(sleepRemainingSec / 60)} د`
+                : ""}
+            </p>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={handleTogglePlayPause}
+              aria-label={isPlaying ? "إيقاف مؤقت" : "استئناف التلاوة"}
+              className="rounded-xl bg-[var(--accent-primary)] p-2 text-[var(--accent-primary-fg)]"
+            >
+              {isPlaying ? (
+                <Pause className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Play className="h-4 w-4" aria-hidden="true" />
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={handleStop}
+              aria-label="إغلاق المشغّل المصغّر"
+              className="rounded-xl border border-[var(--border-subtle)] p-2 text-[var(--text-muted)] hover:text-red-600"
+            >
+              <Square className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
         </div>
       )}
     </section>

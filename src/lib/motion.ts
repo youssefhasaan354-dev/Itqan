@@ -63,14 +63,31 @@ export function prefersReducedMotion(): boolean {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
+export function isTouchDevice(): boolean {
+  if (typeof window === "undefined") return false;
+  return (
+    window.matchMedia("(pointer: coarse)").matches ||
+    navigator.maxTouchPoints > 0
+  );
+}
+
+/**
+ * Hardware/network conservation heuristics only (so normal phones & tablets
+ * enjoy the full motion system with native touch momentum scrolling).
+ */
 export function isLowPowerDevice(): boolean {
   if (typeof window === "undefined") return false;
-  const coarse = window.matchMedia("(pointer: coarse)").matches;
-  const narrow = window.matchMedia("(max-width: 767px)").matches;
+  const nav = navigator as Navigator & {
+    deviceMemory?: number;
+    connection?: { saveData?: boolean };
+  };
+  const saveData = Boolean(nav.connection?.saveData);
+  const lowMemory =
+    typeof nav.deviceMemory === "number" && nav.deviceMemory <= 2;
   const lowCores =
     typeof navigator.hardwareConcurrency === "number" &&
-    navigator.hardwareConcurrency <= 4;
-  return coarse || narrow || lowCores;
+    navigator.hardwareConcurrency <= 2;
+  return saveData || lowMemory || lowCores;
 }
 
 /**

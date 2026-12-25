@@ -566,7 +566,10 @@ export function LessonPlayerClient({
         />
 
         {/* Prev / Next Navigation */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+        <nav
+          aria-label="التنقل بين الدروس"
+          className="flex flex-wrap items-center justify-between gap-3 pt-2"
+        >
           {prevLessonId ? (
             <Link
               href={`/learn/${course.slug}/${prevLessonId}`}
@@ -588,18 +591,25 @@ export function LessonPlayerClient({
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             </Link>
           )}
-        </div>
+        </nav>
       </div>
 
       {/* Course Syllabus Sidebar */}
-      <aside className="space-y-4">
+      <aside aria-label="منهج الدورة" className="space-y-4">
         <div className="sticky top-6 space-y-4 rounded-2xl border border-[var(--border-gold)] bg-[var(--bg-elevated)] p-5">
           <div>
             <p className="text-xs text-[var(--text-muted)]">منهج الدورة</p>
             <h2 className="font-display mt-0.5 text-base font-bold text-[var(--text-primary)]">
               {course.titleAr}
             </h2>
-            <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-[var(--bg-primary)]">
+            <div
+              role="progressbar"
+              aria-valuenow={pct}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label="نسبة التقدم في الدورة"
+              className="mt-3 h-2 w-full overflow-hidden rounded-full bg-[var(--bg-primary)]"
+            >
               <div
                 className="h-full rounded-full bg-[var(--accent-primary)] transition-all"
                 style={{ width: `${pct}%` }}
@@ -622,6 +632,7 @@ export function LessonPlayerClient({
                   {canOpen ? (
                     <Link
                       href={`/learn/${course.slug}/${item.id}`}
+                      aria-current={isCurrent ? "page" : undefined}
                       className={`flex items-start gap-2 rounded-xl border px-3 py-2.5 transition-colors ${
                         isCurrent
                           ? "border-[var(--accent-gold)] bg-[var(--bg-primary)] font-semibold text-[var(--text-primary)]"

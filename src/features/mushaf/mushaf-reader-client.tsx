@@ -15,13 +15,20 @@ import {
   Bookmark,
   ChevronLeft,
   ChevronRight,
+  Copy,
+  HardDrive,
   Info,
   MessageSquarePlus,
   Play,
+  Repeat,
   Search,
+  Share2,
   Sparkles,
+  Sun,
   Trash2,
 } from "lucide-react";
+import { PwaInstallButton } from "@/components/pwa/pwa-manager";
+import { OfflinePackDrawer } from "@/features/mushaf/offline-pack-drawer";
 import {
   deleteAyahNoteAction,
   syncMushafLastReadAction,
@@ -40,10 +47,15 @@ import {
 } from "@/features/mushaf/tajweed-text";
 import type { NumeralStyle } from "@/config/site";
 import { formatDigits } from "@/lib/numerals";
+import {
+  getOfflineEditionPack,
+  verifyStoredEditionPackIntegrity,
+} from "@/lib/pwa/offline-packs";
 import { CANONICAL_PAGE_COUNT } from "@/lib/quran/canonical";
 import type {
   MadaniLineSlot,
   MushafAyahRecord,
+  MushafHizbStart,
   MushafJuzStart,
   MushafReciterInfo,
   MushafSurahMeta,
@@ -70,6 +82,7 @@ interface MushafReaderClientProps {
   madaniLines: MadaniLineSlot[];
   surahs: MushafSurahMeta[];
   juzStarts: MushafJuzStart[];
+  hizbStarts?: MushafHizbStart[];
   bismillahText: string;
   reciters: MushafReciterInfo[];
   riwayat: PublishedRiwayaOption[];
@@ -79,12 +92,19 @@ interface MushafReaderClientProps {
   isAuthenticated: boolean;
   initialUserState: MushafUserState;
   highlightVerseKey?: string | null;
+  initialReadingMode?: "page" | "continuous";
+  hasExplicitQuery?: boolean;
   numeralStyle: NumeralStyle;
   showRiwayaSelectors?: boolean;
+  hasPublishedTafsir?: boolean;
+  pwaEnabled?: boolean;
+  pwaOfflinePacksEnabled?: boolean;
+  pwaAudioOfflineEnabled?: boolean;
   loadError?: string | null;
 }
 
 const GUEST_LAST_READ_KEY = "athar-mushaf-last-read-v1";
+const MUSHAF_PREFS_KEY = "athar-mushaf-prefs-v1";
 const FONT_SIZE_STEPS = [
   {
     id: "sm",
@@ -118,6 +138,7 @@ export function MushafReaderClient({
   madaniLines,
   surahs,
   juzStarts,
+  hizbStarts = [],
   bismillahText,
   reciters,
   riwayat,
@@ -127,8 +148,14 @@ export function MushafReaderClient({
   isAuthenticated,
   initialUserState,
   highlightVerseKey = null,
+  initialReadingMode = "page",
+  hasExplicitQuery = false,
   numeralStyle,
   showRiwayaSelectors = false,
+  hasPublishedTafsir = false,
+  pwaEnabled = false,
+  pwaOfflinePacksEnabled = false,
+  pwaAudioOfflineEnabled = false,
   loadError = null,
 }: MushafReaderClientProps) {
   const router = useRouter();
@@ -158,6 +185,33 @@ export function MushafReaderClient({
     ayahId: number;
     nonce: number;
   } | null>(null);
+  const [repeatTrigger, setRepeatTrigger] = useState<{
+    ayahId: number;
+    nonce: number;
+  } | null>(null);
+  const [readingMode, setReadingMode] = useState<"page" | "continuous">(
+    initialReadingMode
+  );
+  const [readerTheme, setReaderTheme] = useState<
+    "default" | "white" | "dark" | "sepia"
+  >("default");
+  const [wakeLockActive, setWakeLockActive] = useState(false);
+  const wakeLockRef = useRef<{ release: () => Promise<void> } | null>(null);
+  const [extraContinuousAyahs, setExtraContinuousAyahs] = useState<
+    MushafAyahRecord[]
+  >([]);
+  const [continuousLastPage, setContinuousLastPage] = useState(page);
+  const [isLoadingMorePages, setIsLoadingMorePages] = useState(false);
+  const [offlineFallbackAyahs, setOfflineFallbackAyahs] = useState<
+    MushafAyahRecord[] | null
+  >(null);
+  const [hasEditionOffline, setHasEditionOffline] = useState(false);
+  const [offlineDrawerOpen, setOfflineDrawerOpen] = useState(false);
+  const [activeReciterMeta, setActiveReciterMeta] =
+    useState<MushafReciterInfo | null>(reciters[0] ?? null);
+  const touchStartRef = useRef<{ x: number; y: number; time: number } | null>(
+    null
+  );
 
   const [searchQuery, setSearchQuery] = useState("");
   const [searchMode, setSearchMode] = useState<SearchMatchMode>("partial");
@@ -185,6 +239,9 @@ export function MushafReaderClient({
 
   useEffect(() => {
     setPageInput(String(page));
+    setExtraContinuousAyahs([]);
+    setContinuousLastPage(page);
+    setOfflineFallbackAyahs(null);
     if (highlightVerseKey) {
       const matched = ayahs.find((a) => a.verseKey === highlightVerseKey);
       if (matched) setSelectedAyahId(matched.id);
@@ -192,6 +249,144 @@ export function MushafReaderClient({
       setSelectedAyahId(ayahs[0].id);
     }
   }, [ayahs, highlightVerseKey, page]);
+
+  // Load persisted Mushaf preferences & optional offline fallback if live query fails
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(MUSHAF_PREFS_KEY);
+      if (raw) {
+        const prefs = JSON.parse(raw) as {
+          readingMode?: "page" | "continuous";
+          readerTheme?: "default" | "white" | "dark" | "sepia";
+          editionSlug?: string;
+          riwayaSlug?: string;
+        };
+        if (prefs.readingMode && !hasExplicitQuery) {
+          setReadingMode(prefs.readingMode);
+        }
+        if (prefs.readerTheme) {
+          setReaderTheme(prefs.readerTheme);
+        }
+        if (
+          !hasExplicitQuery &&
+          prefs.editionSlug &&
+          prefs.editionSlug !== activeEdition.slug &&
+          editions.some((e) => e.slug === prefs.editionSlug)
+        ) {
+          const qs = new URLSearchParams({ edition: prefs.editionSlug });
+          if (prefs.riwayaSlug && prefs.riwayaSlug !== "hafs-default") {
+            qs.set("riwaya", prefs.riwayaSlug);
+          }
+          router.replace(`/mushaf?${qs.toString()}`);
+        }
+      }
+    } catch {
+      // Ignore storage failure
+    }
+  }, [activeEdition.slug, editions, hasExplicitQuery, router]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        MUSHAF_PREFS_KEY,
+        JSON.stringify({
+          readingMode,
+          readerTheme,
+          editionSlug: activeEdition.slug,
+          riwayaSlug: activeRiwayaSlug,
+        })
+      );
+    } catch {
+      // Ignore storage failure
+    }
+  }, [activeEdition.slug, activeRiwayaSlug, readerTheme, readingMode]);
+
+  useEffect(() => {
+    if (!loadError && ayahs.length > 0) return;
+    let active = true;
+    getOfflineEditionPack(activeEdition.slug)
+      .then(async (pack) => {
+        if (!active || !pack) return;
+        const ok = await verifyStoredEditionPackIntegrity(pack);
+        if (!active || !ok) return;
+        const pageRows = pack.ayahs
+          .filter((a) => a.page === page)
+          .map<MushafAyahRecord>((a) => ({
+            ...a,
+            textUthmaniTajweed: a.textUthmani,
+            words: [],
+          }));
+        if (pageRows.length > 0) {
+          setOfflineFallbackAyahs(pageRows);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [activeEdition.slug, ayahs.length, loadError, page]);
+
+  useEffect(() => {
+    return () => {
+      if (wakeLockRef.current) {
+        void wakeLockRef.current.release().catch(() => {});
+      }
+    };
+  }, []);
+
+  async function toggleWakeLock() {
+    if (wakeLockActive && wakeLockRef.current) {
+      await wakeLockRef.current.release().catch(() => {});
+      wakeLockRef.current = null;
+      setWakeLockActive(false);
+      return;
+    }
+    const navWakeLock =
+      typeof navigator !== "undefined"
+        ? (
+            navigator as unknown as {
+              wakeLock?: {
+                request: (
+                  kind: "screen"
+                ) => Promise<{ release: () => Promise<void> }>;
+              };
+            }
+          ).wakeLock
+        : undefined;
+    if (!navWakeLock) {
+      setActionFeedback("ميزة إبقاء الشاشة مضيئة غير مدعومة في هذا المتصفح.");
+      return;
+    }
+    try {
+      const sentinel = await navWakeLock.request("screen");
+      wakeLockRef.current = sentinel;
+      setWakeLockActive(true);
+      setActionFeedback("تم تفعيل إبقاء الشاشة مضيئة أثناء التلاوة.");
+    } catch {
+      setActionFeedback("تعذر تفعيل قفل إضاءة الشاشة حالياً.");
+    }
+  }
+
+  async function loadNextContinuousPage() {
+    if (continuousLastPage >= totalPages || isLoadingMorePages) return;
+    const nextP = continuousLastPage + 1;
+    setIsLoadingMorePages(true);
+    try {
+      const qs = new URLSearchParams({
+        edition: activeEdition.slug,
+        page: String(nextP),
+      });
+      const res = await fetch(`/api/mushaf/page?${qs.toString()}`);
+      if (!res.ok) return;
+      const json = (await res.json()) as { ayahs?: MushafAyahRecord[] };
+      if (json.ayahs && json.ayahs.length > 0) {
+        setExtraContinuousAyahs((prev) => [...prev, ...json.ayahs!]);
+        setContinuousLastPage(nextP);
+      }
+    } finally {
+      setIsLoadingMorePages(false);
+    }
+  }
 
   // Persist last read: DB sync when authenticated, localStorage when guest
   useEffect(() => {
@@ -398,12 +593,43 @@ export function MushafReaderClient({
   }, [bookmarks, selectedAyah]);
 
   const fontStep = FONT_SIZE_STEPS[fontIdx] ?? FONT_SIZE_STEPS[1];
+  const displayAyahs = useMemo(
+    () =>
+      offlineFallbackAyahs ??
+      (readingMode === "continuous"
+        ? [...ayahs, ...extraContinuousAyahs]
+        : ayahs),
+    [ayahs, extraContinuousAyahs, offlineFallbackAyahs, readingMode]
+  );
+
+  const customFontFamilyName =
+    !activeEdition.isBuiltInDefault && activeEdition.fontUrl
+      ? `AtharEditionFont_${activeEdition.slug.replace(/[^a-zA-Z0-9]/g, "_")}`
+      : null;
+  const customFontStyle = customFontFamilyName
+    ? { fontFamily: `'${customFontFamilyName}'` }
+    : undefined;
+
+  const readerArticleThemeClass =
+    readerTheme === "sepia"
+      ? "mushaf-theme-sepia"
+      : readerTheme === "dark"
+        ? "!bg-[#061329] !text-[#F3F6FB]"
+        : readerTheme === "white"
+          ? "!bg-[#FFFFFF] !text-[#002057]"
+          : "bg-[var(--bg-elevated)]";
+
+  const currentSurahMeta = surahsMap.get(currentSurahNum) ?? null;
+  const currentHizb = ayahs[0]?.hizb ?? 1;
 
   return (
     <div
       dir="rtl"
       className="mx-auto max-w-6xl space-y-5 px-3 py-6 sm:px-6 lg:px-8"
     >
+      {customFontFamilyName && activeEdition.fontUrl && (
+        <style>{`@font-face { font-family: '${customFontFamilyName}'; src: url('${activeEdition.fontUrl}') format('woff2'); font-display: swap; }`}</style>
+      )}
       {/* Top Toolbar: Page, Surah, Juz Navigation + Tajweed + Font Size */}
       <header className="space-y-4 rounded-2xl border border-[var(--border-gold)] bg-[var(--bg-elevated)] p-4 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -494,9 +720,110 @@ export function MushafReaderClient({
               className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-1.5 text-xs text-[var(--text-muted)] hover:border-[var(--border-gold)]"
             >
               <Info className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">دليل الألوان</span>
+              <span>دليل الألوان</span>
             </button>
+
+            {/* Reading Mode: Page vs Continuous */}
+            <div
+              role="group"
+              aria-label="وضع القراءة"
+              className="inline-flex items-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-0.5"
+            >
+              <button
+                type="button"
+                aria-pressed={readingMode === "page"}
+                onClick={() => setReadingMode("page")}
+                className={`rounded-lg px-2.5 py-1 text-xs font-semibold ${
+                  readingMode === "page"
+                    ? "bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]"
+                    : "text-[var(--text-muted)]"
+                }`}
+              >
+                صفحات
+              </button>
+              <button
+                type="button"
+                aria-pressed={readingMode === "continuous"}
+                onClick={() => setReadingMode("continuous")}
+                className={`rounded-lg px-2.5 py-1 text-xs font-semibold ${
+                  readingMode === "continuous"
+                    ? "bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]"
+                    : "text-[var(--text-muted)]"
+                }`}
+              >
+                متواصل
+              </button>
+            </div>
+
+            {/* Reader Theme: Default / White / Dark / Sepia */}
+            <select
+              aria-label="مظهر صفحة المصحف"
+              value={readerTheme}
+              onChange={(e) =>
+                setReaderTheme(
+                  e.target.value as "default" | "white" | "dark" | "sepia"
+                )
+              }
+              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-1.5 text-xs"
+            >
+              <option value="default">مظهر الموقع</option>
+              <option value="white">صفحة بيضاء</option>
+              <option value="sepia">ورق دافئ (Sepia)</option>
+              <option value="dark">صفحة ليلية</option>
+            </select>
+
+            {/* Wake Lock */}
+            <button
+              type="button"
+              onClick={() => void toggleWakeLock()}
+              aria-pressed={wakeLockActive}
+              className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-medium ${
+                wakeLockActive
+                  ? "border-[var(--border-gold)] bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]"
+                  : "border-[var(--border-subtle)] bg-[var(--bg-primary)] text-[var(--text-muted)]"
+              }`}
+            >
+              <Sun className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>إبقاء الشاشة</span>
+            </button>
+
+            {pwaEnabled && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setOfflineDrawerOpen(true)}
+                  className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold ${
+                    hasEditionOffline
+                      ? "border-emerald-600/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                      : "border-[var(--border-gold)] bg-[var(--bg-primary)] text-[var(--accent-gold)]"
+                  }`}
+                >
+                  <HardDrive className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>
+                    {hasEditionOffline
+                      ? "متاح دون إنترنت"
+                      : "تحميل المصحف دون إنترنت"}
+                  </span>
+                </button>
+                <PwaInstallButton />
+              </>
+            )}
           </div>
+        </div>
+
+        {/* Layout provenance & edition verification strip */}
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--text-muted)]">
+          <span>
+            المرجع الموثَّق: {activeEdition.layoutSource}
+            {activeEdition.verifiedBy
+              ? ` · موثَّقة بواسطة: ${activeEdition.verifiedBy}`
+              : ""}
+          </span>
+          {offlineFallbackAyahs && (
+            <span className="rounded-full bg-amber-500/10 px-2.5 py-0.5 font-semibold text-amber-800 dark:text-amber-300">
+              تتم القراءة من الحزمة المحفوظة دون إنترنت
+            </span>
+          )}
         </div>
 
         {/* Riwaya & Edition Row (hidden until selector flag is enabled) */}
@@ -548,8 +875,8 @@ export function MushafReaderClient({
           </div>
         )}
 
-        {/* Navigation Row: Surah, Juz, Page Jump, Prev/Next, and Search */}
-        <div className="grid gap-3 border-t border-[var(--border-subtle)] pt-3 md:grid-cols-[auto_auto_auto_1fr]">
+        {/* Navigation Row: Surah, Juz, Hizb, Page Jump, Prev/Next, Slider and Search */}
+        <div className="flex flex-wrap items-center gap-2.5 border-t border-[var(--border-subtle)] pt-3">
           {/* Surah selector */}
           <select
             aria-label="اختر السورة"
@@ -587,6 +914,27 @@ export function MushafReaderClient({
             ))}
           </select>
 
+          {/* Hizb selector */}
+          {hizbStarts.length > 0 && (
+            <select
+              aria-label="اختر الحزب"
+              value={currentHizb}
+              onChange={(e) => {
+                const hNum = Number(e.target.value);
+                const found = hizbStarts.find((h) => h.hizb === hNum);
+                if (found) navigateToPage(found.page, found.verseKey);
+              }}
+              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-xs font-medium"
+            >
+              {hizbStarts.map((h) => (
+                <option key={h.hizb} value={h.hizb}>
+                  الحزب {formatDigits(h.hizb, numeralStyle)} (ص{" "}
+                  {formatDigits(h.page, numeralStyle)})
+                </option>
+              ))}
+            </select>
+          )}
+
           {/* Prev / Page Input / Next */}
           <div className="flex items-center gap-1.5">
             <button
@@ -597,7 +945,7 @@ export function MushafReaderClient({
               className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-2 text-xs disabled:opacity-40"
             >
               <ChevronRight className="h-4 w-4" aria-hidden="true" />
-              <span className="hidden sm:inline">السابقة</span>
+              <span>السابقة</span>
             </button>
 
             <form
@@ -632,7 +980,7 @@ export function MushafReaderClient({
               aria-label="الصفحة التالية"
               className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-2 text-xs disabled:opacity-40"
             >
-              <span className="hidden sm:inline">التالية</span>
+              <span>التالية</span>
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
@@ -640,7 +988,7 @@ export function MushafReaderClient({
           {/* Arabic rich search / surah:ayah jump */}
           <form
             onSubmit={handleSearchSubmit}
-            className="flex flex-wrap gap-1.5"
+            className="flex min-w-[240px] flex-1 flex-wrap gap-1.5"
           >
             <select
               aria-label="نمط البحث"
@@ -733,6 +1081,38 @@ export function MushafReaderClient({
             ))}
           </div>
         )}
+
+        {/* Fast Page Slider (RTL-oriented navigation slider) */}
+        <div className="flex items-center gap-3 border-t border-[var(--border-subtle)] pt-2.5 text-xs">
+          <label
+            htmlFor="mushaf-page-slider"
+            className="shrink-0 text-[11px] font-medium text-[var(--text-muted)]"
+          >
+            تصفح سريع (ص {formatDigits(page, numeralStyle)} /{" "}
+            {formatDigits(totalPages, numeralStyle)}):
+          </label>
+          <input
+            id="mushaf-page-slider"
+            type="range"
+            min={1}
+            max={totalPages}
+            value={Number.parseInt(pageInput, 10) || page}
+            onChange={(e) => setPageInput(e.target.value)}
+            onMouseUp={(e) =>
+              navigateToPage(Number((e.target as HTMLInputElement).value))
+            }
+            onTouchEnd={(e) =>
+              navigateToPage(Number((e.target as HTMLInputElement).value))
+            }
+            onKeyUp={(e) => {
+              if (e.key === "Enter" || e.key.startsWith("Arrow")) {
+                navigateToPage(Number((e.target as HTMLInputElement).value));
+              }
+            }}
+            aria-label="شريط الانتقال السريع بين صفحات المصحف"
+            className="h-1.5 flex-1 cursor-pointer accent-[var(--accent-primary)]"
+          />
+        </div>
       </header>
 
       {/* Optional Tajweed Color Legend */}
@@ -850,22 +1230,49 @@ export function MushafReaderClient({
             void updatePreferredReciterAction(id);
           }
         }}
+        onActiveReciterMetaChange={setActiveReciterMeta}
         onNavigateSurahDelta={(delta) => {
           const nextNum = Math.max(1, Math.min(114, currentSurahNum + delta));
           const meta = surahsMap.get(nextNum);
           if (meta) navigateToPage(meta.pageStart, `${nextNum}:1`);
         }}
         playTriggerRequest={playTrigger}
+        repeatTriggerRequest={repeatTrigger}
       />
 
       {/* Main Content: Mushaf Frame + Selected Ayah Tools */}
       <div className="grid gap-6 lg:grid-cols-[1.65fr_1fr]">
-        {/* Mushaf Page Surface */}
+        {/* Mushaf Page Surface (supports RTL swipe: dragging right opens next page in Arabic book) */}
         <article
           aria-label={`صفحة ${page} من المصحف الشريف`}
-          className="min-h-[680px] rounded-3xl border-2 border-[var(--border-gold)] bg-[var(--bg-elevated)] p-5 shadow-md sm:p-8"
+          onTouchStart={(e) => {
+            const touch = e.touches[0];
+            if (!touch) return;
+            touchStartRef.current = {
+              x: touch.clientX,
+              y: touch.clientY,
+              time: Date.now(),
+            };
+          }}
+          onTouchEnd={(e) => {
+            const start = touchStartRef.current;
+            const touch = e.changedTouches[0];
+            touchStartRef.current = null;
+            if (!start || !touch) return;
+            const dx = touch.clientX - start.x;
+            const dy = touch.clientY - start.y;
+            const dt = Date.now() - start.time;
+            if (Math.abs(dx) > 65 && Math.abs(dy) < 55 && dt < 650) {
+              if (dx > 0 && page < totalPages) {
+                navigateToPage(page + 1);
+              } else if (dx < 0 && page > 1) {
+                navigateToPage(page - 1);
+              }
+            }
+          }}
+          className={`min-h-[680px] rounded-3xl border-2 border-[var(--border-gold)] p-5 shadow-md sm:p-8 ${readerArticleThemeClass}`}
         >
-          {loadError || ayahs.length === 0 ? (
+          {(loadError || ayahs.length === 0) && !offlineFallbackAyahs ? (
             <div className="flex min-h-[480px] items-center justify-center py-8">
               <ErrorState
                 title="تعذر تحميل صفحة المصحف الشريف"
@@ -878,8 +1285,10 @@ export function MushafReaderClient({
             </div>
           ) : (
             <>
-              {/* Desktop / Tablet 15-Line Madani Frame (automatically falls back to flowing view if viewport/font overflows) */}
-              {!tajweedEnabled &&
+              {/* Desktop / Tablet 15-Line Madani Frame (hidden in continuous mode or when overflow/tajweed triggers flowing view) */}
+              {readingMode === "page" &&
+                !offlineFallbackAyahs &&
+                !tajweedEnabled &&
                 !autoFlowFallback &&
                 madaniLines.length > 0 && (
                   <div
@@ -918,6 +1327,7 @@ export function MushafReaderClient({
                             key={`bis-${slot.lineNumber}-${slot.surahNumber}`}
                             data-mushaf-line={slot.lineNumber}
                             data-mushaf-slot-kind="bismillah"
+                            style={customFontStyle}
                             className="quran-text py-1 text-center text-2xl text-[var(--text-primary)]"
                           >
                             {slot.text}
@@ -930,6 +1340,7 @@ export function MushafReaderClient({
                           key={`line-${slot.lineNumber}`}
                           data-mushaf-line={slot.lineNumber}
                           data-mushaf-slot-kind="words"
+                          style={customFontStyle}
                           className={`quran-text flex flex-nowrap items-baseline justify-center gap-x-1 border-b border-[var(--border-subtle)]/40 py-1 text-center whitespace-nowrap ${fontStep.madaniClass}`}
                         >
                           {slot.tokens.map((item, idx) => {
@@ -987,11 +1398,15 @@ export function MushafReaderClient({
                   </div>
                 )}
 
-              {/* Flowing Responsive / Tajweed / Overflow-Fallback View */}
+              {/* Flowing Responsive / Continuous / Tajweed / Overflow-Fallback View */}
               <div
                 data-mushaf-frame="flowing"
                 className={
-                  tajweedEnabled || autoFlowFallback || madaniLines.length === 0
+                  readingMode === "continuous" ||
+                  offlineFallbackAyahs !== null ||
+                  tajweedEnabled ||
+                  autoFlowFallback ||
+                  madaniLines.length === 0
                     ? "block space-y-5"
                     : "space-y-5 md:hidden"
                 }
@@ -1002,8 +1417,8 @@ export function MushafReaderClient({
                     الخط المختار.
                   </p>
                 )}
-                {ayahs.map((ayah, idx) => {
-                  const prevAyah = idx > 0 ? ayahs[idx - 1] : null;
+                {displayAyahs.map((ayah, idx) => {
+                  const prevAyah = idx > 0 ? displayAyahs[idx - 1] : null;
                   const isNewSurah =
                     !prevAyah || prevAyah.surahNumber !== ayah.surahNumber;
                   const surahMeta = surahsMap.get(ayah.surahNumber);
@@ -1011,7 +1426,7 @@ export function MushafReaderClient({
                   const isAyahSelected = selectedAyahId === ayah.id;
 
                   return (
-                    <div key={ayah.id} className="space-y-3">
+                    <div key={`${ayah.page}-${ayah.id}`} className="space-y-3">
                       {isNewSurah && ayah.ayahNumber === 1 && surahMeta && (
                         <div className="space-y-2 pt-2">
                           <div className="flex items-center justify-between rounded-2xl border border-[var(--border-gold)] bg-[var(--bg-secondary)] px-4 py-2">
@@ -1029,7 +1444,10 @@ export function MushafReaderClient({
                             </span>
                           </div>
                           {surahMeta.bismillahPre && bismillahText && (
-                            <p className="quran-text text-center text-xl text-[var(--text-primary)]">
+                            <p
+                              style={customFontStyle}
+                              className="quran-text text-center text-xl text-[var(--text-primary)]"
+                            >
                               {bismillahText}
                             </p>
                           )}
@@ -1047,6 +1465,7 @@ export function MushafReaderClient({
                         }`}
                       >
                         <p
+                          style={customFontStyle}
                           className={`quran-text leading-[2.25] text-[var(--text-primary)] ${fontStep.flowClass}`}
                         >
                           <TajweedText
@@ -1062,6 +1481,21 @@ export function MushafReaderClient({
                     </div>
                   );
                 })}
+                {readingMode === "continuous" &&
+                  continuousLastPage < totalPages && (
+                    <div className="pt-2 text-center">
+                      <button
+                        type="button"
+                        disabled={isLoadingMorePages}
+                        onClick={() => void loadNextContinuousPage()}
+                        className="rounded-xl border border-[var(--border-gold)] bg-[var(--bg-secondary)] px-5 py-2 text-xs font-semibold text-[var(--accent-gold)] disabled:opacity-50"
+                      >
+                        {isLoadingMorePages
+                          ? "جارٍ تحميل الصفحة التالية..."
+                          : `متابعة قراءة الصفحة ${formatDigits(continuousLastPage + 1, numeralStyle)}`}
+                      </button>
+                    </div>
+                  )}
               </div>
 
               <div className="mt-6 flex items-center justify-between border-t border-[var(--border-subtle)] pt-3 text-xs text-[var(--text-muted)]">
@@ -1098,7 +1532,10 @@ export function MushafReaderClient({
                 )}
               </div>
 
-              <p className="quran-text rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-3 text-xl text-[var(--text-primary)]">
+              <p
+                style={customFontStyle}
+                className="quran-text rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-3 text-xl text-[var(--text-primary)]"
+              >
                 {selectedAyah.textUthmani}
               </p>
 
@@ -1116,6 +1553,74 @@ export function MushafReaderClient({
                   <Play className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>استمع للآية</span>
                 </button>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    setRepeatTrigger({
+                      ayahId: selectedAyah.id,
+                      nonce: Date.now(),
+                    })
+                  }
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--border-gold)]"
+                >
+                  <Repeat className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>تكرار</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    const copyText = `${selectedAyah.textUthmani} [سورة ${selectedAyah.surahNameAr}: ${selectedAyah.ayahNumber}]`;
+                    void navigator.clipboard
+                      ?.writeText(copyText)
+                      .then(() =>
+                        setActionFeedback("تم نسخ الآية من النص الموثّق بنجاح.")
+                      )
+                      .catch(() => setActionFeedback("تعذر النسخ التلقائي."));
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--border-gold)]"
+                >
+                  <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>نسخ</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    const deepUrl = `${window.location.origin}/mushaf?edition=${encodeURIComponent(activeEdition.slug)}&page=${selectedAyah.page}&ayah=${encodeURIComponent(selectedAyah.verseKey)}`;
+                    if (navigator.share) {
+                      void navigator
+                        .share({
+                          title: `سورة ${selectedAyah.surahNameAr} — آية ${selectedAyah.ayahNumber}`,
+                          text: selectedAyah.textUthmani,
+                          url: deepUrl,
+                        })
+                        .catch(() => {});
+                    } else {
+                      void navigator.clipboard
+                        ?.writeText(deepUrl)
+                        .then(() =>
+                          setActionFeedback("تم نسخ رابط الآية للمشاركة.")
+                        )
+                        .catch(() => {});
+                    }
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--border-gold)]"
+                >
+                  <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>مشاركة</span>
+                </button>
+
+                {hasPublishedTafsir && (
+                  <Link
+                    href="/tracks/tafseer-muyassar"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-gold)] bg-[var(--bg-secondary)] px-3 py-2 text-xs font-semibold text-[var(--accent-gold)]"
+                  >
+                    <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>التفسير الميسّر</span>
+                  </Link>
+                )}
 
                 {isAuthenticated ? (
                   <button
@@ -1316,6 +1821,20 @@ export function MushafReaderClient({
           )}
         </aside>
       </div>
+
+      <OfflinePackDrawer
+        open={offlineDrawerOpen}
+        onClose={() => setOfflineDrawerOpen(false)}
+        activeEdition={activeEdition}
+        currentSurah={currentSurahMeta}
+        currentSurahAyahIds={ayahs
+          .filter((a) => a.surahNumber === currentSurahNum)
+          .map((a) => a.id)}
+        activeReciter={activeReciterMeta}
+        pwaOfflinePacksEnabled={pwaOfflinePacksEnabled}
+        pwaAudioOfflineEnabled={pwaAudioOfflineEnabled}
+        onPackChanged={setHasEditionOffline}
+      />
     </div>
   );
 }

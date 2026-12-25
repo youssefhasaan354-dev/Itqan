@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Menu, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export interface NavLinkItem {
   href: string;
@@ -23,12 +23,26 @@ export function MobileNavDrawer({
   registerLabel: string;
 }) {
   const [open, setOpen] = useState(false);
+  const toggleBtnRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpen(false);
+        toggleBtnRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open]);
 
   if (links.length === 0 && !registerHref) return null;
 
   return (
     <div className="md:hidden">
       <button
+        ref={toggleBtnRef}
         type="button"
         aria-expanded={open}
         aria-controls="mobile-primary-nav"

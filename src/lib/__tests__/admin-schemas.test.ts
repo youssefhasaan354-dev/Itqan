@@ -40,6 +40,13 @@ describe("Admin Zod schemas", () => {
       defaultVideoOpenMode: "embed",
       videoCompletionThresholdPct: 80,
       motionLevel: "full",
+      pwaEnabled: true,
+      pwaOfflinePacksEnabled: true,
+      pwaAudioOfflineEnabled: true,
+      pwaInstallPromptEnabled: true,
+      pwaKillSwitch: false,
+      pwaManifestName: "",
+      pwaManifestShortName: "",
     });
 
     expect(parsed.success).toBe(true);
@@ -75,6 +82,13 @@ describe("Admin Zod schemas", () => {
       defaultVideoOpenMode: "embed",
       videoCompletionThresholdPct: 80,
       motionLevel: "full",
+      pwaEnabled: true,
+      pwaOfflinePacksEnabled: true,
+      pwaAudioOfflineEnabled: true,
+      pwaInstallPromptEnabled: true,
+      pwaKillSwitch: false,
+      pwaManifestName: "",
+      pwaManifestShortName: "",
     });
     expect(invalidWa.success).toBe(false);
   });

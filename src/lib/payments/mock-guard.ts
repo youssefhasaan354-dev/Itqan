@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { isPreviewDeployEnv } from "@/config/public-env";
 import type { Database } from "@/lib/supabase/types";
 
 const PROD_ENV_VALUES = new Set(["production", "prod"]);
@@ -120,11 +121,26 @@ export async function assertProductionBootSafety(
   env: Record<string, string | undefined> = process.env
 ): Promise<void> {
   const deployProd = isProductionDeployMarker(env);
+  const deployPreview = isPreviewDeployEnv(env);
 
   const client = admin ?? makeServiceClient(env);
 
   const dbProjectEnv = client ? await readDbProjectEnvironment(client) : null;
-  const isProdTarget = deployProd || isTruthyProd(dbProjectEnv ?? undefined);
+  const dbIsProd = isTruthyProd(dbProjectEnv ?? undefined);
+
+  if (deployPreview && dbIsProd) {
+    throw new Error(
+      "SECURITY FATAL: Preview deployment (VERCEL_ENV=preview) must target the DEV Supabase project, never production."
+    );
+  }
+
+  if (deployProd && client && !dbIsProd) {
+    throw new Error(
+      `SECURITY FATAL: Production build/runtime cannot point to a non-production database (site_settings.project_environment=${dbProjectEnv ?? "unknown"}).`
+    );
+  }
+
+  const isProdTarget = deployProd || dbIsProd;
 
   if (!isProdTarget) {
     return;

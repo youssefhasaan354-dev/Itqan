@@ -32,9 +32,11 @@ export default async function MushafPage({
     surah?: string;
     ayah?: string;
     juz?: string;
+    hizb?: string;
     verse?: string;
     riwaya?: string;
     edition?: string;
+    mode?: string;
   }>;
 }) {
   const [params, siteConfig, ctx, catalog, multiCatalog] = await Promise.all([
@@ -53,19 +55,34 @@ export default async function MushafPage({
     redirect("/login?redirect=/mushaf");
   }
 
-  const requestedRiwaya = params.riwaya?.trim() || "hafs-default";
+  const defaultEdition =
+    multiCatalog.editions.find((e) => e.isDefault) ?? BUILTIN_HAFS_EDITION;
+  const requestedEdition = params.edition?.trim() || "";
+  const requestedRiwaya = params.riwaya?.trim() || "";
+
+  let activeEdition =
+    (requestedEdition
+      ? multiCatalog.editions.find((e) => e.slug === requestedEdition)
+      : undefined) ?? null;
+
   const activeRiwaya =
-    multiCatalog.riwayat.find((r) => r.slug === requestedRiwaya) ??
+    (requestedRiwaya
+      ? multiCatalog.riwayat.find((r) => r.slug === requestedRiwaya)
+      : activeEdition
+        ? multiCatalog.riwayat.find((r) => r.slug === activeEdition?.riwayaSlug)
+        : undefined) ??
+    multiCatalog.riwayat.find((r) => r.slug === defaultEdition.riwayaSlug) ??
     BUILTIN_HAFS_RIWAYA;
 
   const editionsForRiwaya = multiCatalog.editions.filter(
     (e) => e.riwayaSlug === activeRiwaya.slug
   );
-  const requestedEdition = params.edition?.trim() || "";
-  const activeEdition =
-    editionsForRiwaya.find((e) => e.slug === requestedEdition) ??
-    editionsForRiwaya[0] ??
-    BUILTIN_HAFS_EDITION;
+  if (!activeEdition || activeEdition.riwayaSlug !== activeRiwaya.slug) {
+    activeEdition =
+      editionsForRiwaya.find((e) => e.isDefault) ??
+      editionsForRiwaya[0] ??
+      BUILTIN_HAFS_EDITION;
+  }
 
   let targetPage =
     activeEdition.slug === "hafs-default"
@@ -77,14 +94,42 @@ export default async function MushafPage({
             Number.parseInt(String(params.page ?? "1"), 10) || 1
           )
         );
-  let highlightVerse = params.verse ?? null;
+  let highlightVerse: string | null = params.verse ?? null;
+  let highlightAyahNum: number | null = null;
 
-  if (!params.page && params.surah && activeEdition.slug === "hafs-default") {
+  if (params.ayah) {
+    const rawAyah = params.ayah.trim();
+    if (rawAyah.includes(":")) {
+      const [sStr, aStr] = rawAyah.split(":");
+      const sNum = Number.parseInt(sStr ?? "", 10);
+      const aNum = Number.parseInt(aStr ?? "", 10);
+      if (sNum >= 1 && sNum <= 114 && aNum >= 1) {
+        highlightVerse = `${sNum}:${aNum}`;
+        if (!params.page) {
+          targetPage = await resolveSurahAyahPage(
+            sNum,
+            aNum,
+            activeEdition.slug
+          );
+        }
+      }
+    } else if (/^\d+$/.test(rawAyah)) {
+      const n = Number.parseInt(rawAyah, 10);
+      if (params.surah && !params.page) {
+        const sNum = Number.parseInt(params.surah, 10);
+        if (sNum >= 1 && sNum <= 114) {
+          targetPage = await resolveSurahAyahPage(sNum, n, activeEdition.slug);
+          highlightVerse = `${sNum}:${n}`;
+        }
+      } else {
+        highlightAyahNum = n;
+      }
+    }
+  } else if (!params.page && params.surah) {
     const surahNum = Number.parseInt(params.surah, 10);
-    const ayahNum = Number.parseInt(params.ayah ?? "1", 10) || 1;
     if (surahNum >= 1 && surahNum <= 114) {
-      targetPage = await resolveSurahAyahPage(surahNum, ayahNum);
-      highlightVerse = `${surahNum}:${ayahNum}`;
+      targetPage = await resolveSurahAyahPage(surahNum, 1, activeEdition.slug);
+      highlightVerse = `${surahNum}:1`;
     }
   } else if (
     !params.page &&
@@ -97,9 +142,27 @@ export default async function MushafPage({
       targetPage = juzEntry.page;
       highlightVerse = juzEntry.verseKey;
     }
+  } else if (
+    !params.page &&
+    params.hizb &&
+    activeEdition.slug === "hafs-default"
+  ) {
+    const hizbNum = Number.parseInt(params.hizb, 10);
+    const hizbEntry = catalog.hizbStarts.find((h) => h.hizb === hizbNum);
+    if (hizbEntry) {
+      targetPage = hizbEntry.page;
+      highlightVerse = hizbEntry.verseKey;
+    }
   }
 
   const pageData = await getMushafPageData(targetPage, activeEdition.slug);
+  if (!highlightVerse && highlightAyahNum !== null) {
+    const matched = pageData.ayahs.find(
+      (a) => a.ayahNumber === highlightAyahNum
+    );
+    if (matched) highlightVerse = matched.verseKey;
+  }
+
   const pageAyahIds =
     activeEdition.slug === "hafs-default"
       ? pageData.ayahs.map((a) => a.id)
@@ -119,6 +182,11 @@ export default async function MushafPage({
   const recitersForRiwaya =
     multiCatalog.recitersByRiwayaSlug[activeRiwaya.slug] ?? [];
 
+  const showSelectors =
+    isVisibilityEnabled(siteConfig, "mushaf_riwaya_selectors") ||
+    multiCatalog.riwayat.length > 1 ||
+    multiCatalog.editions.length > 1;
+
   return (
     <MushafReaderClient
       page={pageData.page}
@@ -126,6 +194,7 @@ export default async function MushafPage({
       madaniLines={pageData.madaniLines}
       surahs={catalog.surahs}
       juzStarts={catalog.juzStarts}
+      hizbStarts={catalog.hizbStarts}
       bismillahText={catalog.bismillahText}
       reciters={recitersForRiwaya}
       riwayat={multiCatalog.riwayat}
@@ -135,11 +204,31 @@ export default async function MushafPage({
       isAuthenticated={Boolean(ctx)}
       initialUserState={userState}
       highlightVerseKey={highlightVerse}
-      numeralStyle={siteConfig.numeralStyle}
-      showRiwayaSelectors={isVisibilityEnabled(
-        siteConfig,
-        "mushaf_riwaya_selectors"
+      initialReadingMode={params.mode === "continuous" ? "continuous" : "page"}
+      hasExplicitQuery={Boolean(
+        params.page ||
+        params.edition ||
+        params.riwaya ||
+        params.surah ||
+        params.ayah ||
+        params.juz ||
+        params.hizb ||
+        params.verse
       )}
+      numeralStyle={siteConfig.numeralStyle}
+      showRiwayaSelectors={showSelectors}
+      hasPublishedTafsir={catalog.hasPublishedTafsir}
+      pwaEnabled={siteConfig.pwaEnabled && !siteConfig.pwaKillSwitch}
+      pwaOfflinePacksEnabled={
+        siteConfig.pwaEnabled &&
+        !siteConfig.pwaKillSwitch &&
+        siteConfig.pwaOfflinePacksEnabled
+      }
+      pwaAudioOfflineEnabled={
+        siteConfig.pwaEnabled &&
+        !siteConfig.pwaKillSwitch &&
+        siteConfig.pwaAudioOfflineEnabled
+      }
       loadError={pageData.loadError ?? catalog.loadError}
     />
   );

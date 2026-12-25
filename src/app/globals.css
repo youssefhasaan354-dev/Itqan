@@ -5,39 +5,41 @@
   --navy-deep: #061329;
   --navy: #002057;
   --navy-mid: #0f3a7d;
-  --navy-soft: #e5ecf7;
+  --navy-soft: #f4f7fb;
 
   --gold: #ca8e2b;
   --gold-light: #e6bf73;
   --gold-deep: #8a5c12;
 
-  --ivory: #f8f3e6;
-  --parchment: #efe6cf;
-  --ink: #0b1a33;
+  --white: #ffffff;
+  --surface-tint: #f4f7fb;
+  --ink: #002057;
 
-  /* Semantic Light Surface Tokens (WCAG AA contrast >= 4.5:1) */
-  --bg-primary: var(--ivory);
-  --bg-secondary: var(--parchment);
-  --bg-elevated: #fcf9f2;
-  --bg-muted: #e6dcc2;
-  --text-primary: var(--ink);
-  --text-secondary: #1e3354;
-  --text-muted: #455670;
+  /* Semantic Light Surface Tokens (Default: White + Navy + Gold, WCAG AA >= 4.5:1) */
+  --bg-primary: var(--white);
+  --bg-secondary: var(--surface-tint);
+  --bg-elevated: var(--white);
+  --bg-muted: #e6edf7;
+  --text-primary: var(--navy);
+  --text-secondary: #15346b;
+  --text-muted: #42597a;
   --accent-primary: var(--navy);
-  --accent-primary-fg: #f8f3e6;
+  --accent-primary-fg: var(--white);
   --accent-gold: var(
     --gold-deep
-  ); /* High-contrast gold on light ivory (>= 5.5:1) */
+  ); /* >= 5.8:1 WCAG AA contrast for gold text on white */
   --accent-gold-decorative: var(--gold);
   --border-subtle: rgba(0, 32, 87, 0.14);
-  --border-gold: rgba(202, 142, 43, 0.45);
-  --focus-ring: #0f3a7d;
-  --shadow-sacred: 0 10px 30px -14px rgba(0, 32, 87, 0.12);
-  --shadow-sacred-lg: 0 22px 54px -22px rgba(0, 32, 87, 0.22);
+  --border-gold: rgba(202, 142, 43, 0.55);
+  --focus-ring: #002057;
+  --focus-glow: rgba(202, 142, 43, 0.45);
+  --brand-plate-dark: var(--white);
+  --shadow-sacred: 0 10px 28px -14px rgba(0, 32, 87, 0.1);
+  --shadow-sacred-lg: 0 22px 50px -20px rgba(0, 32, 87, 0.16);
 
   /* Semantic Status Tokens */
-  --status-success-bg: rgba(0, 32, 87, 0.08);
-  --status-success-border: rgba(202, 142, 43, 0.48);
+  --status-success-bg: #f4f7fb;
+  --status-success-border: rgba(202, 142, 43, 0.55);
   --status-success-text: #002057;
 }
 
@@ -46,22 +48,31 @@
   --bg-secondary: #0b1d3d;
   --bg-elevated: #0f264f;
   --bg-muted: #153264;
-  --text-primary: #f5efe0;
+  --text-primary: #f5f7fb;
   --text-secondary: #d6e0f0;
-  --text-muted: #a3b7d6;
+  --text-muted: #a8bbd9;
   --accent-primary: var(--gold-light);
   --accent-primary-fg: #061329;
   --accent-gold: var(--gold-light);
   --accent-gold-decorative: var(--gold);
-  --border-subtle: rgba(230, 191, 115, 0.18);
-  --border-gold: rgba(202, 142, 43, 0.5);
+  --border-subtle: rgba(230, 191, 115, 0.2);
+  --border-gold: rgba(202, 142, 43, 0.52);
   --focus-ring: var(--gold-light);
+  --focus-glow: rgba(230, 191, 115, 0.35);
+  --brand-plate-dark: var(--white);
   --shadow-sacred: 0 12px 34px -14px rgba(0, 0, 0, 0.55);
   --shadow-sacred-lg: 0 24px 60px -20px rgba(0, 0, 0, 0.72);
 
   --status-success-bg: rgba(230, 191, 115, 0.12);
-  --status-success-border: rgba(230, 191, 115, 0.42);
+  --status-success-border: rgba(230, 191, 115, 0.45);
   --status-success-text: #e6bf73;
+}
+
+/* Optional Mushaf Reading Theme: Sepia (reading-pane only) */
+.mushaf-theme-sepia {
+  --mushaf-page-bg: #f6eedc;
+  --mushaf-page-text: #2a1f10;
+  --mushaf-page-border: rgba(138, 92, 18, 0.42);
 }
 
 @theme inline {
@@ -72,8 +83,6 @@
   --color-gold: var(--gold);
   --color-gold-light: var(--gold-light);
   --color-gold-deep: var(--gold-deep);
-  --color-ivory: var(--ivory);
-  --color-parchment: var(--parchment);
   --color-ink: var(--ink);
 
   --color-surface: var(--bg-primary);
@@ -106,19 +115,24 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Accessible Focus Rings */
+/* Accessible Dual Navy + Gold Focus Rings */
 :focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
+  box-shadow: 0 0 0 4px var(--focus-glow);
 }
 
-/* Subtle paper grain overlay */
+/* Subtle paper texture in ultra-low navy tint */
 .bg-sacred-grain {
+  background-image: radial-gradient(rgba(0, 32, 87, 0.03) 1px, transparent 0);
+  background-size: 24px 24px;
+}
+
+.dark .bg-sacred-grain {
   background-image: radial-gradient(
-    rgba(202, 142, 43, 0.06) 1px,
+    rgba(202, 142, 43, 0.05) 1px,
     transparent 0
   );
-  background-size: 24px 24px;
 }
 
 /* Gold hairline divider */
@@ -130,10 +144,10 @@ body {
     var(--gold),
     transparent
   );
-  opacity: 0.6;
+  opacity: 0.65;
 }
 
-/* Elevated sacred card with GPU-only hover light-sweep on fine-pointer full motion */
+/* Elevated sacred card with GPU hover & mobile tap feedback */
 .sacred-card {
   position: relative;
   overflow: hidden;
@@ -142,6 +156,11 @@ body {
     transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
     border-color 0.25s ease,
     box-shadow 0.35s ease;
+}
+
+.sacred-card:active {
+  transform: scale(0.992);
+  border-color: var(--border-gold);
 }
 
 .card-light-sweep::after {
@@ -154,7 +173,7 @@ body {
   background: linear-gradient(
     105deg,
     transparent 15%,
-    rgba(230, 191, 115, 0.16) 50%,
+    rgba(202, 142, 43, 0.14) 50%,
     transparent 85%
   );
   opacity: 0;
@@ -173,6 +192,11 @@ body {
     opacity: 1;
     transform: translate3d(340%, 0, 0);
   }
+}
+
+.card-light-sweep:active::after {
+  opacity: 1;
+  transform: translate3d(340%, 0, 0);
 }
 
 html[data-motion="reduced"] .card-light-sweep::after,
@@ -196,7 +220,7 @@ html[data-motion="off"] .sacred-word-rise {
   }
 }
 
-@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+@media (prefers-reduced-motion: no-preference) {
   .sacred-word-rise {
     animation: sacred-word-rise 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
@@ -235,16 +259,16 @@ html[data-motion="off"] *::after {
   word-spacing: 0.08em;
 }
 
-/* Tajweed Color Classes (WCAG AA checked against ivory & navy-deep) */
+/* Tajweed Color Classes (WCAG AA checked against #ffffff light & #061329 dark) */
 .tajweed-ghunnah {
-  color: #167a44;
+  color: #11693a;
 }
 .dark .tajweed-ghunnah {
   color: #5ce096;
 }
 
 .tajweed-qalqalah {
-  color: #0b639c;
+  color: #0b5b91;
 }
 .dark .tajweed-qalqalah {
   color: #6bc4ff;
@@ -254,7 +278,7 @@ html[data-motion="off"] *::after {
 .tajweed-madda_permissible,
 .tajweed-madda_obligatory,
 .tajweed-madda_necessary {
-  color: #9e2a2b;
+  color: #9e2020;
 }
 .dark .tajweed-madda_normal,
 .dark .tajweed-madda_permissible,
@@ -266,7 +290,7 @@ html[data-motion="off"] *::after {
 .tajweed-ikhafa,
 .tajweed-ikhafa_shafawi,
 .tajweed-iqlab {
-  color: #8a5600;
+  color: #8a5c12;
 }
 .dark .tajweed-ikhafa,
 .dark .tajweed-ikhafa_shafawi,
@@ -279,7 +303,7 @@ html[data-motion="off"] *::after {
 .tajweed-idgham_shafawi,
 .tajweed-idgham_mutajanisayn,
 .tajweed-idgham_mutaqaribayn {
-  color: #6f3b96;
+  color: #64328a;
 }
 .dark .tajweed-idgham_ghunnah,
 .dark .tajweed-idgham_wo_ghunnah,
@@ -292,7 +316,7 @@ html[data-motion="off"] *::after {
 .tajweed-ham_wasl,
 .tajweed-laam_shamsiyah,
 .tajweed-slnt {
-  color: #5c6773;
+  color: #4b596e;
 }
 .dark .tajweed-ham_wasl,
 .dark .tajweed-laam_shamsiyah,

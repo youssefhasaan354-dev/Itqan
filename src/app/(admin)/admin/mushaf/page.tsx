@@ -1,5 +1,6 @@
 import { MushafAdminClient } from "@/features/admin/mushaf-admin-client";
 import { requireAdminPageAccess } from "@/lib/auth/session";
+import { buildMushafFontUrl } from "@/lib/quran/mushaf";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
@@ -17,6 +18,7 @@ export default async function AdminMushafPage() {
     admin
       .from("mushaf_editions")
       .select("*")
+      .order("display_order", { ascending: true })
       .order("created_at", { ascending: false }),
     admin
       .from("mushaf_edition_imports")
@@ -53,6 +55,18 @@ export default async function AdminMushafPage() {
         linesPerPage: e.lines_per_page,
         expectedAyahCount: e.expected_ayah_count,
         scriptFontAsset: e.script_font_asset,
+        fontStoragePath: e.font_storage_path ?? null,
+        fontUrl:
+          e.script_font_asset === "custom-font"
+            ? buildMushafFontUrl(e.font_storage_path)
+            : e.script_font_asset === "uthmanic-hafs"
+              ? "/fonts/uthmanic-hafs.woff2"
+              : null,
+        fontLicenseText: e.font_license_text ?? "",
+        sampleVerifiedNote: e.sample_verified_note ?? "",
+        isDefault: e.is_default === true,
+        displayOrder: e.display_order ?? 0,
+        cacheVersion: e.cache_version ?? 1,
         status: e.status,
         verifiedBy: e.verified_by ?? "",
         verifiedAt: e.verified_at,

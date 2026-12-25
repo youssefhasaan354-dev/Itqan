@@ -3014,5 +3014,83 @@ describe("Supabase RLS Security Suite", () => {
     expect(mWriteTeacher.error).not.toBeNull();
     expect(sWriteStudent.data ?? []).toHaveLength(0);
     expect(fWriteAnon.error).not.toBeNull();
+
+    // 4) Prompt 2.9: Custom-font edition verification gate, offline_allowed default FALSE, mushaf-fonts storage RLS, and PWA public view
+    const [{ data: pubView, error: pubViewErr }, { data: siteWriteRows }] =
+      await Promise.all([
+        anonClient
+          .from("public_site_settings_view")
+          .select("pwa_enabled, pwa_kill_switch, pwa_offline_packs_enabled")
+          .maybeSingle(),
+        studentA.client
+          .from("site_settings")
+          .update({ pwa_kill_switch: true })
+          .eq("id", 1)
+          .select("id"),
+      ]);
+    expect(pubViewErr).toBeNull();
+    expect(typeof pubView?.pwa_enabled).toBe("boolean");
+    expect(siteWriteRows ?? []).toHaveLength(0);
+
+    const dummyFontBytes = new Uint8Array([0x77, 0x4f, 0x46, 0x32, 0, 0]);
+    const [{ error: stuFontErr }, { error: tchFontErr }] = await Promise.all([
+      studentA.client.storage
+        .from("mushaf-fonts")
+        .upload(`bad/${runTag}-s.woff2`, dummyFontBytes, {
+          contentType: "font/woff2",
+        }),
+      teacherA.client.storage
+        .from("mushaf-fonts")
+        .upload(`bad/${runTag}-t.woff2`, dummyFontBytes, {
+          contentType: "font/woff2",
+        }),
+    ]);
+    expect(stuFontErr).not.toBeNull();
+    expect(tchFontErr).not.toBeNull();
+
+    // Custom edition without font/sample check cannot transition to published
+    const { data: someRiwaya } = await adminService
+      .from("riwayat")
+      .select("id")
+      .limit(1)
+      .single();
+    let tmpCustomEditionId: string | null = null;
+    try {
+      const { data: createdEd } = await adminService
+        .from("mushaf_editions")
+        .insert({
+          riwaya_id: someRiwaya!.id,
+          slug: `custom-font-rls-${runTag}`,
+          name_ar: "طبعة خط مخصص اختبارية",
+          publisher_source: "مصدر اختباري",
+          layout_source: "اختبار ١٥ سطراً",
+          pages_count: 604,
+          lines_per_page: 15,
+          expected_ayah_count: 6236,
+          script_font_asset: "custom-font",
+          status: "draft",
+        })
+        .select("id")
+        .single();
+      tmpCustomEditionId = createdEd?.id ?? null;
+      expect(tmpCustomEditionId).toBeTruthy();
+
+      const { error: badCustomPubErr } = await adminService
+        .from("mushaf_editions")
+        .update({
+          status: "published",
+          verified_by: "المراجع",
+          verified_at: new Date().toISOString(),
+        })
+        .eq("id", tmpCustomEditionId!);
+      expect(badCustomPubErr).not.toBeNull();
+    } finally {
+      if (tmpCustomEditionId) {
+        await adminService
+          .from("mushaf_editions")
+          .delete()
+          .eq("id", tmpCustomEditionId);
+      }
+    }
   });
 });

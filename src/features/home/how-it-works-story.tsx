@@ -106,10 +106,11 @@ export function HowItWorksStory({
       >
         <div
           ref={trackRef}
+          dir="rtl"
           className={
-            useDesktopHorizontal
-              ? "grid gap-4 md:grid-cols-2 lg:flex lg:flex-nowrap lg:gap-6 lg:pb-2"
-              : "grid gap-4 md:grid-cols-3"
+            effectiveMotion === "off"
+              ? "grid gap-4 md:grid-cols-3"
+              : "flex snap-x snap-mandatory gap-4 overflow-x-auto pb-4 lg:flex-nowrap lg:gap-6 lg:overflow-visible lg:pb-2"
           }
           style={{ willChange: useDesktopHorizontal ? "transform" : "auto" }}
         >
@@ -118,9 +119,9 @@ export function HowItWorksStory({
               key={`${step.titleAr}-${idx}`}
               delay={idx * 0.06}
               className={
-                useDesktopHorizontal
-                  ? "lg:w-[370px] lg:shrink-0 xl:w-[410px]"
-                  : undefined
+                effectiveMotion === "off"
+                  ? "w-full"
+                  : "w-[82vw] max-w-[340px] shrink-0 snap-center sm:w-[62vw] md:w-[46%] lg:w-[370px] lg:shrink-0 xl:w-[410px]"
               }
             >
               <div className="sacred-card card-light-sweep flex h-full flex-col justify-between rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-6 hover:border-[var(--border-gold)]">

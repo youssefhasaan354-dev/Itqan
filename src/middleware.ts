@@ -1,6 +1,13 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { getPublicEnv } from "@/config/env";
+import { getPublicEnv, isPreviewDeployEnv } from "@/config/public-env";
+
+function applyPreviewRobotsHeader(response: NextResponse): NextResponse {
+  if (isPreviewDeployEnv()) {
+    response.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
+  }
+  return response;
+}
 
 export async function middleware(request: NextRequest) {
   const response = NextResponse.next({
@@ -11,7 +18,7 @@ export async function middleware(request: NextRequest) {
 
   const env = getPublicEnv();
   if (!env.NEXT_PUBLIC_SUPABASE_URL || !env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
-    return response;
+    return applyPreviewRobotsHeader(response);
   }
 
   const supabase = createServerClient(
@@ -61,10 +68,26 @@ export async function middleware(request: NextRequest) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = "/login";
     loginUrl.searchParams.set("redirect", pathname);
-    return NextResponse.redirect(loginUrl);
+    return applyPreviewRobotsHeader(NextResponse.redirect(loginUrl));
   }
 
-  return response;
+  const hasSupabaseSessionCookie = request.cookies
+    .getAll()
+    .some((c) => c.name.startsWith("sb-"));
+
+  if (
+    user ||
+    hasSupabaseSessionCookie ||
+    isProtected ||
+    pathname.startsWith("/orders")
+  ) {
+    response.headers.set("X-Athar-Auth", "1");
+    response.headers.set("Cache-Control", "private, no-store, max-age=0");
+  } else {
+    response.headers.set("X-Athar-Auth", "0");
+  }
+
+  return applyPreviewRobotsHeader(response);
 }
 
 export const config = {

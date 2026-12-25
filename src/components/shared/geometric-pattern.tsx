@@ -42,7 +42,12 @@ export function GeometricPattern({ className = "" }: { className?: string }) {
         }`}
         fill="none"
       >
-        <g stroke="currentColor" strokeWidth="1">
+        <g
+          stroke="currentColor"
+          strokeWidth="1"
+          className="text-[var(--navy)] dark:text-[var(--gold-light)]"
+          strokeOpacity="0.45"
+        >
           <rect x="100" y="100" width="200" height="200" />
           <rect
             x="100"
@@ -52,7 +57,7 @@ export function GeometricPattern({ className = "" }: { className?: string }) {
             transform="rotate(45 200 200)"
           />
           <circle cx="200" cy="200" r="148" strokeDasharray="4 6" />
-          <circle cx="200" cy="200" r="118" strokeOpacity="0.55" />
+          <circle cx="200" cy="200" r="118" strokeOpacity="0.35" />
           <circle cx="200" cy="200" r="78" />
           <rect
             x="144"
@@ -69,7 +74,7 @@ export function GeometricPattern({ className = "" }: { className?: string }) {
             transform="rotate(67.5 200 200)"
           />
         </g>
-        <g stroke="currentColor" strokeWidth="0.6" strokeOpacity="0.45">
+        <g stroke="currentColor" strokeWidth="0.7" strokeOpacity="0.65">
           <polygon points="200,32 232,168 368,200 232,232 200,368 168,232 32,200 168,168" />
         </g>
       </svg>

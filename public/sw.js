@@ -1,0 +1,272 @@
+/* Athar Al-Quran Service Worker (MIT License — custom lightweight zero-dep SW) */
+const CACHE_PREFIX = "athar-pwa-";
+const SHELL_CACHE = `${CACHE_PREFIX}shell-v1`;
+const MUSHAF_CACHE = `${CACHE_PREFIX}mushaf-v1`;
+const ASSET_CACHE = `${CACHE_PREFIX}assets-v1`;
+
+const PRECACHE_URLS = [
+  "/offline",
+  "/fonts/uthmanic-hafs.woff2",
+  "/brand/favicon.png",
+  "/brand/icon-192.png",
+  "/brand/icon-512.png",
+  "/brand/logo-navbar.png",
+];
+
+const NEVER_CACHE_PATH_PREFIXES = [
+  "/admin",
+  "/dashboard",
+  "/learn",
+  "/orders",
+  "/teacher",
+  "/login",
+  "/register",
+  "/forgot-password",
+  "/reset-password",
+  "/auth",
+  "/certificates",
+  "/api/admin",
+  "/api/media",
+  "/api/webhooks",
+  "/api/checkout",
+  "/api/cron",
+  "/api/health",
+  "/api/mushaf/search",
+  "/api/mushaf/audio",
+  "/api/pwa",
+];
+
+function isDeniedUrl(url) {
+  const { pathname, search } = url;
+  for (const prefix of NEVER_CACHE_PATH_PREFIXES) {
+    if (pathname === prefix || pathname.startsWith(`${prefix}/`)) {
+      return true;
+    }
+  }
+  // Never cache signed URLs or ephemeral tokens
+  if (
+    /token=|signature=|x-amz-|expires=/i.test(search) ||
+    pathname.includes("/storage/v1/object/sign/")
+  ) {
+    return true;
+  }
+  return false;
+}
+
+function isResponseCacheSafe(response, request, allowDynamicMushafNav = false) {
+  if (!response || response.status !== 200 || response.type === "error") {
+    return false;
+  }
+  if (response.headers.has("Set-Cookie")) {
+    return false;
+  }
+  if (request.headers.get("Authorization")) {
+    return false;
+  }
+  // Server marks authenticated views so personalized bookmarks/notes HTML isn't cached
+  if (response.headers.get("X-Athar-Auth") === "1") {
+    return false;
+  }
+  if (!allowDynamicMushafNav) {
+    const cc = (response.headers.get("Cache-Control") || "").toLowerCase();
+    if (cc.includes("private") || cc.includes("no-store")) {
+      return false;
+    }
+  }
+  return true;
+}
+
+async function runKillSwitch() {
+  const keys = await caches.keys();
+  await Promise.all(keys.map((k) => caches.delete(k)));
+  await self.registration.unregister();
+  const windowClients = await self.clients.matchAll({
+    type: "window",
+    includeUncontrolled: true,
+  });
+  for (const client of windowClients) {
+    client.postMessage({ type: "PWA_KILLED" });
+  }
+}
+
+async function checkRemoteKillSwitch() {
+  try {
+    const res = await fetch("/api/pwa/config", { cache: "no-store" });
+    if (!res.ok) return false;
+    const cfg = await res.json();
+    if (cfg.pwaKillSwitch === true || cfg.pwaEnabled === false) {
+      await runKillSwitch();
+      return true;
+    }
+  } catch {
+    // Offline — keep existing valid caches
+  }
+  return false;
+}
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches.open(SHELL_CACHE).then(async (cache) => {
+      // Cache /offline first as mandatory shell fallback
+      await cache.add("/offline");
+      await Promise.allSettled(
+        PRECACHE_URLS.filter((u) => u !== "/offline").map((u) => cache.add(u))
+      );
+    })
+  );
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    (async () => {
+      const killed = await checkRemoteKillSwitch();
+      if (killed) return;
+
+      const validCaches = new Set([SHELL_CACHE, MUSHAF_CACHE, ASSET_CACHE]);
+      const keys = await caches.keys();
+      await Promise.all(
+        keys
+          .filter((k) => k.startsWith(CACHE_PREFIX) && !validCaches.has(k))
+          .map((k) => caches.delete(k))
+      );
+      await self.clients.claim();
+    })()
+  );
+});
+
+self.addEventListener("message", (event) => {
+  const msg = event.data;
+  if (!msg || typeof msg !== "object") return;
+  if (msg.type === "SKIP_WAITING") {
+    void self.skipWaiting();
+  } else if (msg.type === "KILL_SWITCH") {
+    event.waitUntil(runKillSwitch());
+  }
+});
+
+self.addEventListener("fetch", (event) => {
+  const { request } = event;
+  if (request.method !== "GET") return;
+
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) {
+    // Allow read-only caching only for public edition .woff2 font binaries
+    if (
+      url.pathname.includes("/storage/v1/object/public/mushaf-fonts/") &&
+      url.pathname.endsWith(".woff2")
+    ) {
+      event.respondWith(
+        caches.open(ASSET_CACHE).then(async (cache) => {
+          const cached = await cache.match(request);
+          if (cached) return cached;
+          const net = await fetch(request);
+          if (isResponseCacheSafe(net, request)) {
+            await cache.put(request, net.clone());
+          }
+          return net;
+        })
+      );
+    }
+    return;
+  }
+
+  if (isDeniedUrl(url)) {
+    return;
+  }
+
+  // 1) Public static assets & KFGQPC / brand icons
+  if (
+    url.pathname.startsWith("/_next/static/") ||
+    url.pathname.startsWith("/fonts/") ||
+    url.pathname.startsWith("/brand/")
+  ) {
+    event.respondWith(
+      caches.open(ASSET_CACHE).then(async (cache) => {
+        const netPromise = fetch(request)
+          .then(async (net) => {
+            if (isResponseCacheSafe(net, request)) {
+              await cache.put(request, net.clone());
+            }
+            return net;
+          })
+          .catch(() => null);
+        return (
+          (await cache.match(request, { ignoreVary: true })) ||
+          (await netPromise) ||
+          Response.error()
+        );
+      })
+    );
+    return;
+  }
+
+  // 2) Public Mushaf page API & edition pack API (stale-while-revalidate keyed by full query)
+  if (
+    url.pathname === "/api/mushaf/page" ||
+    url.pathname === "/api/mushaf/edition-pack"
+  ) {
+    event.respondWith(
+      caches.open(MUSHAF_CACHE).then(async (cache) => {
+        const netPromise = fetch(request)
+          .then(async (net) => {
+            if (isResponseCacheSafe(net, request)) {
+              await cache.put(request, net.clone());
+            }
+            return net;
+          })
+          .catch(() => null);
+        return (
+          (await cache.match(request, { ignoreVary: true })) ||
+          (await netPromise) ||
+          Response.error()
+        );
+      })
+    );
+    return;
+  }
+
+  // 3) Mushaf public page navigations (anonymous stale-while-revalidate + offline fallback)
+  if (
+    request.mode === "navigate" &&
+    (url.pathname === "/mushaf" || url.pathname === "/offline")
+  ) {
+    event.respondWith(
+      caches.open(MUSHAF_CACHE).then(async (cache) => {
+        const cacheKey = `${url.origin}${url.pathname}${url.search}`;
+        const cached =
+          (await cache.match(cacheKey, { ignoreVary: true })) ||
+          (await cache.match(request, { ignoreVary: true }));
+        const netPromise = fetch(request)
+          .then(async (net) => {
+            if (isResponseCacheSafe(net, request, true)) {
+              await cache.put(cacheKey, net.clone());
+            }
+            return net;
+          })
+          .catch(() => null);
+
+        if (cached) {
+          event.waitUntil(netPromise);
+          return cached;
+        }
+        const net = await netPromise;
+        if (net) return net;
+        const offlineFallback = await caches.match("/offline", {
+          ignoreVary: true,
+        });
+        return offlineFallback || Response.error();
+      })
+    );
+    return;
+  }
+
+  // 4) Other public navigations: strictly network-first, NEVER cached, offline page on network loss
+  if (request.mode === "navigate") {
+    event.respondWith(
+      fetch(request).catch(async () => {
+        const offlineFallback = await caches.match("/offline");
+        return offlineFallback || Response.error();
+      })
+    );
+  }
+});

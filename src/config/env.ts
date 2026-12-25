@@ -1,13 +1,22 @@
 import { z } from "zod";
 import {
   getPublicEnv,
+  isPreviewDeployEnv,
   isSupabaseConfigured,
   optionalNonEmptyString,
   publicEnvSchema,
+  resolveDefaultAppUrl,
   type PublicEnv,
 } from "./public-env";
 
-export { getPublicEnv, isSupabaseConfigured, publicEnvSchema, type PublicEnv };
+export {
+  getPublicEnv,
+  isPreviewDeployEnv,
+  isSupabaseConfigured,
+  publicEnvSchema,
+  resolveDefaultAppUrl,
+  type PublicEnv,
+};
 
 export const serverEnvSchema = publicEnvSchema.extend({
   SUPABASE_SERVICE_ROLE_KEY: optionalNonEmptyString,
@@ -77,8 +86,7 @@ export function getServerEnv(): ServerEnv {
   }
 
   return serverEnvSchema.parse({
-    NEXT_PUBLIC_APP_URL:
-      process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000",
+    NEXT_PUBLIC_APP_URL: resolveDefaultAppUrl(),
     NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
     NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
     NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY:

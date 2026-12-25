@@ -248,6 +248,8 @@ export async function upsertRecitationSetAction(
       storage_provider: input.storageProvider,
       storage_prefix: input.storagePrefix.replace(/^\/+|\/+$/g, ""),
       rights_source_text: input.rightsSourceText,
+      offline_allowed: input.offlineAllowed ?? false,
+      display_order: input.displayOrder ?? 0,
       status: input.status,
     };
 
@@ -290,6 +292,8 @@ export async function upsertRecitationSetAction(
     storage_provider: input.storageProvider,
     storage_prefix: input.storagePrefix.replace(/^\/+|\/+$/g, ""),
     rights_source_text: input.rightsSourceText,
+    offline_allowed: input.offlineAllowed ?? false,
+    display_order: input.displayOrder ?? 0,
     status: input.status,
     created_by: auth.ctx.realUser.userId,
   };
@@ -318,6 +322,49 @@ export async function upsertRecitationSetAction(
     ok: true,
     data: { id: created.id },
     message: "تم إنشاء مجموعة التلاوة بنجاح.",
+  };
+}
+
+export async function bumpRecitationSetCacheVersionAction(
+  setId: string
+): Promise<ActionResult<{ cacheVersion: number }>> {
+  const auth = await assertActionPermission("audio.write");
+  if (!auth.ok) return { ok: false, error: auth.error };
+  if (!z.string().uuid().safeParse(setId).success) {
+    return { ok: false, error: "معرّف المجموعة غير صالح." };
+  }
+
+  const admin = createSupabaseAdminClient();
+  const { data: beforeRow } = await admin
+    .from("recitation_sets")
+    .select("id, cache_version")
+    .eq("id", setId)
+    .is("deleted_at", null)
+    .maybeSingle();
+  if (!beforeRow) return { ok: false, error: "المجموعة غير موجودة." };
+
+  const nextVersion = (beforeRow.cache_version ?? 1) + 1;
+  const { error } = await admin
+    .from("recitation_sets")
+    .update({ cache_version: nextVersion })
+    .eq("id", setId);
+  if (error) return { ok: false, error: "تعذر ترقية نسخة الكاش." };
+
+  await writeAuditLog({
+    actorId: auth.ctx.realUser.userId,
+    impersonatorId: auth.ctx.isImpersonating ? auth.ctx.realUser.userId : null,
+    action: "bump_cache_version",
+    entityType: "recitation_sets",
+    entityId: setId,
+    beforeData: { cache_version: beforeRow.cache_version },
+    afterData: { cache_version: nextVersion },
+  });
+
+  revalidateRecitersRoutes();
+  return {
+    ok: true,
+    data: { cacheVersion: nextVersion },
+    message: `تمت ترقية نسخة كاش التلاوة إلى v${nextVersion}.`,
   };
 }
 

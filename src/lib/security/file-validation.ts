@@ -371,3 +371,51 @@ export function validateReceiptUploadDeclaration(
     extension: MIME_DEFAULT_EXT[mime] ?? "bin",
   };
 }
+
+export const MAX_WOFF2_FONT_BYTES = 10 * 1024 * 1024; // 10 MB
+
+/**
+ * Validates that an uploaded Mushaf edition font is a genuine WOFF2 binary
+ * ("wOF2" header bytes 77 4F 46 32) within the size limit.
+ */
+export function validateWoff2FontBytes(
+  bytes: Uint8Array,
+  declaredMime?: string
+): { valid: true } | { valid: false; error: string } {
+  if (bytes.length < 44) {
+    return { valid: false, error: "ملف الخط غير مكتمل أو تالف." };
+  }
+  if (bytes.length > MAX_WOFF2_FONT_BYTES) {
+    return {
+      valid: false,
+      error: "حجم ملف الخط يتجاوز الحد الأقصى المسموح (١٠ ميجابايت).",
+    };
+  }
+  if (
+    declaredMime &&
+    !new Set([
+      "font/woff2",
+      "application/font-woff2",
+      "application/octet-stream",
+      "",
+    ]).has(declaredMime.trim().toLowerCase())
+  ) {
+    return {
+      valid: false,
+      error: "صيغة خط الطبعة المسموحة هي WOFF2 فقط (.woff2).",
+    };
+  }
+  // WOFF2 signature: 'wOF2' = 0x77 0x4F 0x46 0x32
+  if (
+    bytes[0] !== 0x77 ||
+    bytes[1] !== 0x4f ||
+    bytes[2] !== 0x46 ||
+    bytes[3] !== 0x32
+  ) {
+    return {
+      valid: false,
+      error: "التوقيع الثنائي للملف لا يطابق خط WOFF2 صالح.",
+    };
+  }
+  return { valid: true };
+}

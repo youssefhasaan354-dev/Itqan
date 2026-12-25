@@ -17,6 +17,11 @@ import path from "node:path";
 dns.setDefaultResultOrder("ipv4first");
 import { createClient } from "@supabase/supabase-js";
 import {
+  upsertAyahsBatch,
+  upsertLegacyReciterWithAudio,
+  upsertSurahsBatch,
+} from "../src/lib/quran/import-helpers";
+import {
   CANONICAL_AYAH_COUNT,
   CANONICAL_JUZ_COUNT,
   CANONICAL_PAGE_COUNT,
@@ -607,19 +612,10 @@ async function main() {
         page_end: Number.isFinite(maxPage) ? maxPage : c.pages[1],
       };
     });
-    const { error: surahErr } = await supabase
-      .from("surahs")
-      .upsert(surahPayload, { onConflict: "number" });
-    if (surahErr) throw surahErr;
+    await upsertSurahsBatch(supabase, surahPayload);
 
     console.log("Upserting 6,236 ayahs in batches of 500...");
-    for (let i = 0; i < allAyahRows.length; i += 500) {
-      const batch = allAyahRows.slice(i, i + 500);
-      const { error } = await supabase
-        .from("ayahs")
-        .upsert(batch, { onConflict: "id" });
-      if (error) throw error;
-    }
+    await upsertAyahsBatch(supabase, allAyahRows);
 
     if (!pagesOnly) {
       console.log(
@@ -692,50 +688,34 @@ async function main() {
         const nameAr = rec.translated_name?.name || rec.reciter_name;
         const styleAr = styleToArabic(rec.style);
 
-        const { data: upsertedReciter, error: recErr } = await supabase
-          .from("reciters")
-          .upsert(
-            {
-              slug,
-              name_ar: nameAr,
-              style_ar: styleAr,
-              source_provider: "quran_com",
-              source_id: String(rec.id),
-              audio_base_url: sampleBaseUrl,
-              supports_word_sync: supportsWordSync,
-              is_active: true,
-              sort_order: idx + 1,
-            },
-            { onConflict: "slug" }
-          )
-          .select("id")
-          .single();
-
-        if (recErr || !upsertedReciter) {
-          throw recErr ?? new Error(`Reciter upsert failed for ${slug}`);
-        }
-
         const audioRows = allAyahRows
           .map((a) => {
             const qcom = segmentMap.get(a.verse_key);
             if (!qcom) return null;
             return {
-              reciter_id: upsertedReciter.id,
-              ayah_id: a.id,
-              audio_url: qcom.audioUrl,
-              duration_ms: null,
+              ayahId: a.id,
+              audioUrl: qcom.audioUrl,
+              durationMs: null,
               segments: supportsWordSync ? qcom.segments : null,
             };
           })
           .filter((row): row is NonNullable<typeof row> => row !== null);
 
-        for (let i = 0; i < audioRows.length; i += 500) {
-          const batch = audioRows.slice(i, i + 500);
-          const { error } = await supabase
-            .from("ayah_audio")
-            .upsert(batch, { onConflict: "reciter_id,ayah_id" });
-          if (error) throw error;
-        }
+        await upsertLegacyReciterWithAudio(
+          supabase,
+          {
+            slug,
+            nameAr,
+            styleAr,
+            sourceProvider: "quran_com",
+            sourceId: String(rec.id),
+            audioBaseUrl: sampleBaseUrl,
+            supportsWordSync,
+            isActive: true,
+            sortOrder: idx + 1,
+          },
+          audioRows
+        );
 
         reciterSummaryReport.push({
           id: rec.id,

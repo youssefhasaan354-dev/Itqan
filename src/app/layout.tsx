@@ -10,7 +10,12 @@ import { MotionProvider } from "@/components/providers/motion-provider";
 import { RouteTransitionShell } from "@/components/motion/sacred-motion";
 import { QueryProvider } from "@/components/providers/query-provider";
 import { ThemeProvider } from "@/components/providers/theme-provider";
-import { getPublicEnv, isDatabaseEnvReady } from "@/config/public-env";
+import { PwaProvider } from "@/components/pwa/pwa-manager";
+import {
+  getPublicEnv,
+  isDatabaseEnvReady,
+  isPreviewDeployEnv,
+} from "@/config/public-env";
 import { DEFAULT_SITE_CONFIG } from "@/config/site";
 import { canAccessAdminArea, getAuthSessionContext } from "@/lib/auth/session";
 import { getSiteConfig } from "@/lib/supabase/site-settings";
@@ -79,6 +84,7 @@ const uthmaniHafs = localFont({
 
 export async function generateMetadata(): Promise<Metadata> {
   const envReady = isDatabaseEnvReady();
+  const isPreview = isPreviewDeployEnv();
   const siteConfig = envReady ? await getSiteConfig() : DEFAULT_SITE_CONFIG;
   const appUrl = getPublicEnv().NEXT_PUBLIC_APP_URL;
   const ogVersion = encodeURIComponent(
@@ -88,7 +94,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
   return {
     metadataBase: new URL(appUrl),
-    robots: envReady ? undefined : { index: false, follow: false },
+    robots:
+      !envReady || isPreview ? { index: false, follow: false } : undefined,
     title: {
       default: fullHomeTitle,
       template: `%s | ${siteConfig.platformNameAr}`,
@@ -117,8 +124,8 @@ export async function generateMetadata(): Promise<Metadata> {
 const ANTI_FOUC_THEME_SCRIPT = `
 (function() {
   try {
-    var pref = localStorage.getItem('itqan-theme') || 'system';
-    var isDark = pref === 'dark' || (pref === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    var pref = localStorage.getItem('itqan-theme') || 'light';
+    var isDark = pref === 'dark';
     if (isDark) {
       document.documentElement.classList.add('dark');
     } else {
@@ -165,25 +172,33 @@ export default async function RootLayout({
         <NextIntlClientProvider locale={locale} messages={messages}>
           <ThemeProvider>
             <QueryProvider>
-              <MotionProvider motionLevel={siteConfig.motionLevel}>
-                {authCtx?.isImpersonating && (
-                  <ImpersonationBanner
-                    targetName={authCtx.effectiveUser.fullName}
-                    targetEmail={authCtx.effectiveUser.email}
-                    targetRoleAr={authCtx.effectiveUser.roleNameAr}
+              <PwaProvider
+                pwaEnabled={envReady && siteConfig.pwaEnabled}
+                pwaKillSwitch={!envReady || siteConfig.pwaKillSwitch}
+                pwaInstallPromptEnabled={
+                  envReady && siteConfig.pwaInstallPromptEnabled
+                }
+              >
+                <MotionProvider motionLevel={siteConfig.motionLevel}>
+                  {authCtx?.isImpersonating && (
+                    <ImpersonationBanner
+                      targetName={authCtx.effectiveUser.fullName}
+                      targetEmail={authCtx.effectiveUser.email}
+                      targetRoleAr={authCtx.effectiveUser.roleNameAr}
+                    />
+                  )}
+                  <Navbar
+                    siteConfig={siteConfig}
+                    isAuthenticated={isAuthenticated}
+                    canAccessAdmin={canAccessAdmin}
+                    envReady={envReady}
                   />
-                )}
-                <Navbar
-                  siteConfig={siteConfig}
-                  isAuthenticated={isAuthenticated}
-                  canAccessAdmin={canAccessAdmin}
-                  envReady={envReady}
-                />
-                <main id="main-content" className="flex-1">
-                  <RouteTransitionShell>{children}</RouteTransitionShell>
-                </main>
-                <Footer siteConfig={siteConfig} envReady={envReady} />
-              </MotionProvider>
+                  <main id="main-content" className="flex-1">
+                    <RouteTransitionShell>{children}</RouteTransitionShell>
+                  </main>
+                  <Footer siteConfig={siteConfig} envReady={envReady} />
+                </MotionProvider>
+              </PwaProvider>
             </QueryProvider>
           </ThemeProvider>
         </NextIntlClientProvider>

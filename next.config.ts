@@ -41,10 +41,17 @@ const nextConfig: NextConfig = {
     ],
   },
   async headers() {
+    const baseHeaders = [...securityHeaders];
+    if (process.env.VERCEL_ENV === "preview") {
+      baseHeaders.push({
+        key: "X-Robots-Tag",
+        value: "noindex, nofollow, noarchive",
+      });
+    }
     return [
       {
         source: "/(.*)",
-        headers: securityHeaders,
+        headers: baseHeaders,
       },
     ];
   },

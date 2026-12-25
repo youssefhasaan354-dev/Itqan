@@ -8,11 +8,13 @@ import { DEFAULT_SITE_CONFIG, isVisibilityEnabled } from "@/config/site";
 import { getSiteConfig } from "@/lib/supabase/site-settings";
 import { LoginForm } from "./login-form";
 
-export const metadata: Metadata = {
-  title: "تسجيل الدخول",
-  description:
-    "تسجيل الدخول إلى منصة أثر القرآن لمتابعة الدورات التعليمية المسجلة والمصحف الشريف.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    title: "تسجيل الدخول",
+    description:
+      "تسجيل الدخول إلى منصة أثر القرآن لمتابعة الدورات التعليمية المسجلة والمصحف الشريف.",
+  };
+}
 
 export const dynamic = "force-dynamic";
 

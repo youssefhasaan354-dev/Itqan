@@ -135,4 +135,95 @@ test.describe("Prompt 2.5 — Design, Motion, Accessibility & Performance Gates"
     const restoredScroll = await page.evaluate(() => window.scrollY);
     expect(restoredScroll).toBeGreaterThan(50);
   });
+
+  test("keyboard-only walkthrough verifies landmarks, accessible labels, and visible focus rings on public routes", async ({
+    page,
+  }) => {
+    for (const route of ["/", "/courses", "/mushaf"]) {
+      await page.goto(route, { waitUntil: "networkidle" });
+
+      await expect(page.getByRole("banner")).toHaveCount(1);
+      await expect(page.getByRole("main")).toHaveCount(1);
+      await expect(page.getByRole("contentinfo")).toHaveCount(1);
+      const labeledNavCount = await page.locator("nav[aria-label]").count();
+      expect(labeledNavCount).toBeGreaterThanOrEqual(1);
+
+      // Tab forward cleanly through interactive controls and verify visible focus style
+      await page.keyboard.press("Tab");
+      await page.keyboard.press("Tab");
+      const activeFocus = await page.evaluate(() => {
+        const el = document.activeElement as HTMLElement | null;
+        if (!el) return null;
+        const st = getComputedStyle(el);
+        return {
+          tag: el.tagName,
+          outlineStyle: st.outlineStyle,
+          outlineWidth: st.outlineWidth,
+          hasAriaOrText:
+            Boolean(el.getAttribute("aria-label")) ||
+            Boolean((el.textContent ?? "").trim()),
+        };
+      });
+
+      expect(activeFocus).not.toBeNull();
+      expect(activeFocus?.hasAriaOrText).toBe(true);
+      expect(activeFocus?.outlineStyle).not.toBe("none");
+    }
+  });
+
+  test("Prompt 2.8: default theme stays light under dark OS preference and mobile parity holds at 360x800, 390x844, 768x1024", async ({
+    browser,
+  }) => {
+    const darkOsCtx = await browser.newContext({
+      viewport: { width: 1280, height: 800 },
+      colorScheme: "dark",
+      locale: "ar-EG",
+    });
+    const dPage = await darkOsCtx.newPage();
+    await dPage.goto("/", { waitUntil: "networkidle" });
+
+    // Light default regardless of OS dark preference
+    await expect(dPage.locator("html")).not.toHaveClass(/dark/);
+    const bgColor = await dPage.evaluate(
+      () => getComputedStyle(document.body).backgroundColor
+    );
+    expect(bgColor).toBe("rgb(255, 255, 255)");
+
+    const desktopHeadings = await dPage
+      .locator("main h1, main h2")
+      .allTextContents();
+    await darkOsCtx.close();
+
+    for (const vp of [
+      { width: 360, height: 800 },
+      { width: 390, height: 844 },
+      { width: 768, height: 1024 },
+    ]) {
+      const mCtx = await browser.newContext({
+        viewport: vp,
+        colorScheme: "dark",
+        locale: "ar-EG",
+      });
+      const mPage = await mCtx.newPage();
+      await mPage.goto("/", { waitUntil: "networkidle" });
+      await expect(mPage.locator("html")).not.toHaveClass(/dark/);
+      await expect(mPage.locator("html")).toHaveAttribute(
+        "data-motion",
+        "full"
+      );
+
+      const mobileHeadings = await mPage
+        .locator("main h1, main h2")
+        .allTextContents();
+      expect(mobileHeadings).toEqual(desktopHeadings);
+
+      const hasHorizontalOverflow = await mPage.evaluate(
+        () =>
+          document.documentElement.scrollWidth >
+          document.documentElement.clientWidth
+      );
+      expect(hasHorizontalOverflow).toBe(false);
+      await mCtx.close();
+    }
+  });
 });

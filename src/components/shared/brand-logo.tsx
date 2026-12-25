@@ -49,7 +49,7 @@ export function BrandLogo({ siteConfig, size = "md" }: BrandLogoProps) {
 
   if (singleLogoUrl) {
     return (
-      <span className="inline-flex items-center transition-colors dark:rounded-xl dark:bg-[var(--ivory)] dark:px-2 dark:py-1 dark:ring-1 dark:ring-[var(--border-gold)]">
+      <span className="inline-flex items-center transition-colors dark:rounded-xl dark:bg-[var(--brand-plate-dark)] dark:px-2 dark:py-1 dark:ring-1 dark:ring-[var(--border-gold)]">
         <Image
           src={singleLogoUrl}
           alt={altText}

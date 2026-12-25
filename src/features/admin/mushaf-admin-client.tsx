@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { EmptyState } from "@/components/shared/empty-state";
 import {
+  bumpEditionCacheVersionAction,
   commitImportEditionAction,
   dryRunImportEditionAction,
   rollbackEditionImportAction,
@@ -57,6 +58,13 @@ export interface AdminEditionRow {
   linesPerPage: number;
   expectedAyahCount: number;
   scriptFontAsset: string;
+  fontStoragePath: string | null;
+  fontUrl: string | null;
+  fontLicenseText: string;
+  sampleVerifiedNote: string;
+  isDefault: boolean;
+  displayOrder: number;
+  cacheVersion: number;
   status: "draft" | "verified" | "published";
   verifiedBy: string;
   verifiedAt: string | null;
@@ -95,9 +103,9 @@ export function MushafAdminClient({
   initialImports: AdminEditionImportRow[];
 }) {
   const router = useRouter();
-  const [tab, setTab] = useState<"riwayat" | "editions" | "importer">(
-    "riwayat"
-  );
+  const [tab, setTab] = useState<
+    "riwayat" | "editions" | "importer" | "readiness"
+  >("riwayat");
   const [feedback, setFeedback] = useState<{
     type: "ok" | "err";
     text: string;
@@ -131,9 +139,21 @@ export function MushafAdminClient({
   const [eFont, setEFont] = useState<
     "uthmanic-hafs" | "ibm-arabic" | "custom-font"
   >("uthmanic-hafs");
+  const [eFontLicense, setEFontLicense] = useState("");
+  const [eIsDefault, setEIsDefault] = useState(false);
+  const [eDisplayOrder, setEDisplayOrder] = useState(0);
   const [reviewerByEdition, setReviewerByEdition] = useState<
     Record<string, string>
   >({});
+  const [sampleNoteByEdition, setSampleNoteByEdition] = useState<
+    Record<string, string>
+  >({});
+  const [fontLicenseUploadByEdition, setFontLicenseUploadByEdition] = useState<
+    Record<string, string>
+  >({});
+  const [uploadingFontForId, setUploadingFontForId] = useState<string | null>(
+    null
+  );
 
   // Importer State
   const [impEditionId, setImpEditionId] = useState(
@@ -210,6 +230,9 @@ export function MushafAdminClient({
         linesPerPage: eLinesPerPage,
         expectedAyahCount: eExpectedAyahs,
         scriptFontAsset: eFont,
+        fontLicenseText: eFontLicense,
+        isDefault: eIsDefault,
+        displayOrder: eDisplayOrder,
       });
       if (!res.ok) {
         setFeedback({ type: "err", text: res.error });
@@ -221,8 +244,53 @@ export function MushafAdminClient({
       setENameAr("");
       setEPublisher("");
       setELayoutSource("");
+      setEFontLicense("");
+      setEIsDefault(false);
+      setEDisplayOrder(0);
       router.refresh();
     });
+  }
+
+  async function handleEditionFontUpload(
+    editionId: string,
+    file: File | undefined
+  ) {
+    if (!file) return;
+    const license = (fontLicenseUploadByEdition[editionId] ?? "").trim();
+    if (license.length < 5) {
+      setFeedback({
+        type: "err",
+        text: "أدخل نص ترخيص الخط ومصدره (٥ أحرف فأكثر) قبل رفع ملف WOFF2.",
+      });
+      return;
+    }
+    setUploadingFontForId(editionId);
+    setFeedback(null);
+    try {
+      const fd = new FormData();
+      fd.append("editionId", editionId);
+      fd.append("fontLicenseText", license);
+      fd.append("file", file);
+      const res = await fetch("/api/admin/mushaf-font", {
+        method: "POST",
+        body: fd,
+      });
+      const json = (await res.json()) as { error?: string; publicUrl?: string };
+      if (!res.ok) {
+        setFeedback({
+          type: "err",
+          text: json.error ?? "تعذر رفع خط الطبعة.",
+        });
+        return;
+      }
+      setFeedback({
+        type: "ok",
+        text: "تم رفع خط WOFF2 والتحقق من بصمته. عاين العينة أدناه ثم اعتمد الطبعة.",
+      });
+      router.refresh();
+    } finally {
+      setUploadingFontForId(null);
+    }
   }
 
   function handleDryRun() {
@@ -304,6 +372,7 @@ export function MushafAdminClient({
             { id: "riwayat", label: "الروايات (١٤ قراءة)" },
             { id: "editions", label: "طبعات المصاحف والاعتماد البشري" },
             { id: "importer", label: "مستورد النصوص والتراجع (Dry-Run)" },
+            { id: "readiness", label: "لوحة الجاهزية والتغطية" },
           ] as const
         ).map((tItem) => (
           <button
@@ -585,11 +654,36 @@ export function MushafAdminClient({
             </select>
             <input
               type="text"
-              placeholder="الترخيص / الإذن"
+              placeholder="الترخيص / الإذن العام"
               value={eLicense}
               onChange={(e) => setELicense(e.target.value)}
               className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-xs"
             />
+            <input
+              type="text"
+              placeholder="ترخيص خط الطبعة (.woff2)"
+              value={eFontLicense}
+              onChange={(e) => setEFontLicense(e.target.value)}
+              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-xs"
+            />
+            <div className="flex items-center gap-3">
+              <input
+                type="number"
+                min={0}
+                placeholder="الترتيب"
+                value={eDisplayOrder}
+                onChange={(e) => setEDisplayOrder(Number(e.target.value))}
+                className="w-24 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-2 text-xs"
+              />
+              <label className="flex items-center gap-2 text-xs font-medium">
+                <input
+                  type="checkbox"
+                  checked={eIsDefault}
+                  onChange={(e) => setEIsDefault(e.target.checked)}
+                />
+                <span>الطبعة الافتراضية</span>
+              </label>
+            </div>
             <button
               type="submit"
               disabled={isPending}
@@ -618,16 +712,25 @@ export function MushafAdminClient({
                         <span className="font-mono text-xs text-[var(--text-muted)]">
                           /{ed.slug}
                         </span>
+                        {ed.isDefault && (
+                          <span className="ms-2 rounded-full bg-[var(--accent-primary)] px-2 py-0.5 text-[10px] text-[var(--accent-primary-fg)]">
+                            افتراضي
+                          </span>
+                        )}
                       </h3>
                       <p className="mt-1 text-xs text-[var(--text-muted)]">
                         مرجع التخطيط (`layout_source`): {ed.layoutSource} ·{" "}
                         {ed.pagesCount} صفحة · {ed.expectedAyahCount} آية ·
-                        إصدار النص: v{ed.currentImportVersion}
+                        إصدار النص: v{ed.currentImportVersion} · كاش: v
+                        {ed.cacheVersion} · الترتيب: {ed.displayOrder}
                       </p>
                       {ed.verifiedBy && (
                         <p className="mt-1 text-xs text-emerald-700 dark:text-emerald-300">
                           <CheckCircle2 className="inline h-3.5 w-3.5" />{" "}
                           المراجع البشري: {ed.verifiedBy}
+                          {ed.sampleVerifiedNote
+                            ? ` (${ed.sampleVerifiedNote})`
+                            : ""}
                         </p>
                       )}
                     </div>
@@ -640,6 +743,76 @@ export function MushafAdminClient({
                     </span>
                   </div>
 
+                  {/* Per-Edition Font Upload & Live Rendered Sample Gate */}
+                  <div className="space-y-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-3.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span className="font-semibold">
+                        خط الطبعة ({ed.scriptFontAsset})
+                      </span>
+                      <span className="text-[11px] text-[var(--text-muted)]">
+                        {ed.fontStoragePath
+                          ? `ملف WOFF2 مرفوع · الترخيص: ${ed.fontLicenseText}`
+                          : "الخط الافتراضي أو لم يُرفع ملف .woff2 بعد"}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <input
+                        type="text"
+                        placeholder="ترخيص ومصدر خط الطبعة (مطلوب لملفات .woff2)"
+                        value={
+                          fontLicenseUploadByEdition[ed.id] ??
+                          ed.fontLicenseText
+                        }
+                        onChange={(e) =>
+                          setFontLicenseUploadByEdition((prev) => ({
+                            ...prev,
+                            [ed.id]: e.target.value,
+                          }))
+                        }
+                        className="min-w-[220px] flex-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs"
+                      />
+                      <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-gold)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-gold)]">
+                        <Upload className="h-3.5 w-3.5" />
+                        <span>
+                          {uploadingFontForId === ed.id
+                            ? "جارٍ الرفع..."
+                            : "رفع خط .woff2"}
+                        </span>
+                        <input
+                          type="file"
+                          accept=".woff2,font/woff2"
+                          className="sr-only"
+                          disabled={uploadingFontForId === ed.id}
+                          onChange={(e) =>
+                            void handleEditionFontUpload(
+                              ed.id,
+                              e.target.files?.[0]
+                            )
+                          }
+                        />
+                      </label>
+                    </div>
+
+                    {ed.fontUrl && (
+                      <div className="rounded-lg border border-[var(--border-gold)]/50 bg-[var(--bg-elevated)] p-3">
+                        <style>{`@font-face { font-family: 'EditionSample_${ed.id.replace(/[^a-zA-Z0-9]/g, "")}'; src: url('${ed.fontUrl}') format('woff2'); font-display: swap; }`}</style>
+                        <p className="mb-1 text-[11px] text-[var(--text-muted)]">
+                          معاينة حيّة بالخط الفعلي للطبعة (دون أي خط بديل):
+                        </p>
+                        <p
+                          dir="rtl"
+                          style={{
+                            fontFamily: `'EditionSample_${ed.id.replace(/[^a-zA-Z0-9]/g, "")}'`,
+                          }}
+                          className="text-xl leading-loose text-[var(--text-primary)]"
+                        >
+                          بِسْمِ اللَّهِ الرَّحْمَـٰنِ الرَّحِيمِ ﴿١﴾ الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ ﴿٢﴾
+                        </p>
+                      </div>
+                    )}
+                  </div>
+
                   <div className="flex flex-wrap items-center gap-2 border-t border-[var(--border-subtle)] pt-3">
                     <input
                       type="text"
@@ -647,6 +820,20 @@ export function MushafAdminClient({
                       value={reviewerByEdition[ed.id] ?? ed.verifiedBy}
                       onChange={(e) =>
                         setReviewerByEdition((prev) => ({
+                          ...prev,
+                          [ed.id]: e.target.value,
+                        }))
+                      }
+                      className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-1.5 text-xs"
+                    />
+                    <input
+                      type="text"
+                      placeholder="تأكيد فحص العينة والخط (مطلوب قبل النشر)"
+                      value={
+                        sampleNoteByEdition[ed.id] ?? ed.sampleVerifiedNote
+                      }
+                      onChange={(e) =>
+                        setSampleNoteByEdition((prev) => ({
                           ...prev,
                           [ed.id]: e.target.value,
                         }))
@@ -663,6 +850,9 @@ export function MushafAdminClient({
                             targetStatus: "verified",
                             verifiedBy:
                               reviewerByEdition[ed.id] ?? ed.verifiedBy,
+                            sampleVerifiedNote:
+                              sampleNoteByEdition[ed.id] ??
+                              ed.sampleVerifiedNote,
                           });
                           setFeedback({
                             type: res.ok ? "ok" : "err",
@@ -685,6 +875,9 @@ export function MushafAdminClient({
                             targetStatus: "published",
                             verifiedBy:
                               reviewerByEdition[ed.id] ?? ed.verifiedBy,
+                            sampleVerifiedNote:
+                              sampleNoteByEdition[ed.id] ??
+                              ed.sampleVerifiedNote,
                           });
                           setFeedback({
                             type: res.ok ? "ok" : "err",
@@ -696,6 +889,53 @@ export function MushafAdminClient({
                       className="rounded-lg bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)]"
                     >
                       نشر الطبعة (Publish)
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isPending}
+                      onClick={() =>
+                        startTransition(async () => {
+                          const res = await bumpEditionCacheVersionAction(
+                            ed.id
+                          );
+                          setFeedback({
+                            type: res.ok ? "ok" : "err",
+                            text: res.ok ? res.message : res.error,
+                          });
+                          router.refresh();
+                        })
+                      }
+                      className="rounded-lg border border-[var(--border-subtle)] px-2.5 py-1.5 text-xs"
+                    >
+                      +١ ترقية الكاش
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingEditionId(ed.id);
+                        setERiwayaId(ed.riwayaId);
+                        setESlug(ed.slug);
+                        setENameAr(ed.nameAr);
+                        setEPublisher(ed.publisherSource);
+                        setELayoutSource(ed.layoutSource);
+                        setELicense(ed.licenseText);
+                        setEFontLicense(ed.fontLicenseText);
+                        setEPagesCount(ed.pagesCount);
+                        setELinesPerPage(ed.linesPerPage);
+                        setEExpectedAyahs(ed.expectedAyahCount);
+                        setEFont(
+                          ed.scriptFontAsset === "custom-font" ||
+                            ed.scriptFontAsset === "ibm-arabic"
+                            ? ed.scriptFontAsset
+                            : "uthmanic-hafs"
+                        );
+                        setEIsDefault(ed.isDefault);
+                        setEDisplayOrder(ed.displayOrder);
+                      }}
+                      className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] px-2.5 py-1.5 text-xs"
+                    >
+                      <Pencil className="h-3 w-3" />
+                      <span>تعديل</span>
                     </button>
                     <button
                       type="button"
@@ -925,6 +1165,53 @@ export function MushafAdminClient({
               ))}
             </div>
           )}
+        </div>
+      )}
+
+      {tab === "readiness" && (
+        <div className="space-y-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-5">
+          <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
+            لوحة الجاهزية الشاملة للروايات والطبعات
+          </h2>
+          <p className="text-xs text-[var(--text-muted)]">
+            عرض موحّد لحالة الروايات والطبعات واستيراد النصوص والخطوط والاعتماد
+            البشري ونسخة الكاش الحالية.
+          </p>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[680px] text-right text-xs">
+              <thead>
+                <tr className="border-b border-[var(--border-subtle)] text-[var(--text-muted)]">
+                  <th className="py-2 font-semibold">الطبعة</th>
+                  <th className="py-2 font-semibold">الحالة</th>
+                  <th className="py-2 font-semibold">النص</th>
+                  <th className="py-2 font-semibold">الخط والترخيص</th>
+                  <th className="py-2 font-semibold">المراجع البشري</th>
+                  <th className="py-2 font-semibold">الكاش</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--border-subtle)]">
+                {initialEditions.map((ed) => (
+                  <tr key={ed.id}>
+                    <td className="py-2.5 font-medium">{ed.nameAr}</td>
+                    <td className="py-2.5">{ed.status}</td>
+                    <td className="py-2.5">v{ed.currentImportVersion}</td>
+                    <td className="py-2.5">
+                      {ed.scriptFontAsset}{" "}
+                      {ed.scriptFontAsset === "custom-font"
+                        ? ed.fontStoragePath
+                          ? "(مرفوع)"
+                          : "(ناقص)"
+                        : ""}
+                    </td>
+                    <td className="py-2.5">
+                      {ed.verifiedBy || "بانتظار الاعتماد"}
+                    </td>
+                    <td className="py-2.5">v{ed.cacheVersion}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </div>

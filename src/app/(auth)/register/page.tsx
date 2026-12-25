@@ -8,11 +8,13 @@ import { DEFAULT_SITE_CONFIG, isVisibilityEnabled } from "@/config/site";
 import { getSiteConfig } from "@/lib/supabase/site-settings";
 import { RegisterForm } from "./register-form";
 
-export const metadata: Metadata = {
-  title: "إنشاء حساب جديد",
-  description:
-    "أنشئ حساباً في منصة أثر القرآن لحفظ علامات المصحف ومتابعة الدورات التعليمية.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    title: "إنشاء حساب جديد",
+    description:
+      "أنشئ حساباً في منصة أثر القرآن لحفظ علامات المصحف ومتابعة الدورات التعليمية.",
+  };
+}
 
 export const dynamic = "force-dynamic";
 

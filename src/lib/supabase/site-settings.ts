@@ -108,6 +108,13 @@ async function fetchSiteConfigUncached(): Promise<SiteConfig> {
       data.motion_level === "off" || data.motion_level === "reduced"
         ? data.motion_level
         : "full",
+    pwaEnabled: data.pwa_enabled !== false,
+    pwaOfflinePacksEnabled: data.pwa_offline_packs_enabled !== false,
+    pwaAudioOfflineEnabled: data.pwa_audio_offline_enabled !== false,
+    pwaInstallPromptEnabled: data.pwa_install_prompt_enabled !== false,
+    pwaKillSwitch: data.pwa_kill_switch === true,
+    pwaManifestName: (data.pwa_manifest_name ?? "").trim(),
+    pwaManifestShortName: (data.pwa_manifest_short_name ?? "").trim(),
   };
 }
 

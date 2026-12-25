@@ -91,6 +91,16 @@ export const updateSiteSettingsSchema = z.object({
     .min(50, "الحد الأدنى لنسبة الإتمام هو ٥٠٪")
     .max(100, "الحد الأقصى لنسبة الإتمام هو ١٠٠٪"),
   motionLevel: z.enum(["full", "reduced", "off"]),
+  pwaEnabled: z.boolean(),
+  pwaOfflinePacksEnabled: z.boolean(),
+  pwaAudioOfflineEnabled: z.boolean(),
+  pwaInstallPromptEnabled: z.boolean(),
+  pwaKillSwitch: z.boolean(),
+  pwaManifestName: z.string().trim().max(80, "اسم التطبيق طويل جداً"),
+  pwaManifestShortName: z
+    .string()
+    .trim()
+    .max(30, "الاسم المختصر للتطبيق طويل جداً"),
 });
 
 export type UpdateSiteSettingsInput = z.infer<typeof updateSiteSettingsSchema>;

@@ -305,7 +305,9 @@ export function UsersRolesClient({
               <table className="w-full text-start text-sm">
                 <thead className="border-b border-[var(--border-subtle)] bg-[var(--bg-secondary)] text-xs text-[var(--text-muted)]">
                   <tr>
-                    <th className="px-4 py-3 text-start">{t("colUser")}</th>
+                    <th className="sticky start-0 z-10 bg-[var(--bg-secondary)] px-4 py-3 text-start">
+                      {t("colUser")}
+                    </th>
                     <th className="px-4 py-3 text-start">{t("colRole")}</th>
                     <th className="px-4 py-3 text-start">{t("colTeacher")}</th>
                     <th className="px-4 py-3 text-start">{t("colStatus")}</th>
@@ -322,7 +324,7 @@ export function UsersRolesClient({
 
                     return (
                       <tr key={user.id} className="align-middle">
-                        <td className="px-4 py-3">
+                        <td className="sticky start-0 z-10 bg-[var(--bg-elevated)] px-4 py-3">
                           <p className="font-semibold text-[var(--text-primary)]">
                             {user.fullName || "—"}
                           </p>
