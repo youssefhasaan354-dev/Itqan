@@ -96,6 +96,12 @@ export function isVisibilityEnabled(
       config.visibilityRegistry.page_live_sessions === true
     );
   }
+  if (key === "page_student_sessions") {
+    return (
+      config.visibilityRegistry.live_sessions_enabled === true &&
+      config.visibilityRegistry.page_student_sessions === true
+    );
+  }
   if (key === "page_orders_checkout") {
     return (
       config.visibilityRegistry.online_payments_enabled === true &&

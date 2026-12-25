@@ -1,8 +1,10 @@
 /* Athar Al-Quran Service Worker (MIT License — custom lightweight zero-dep SW) */
 const CACHE_PREFIX = "athar-pwa-";
-const SHELL_CACHE = `${CACHE_PREFIX}shell-v1`;
-const MUSHAF_CACHE = `${CACHE_PREFIX}mushaf-v1`;
-const ASSET_CACHE = `${CACHE_PREFIX}assets-v1`;
+const SHELL_CACHE = `${CACHE_PREFIX}shell-v2`;
+const MUSHAF_CACHE = `${CACHE_PREFIX}mushaf-v2`;
+const ASSET_CACHE = `${CACHE_PREFIX}assets-v2`;
+// User-downloaded offline audio uses OFFLINE_AUDIO_CACHE ("athar-offline-audio-v1")
+// outside CACHE_PREFIX so cache version bumps never delete downloaded audio packs.
 
 const PRECACHE_URLS = [
   "/offline",
@@ -225,7 +227,8 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // 3) Mushaf public page navigations (anonymous stale-while-revalidate + offline fallback)
+  // 3) Mushaf public page navigations: NETWORK-FIRST, cache fallback ONLY when the network fails.
+  // Never cache authenticated responses (X-Athar-Auth: 1 or Set-Cookie).
   if (
     request.mode === "navigate" &&
     (url.pathname === "/mushaf" || url.pathname === "/offline")
@@ -233,28 +236,24 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       caches.open(MUSHAF_CACHE).then(async (cache) => {
         const cacheKey = `${url.origin}${url.pathname}${url.search}`;
-        const cached =
-          (await cache.match(cacheKey, { ignoreVary: true })) ||
-          (await cache.match(request, { ignoreVary: true }));
-        const netPromise = fetch(request)
-          .then(async (net) => {
-            if (isResponseCacheSafe(net, request, true)) {
-              await cache.put(cacheKey, net.clone());
-            }
-            return net;
-          })
-          .catch(() => null);
-
-        if (cached) {
-          event.waitUntil(netPromise);
-          return cached;
+        try {
+          const net = await fetch(request);
+          if (isResponseCacheSafe(net, request, true)) {
+            await cache.put(cacheKey, net.clone());
+          } else if (net.headers.get("X-Athar-Auth") === "1") {
+            await cache.delete(cacheKey);
+          }
+          return net;
+        } catch {
+          const cached =
+            (await cache.match(cacheKey, { ignoreVary: true })) ||
+            (await cache.match(request, { ignoreVary: true }));
+          if (cached) return cached;
+          const offlineFallback = await caches.match("/offline", {
+            ignoreVary: true,
+          });
+          return offlineFallback || Response.error();
         }
-        const net = await netPromise;
-        if (net) return net;
-        const offlineFallback = await caches.match("/offline", {
-          ignoreVary: true,
-        });
-        return offlineFallback || Response.error();
       })
     );
     return;

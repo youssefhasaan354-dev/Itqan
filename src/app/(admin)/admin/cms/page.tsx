@@ -4,6 +4,7 @@ import type {
   AdminTestimonialRow,
 } from "@/features/admin/cms/faq-testimonials-tabs";
 import type { LegalPageData } from "@/features/admin/cms/legal-pages-tab";
+import type { EditableAboutPageData } from "@/features/admin/cms/about-page-tab";
 import type { EditableHomeSection } from "@/features/admin/cms/home-sections-tab";
 import { requireAdminPageAccess } from "@/lib/auth/session";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -17,6 +18,7 @@ export default async function AdminCmsPage() {
     testimonialsRes,
     pagesRes,
     homeSectionsRes,
+    aboutPageRes,
     versionsRes,
     coursesRes,
   ] = await Promise.all([
@@ -40,6 +42,13 @@ export default async function AdminCmsPage() {
       .select("*")
       .eq("page_key", "home")
       .is("deleted_at", null),
+    admin
+      .from("pages_content")
+      .select("*")
+      .eq("page_key", "about")
+      .eq("section_key", "main")
+      .is("deleted_at", null)
+      .maybeSingle(),
     admin
       .from("pages_content_versions")
       .select("*")
@@ -191,12 +200,34 @@ export default async function AdminCmsPage() {
     };
   });
 
+  const aboutRow = aboutPageRes.data;
+  const ac = (aboutRow?.content ?? {}) as Record<string, unknown>;
+  const initialAboutPage: EditableAboutPageData = {
+    titleAr: typeof ac.title_ar === "string" ? ac.title_ar : "عن المنصة",
+    bodyAr: typeof ac.body_ar === "string" ? ac.body_ar : "",
+    items: Array.isArray(ac.items)
+      ? ac.items.map((it) => {
+          const obj = (it ?? {}) as Record<string, unknown>;
+          return {
+            titleAr: typeof obj.title_ar === "string" ? obj.title_ar : "",
+            descriptionAr:
+              typeof obj.description_ar === "string" ? obj.description_ar : "",
+          };
+        })
+      : [],
+    status: aboutRow?.status ?? "draft",
+    reviewedBy: typeof ac.reviewed_by === "string" ? ac.reviewed_by : "",
+    reviewedConfirmed:
+      typeof ac.reviewed_by === "string" && ac.reviewed_by.trim().length >= 2,
+  };
+
   return (
     <CmsClient
       initialFaqs={initialFaqs}
       initialTestimonials={initialTestimonials}
       initialLegalPages={initialLegalPages}
       initialHomeSections={initialHomeSections}
+      initialAboutPage={initialAboutPage}
       courses={courses}
     />
   );

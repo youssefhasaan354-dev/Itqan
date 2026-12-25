@@ -187,7 +187,7 @@ export async function downloadEditionOfflinePack(
   // Ensure custom or Uthmani font file is also cached if Cache API exists
   if (payload.edition.fontUrl && typeof caches !== "undefined") {
     try {
-      const assetCache = await caches.open("athar-pwa-assets-v1");
+      const assetCache = await caches.open("athar-pwa-assets-v2");
       await assetCache.add(payload.edition.fontUrl);
     } catch {
       // Non-fatal; SW precache also caches main Uthmani font

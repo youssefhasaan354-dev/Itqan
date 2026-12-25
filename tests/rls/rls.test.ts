@@ -3093,4 +3093,308 @@ describe("Supabase RLS Security Suite", () => {
       }
     }
   });
+
+  it("Prompt 3.0 Phase 1: enforces private user-avatars bucket, account_deletion_requests, contact_messages, pricing_plans, and 2-student export isolation", async () => {
+    const anonClient = makeClient();
+    const tinyPng = new Uint8Array([
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d,
+      0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
+      0x08, 0x02, 0x00, 0x00, 0x00, 0x90, 0x77, 0x53, 0xde, 0x00, 0x00, 0x00,
+      0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
+    ]);
+
+    const avatarPathA = `${studentA.id}/rls-avatar-${runTag}.png`;
+    const avatarPathB = `${studentB.id}/rls-avatar-${runTag}.png`;
+    let deletionReqId: string | null = null;
+    let draftPlanId: string | null = null;
+    let pubPlanId: string | null = null;
+    let contactMsgId: string | null = null;
+    let bookmarkAId: string | null = null;
+    let bookmarkBId: string | null = null;
+    let notifAId: string | null = null;
+    let notifBId: string | null = null;
+
+    try {
+      // 1) Direct client upload to child-safe private bucket user-avatars MUST fail for student & anon
+      const [{ error: stuDirectUp }, { error: anonDirectUp }] =
+        await Promise.all([
+          studentA.client.storage
+            .from("user-avatars")
+            .upload(avatarPathA, tinyPng, { contentType: "image/png" }),
+          anonClient.storage
+            .from("user-avatars")
+            .upload(`${studentA.id}/anon-${runTag}.png`, tinyPng, {
+              contentType: "image/png",
+            }),
+        ]);
+      expect(stuDirectUp).not.toBeNull();
+      expect(anonDirectUp).not.toBeNull();
+
+      // Upload via service_role and verify strict owner-only read isolation
+      await adminService.storage
+        .from("user-avatars")
+        .upload(avatarPathA, tinyPng, {
+          contentType: "image/png",
+          upsert: true,
+        });
+      await adminService.storage
+        .from("user-avatars")
+        .upload(avatarPathB, tinyPng, {
+          contentType: "image/png",
+          upsert: true,
+        });
+
+      const [
+        { data: aReadsOwn, error: aReadsOwnErr },
+        { data: bReadsA, error: bReadsAErr },
+        { data: anonReadsA, error: anonReadsAErr },
+      ] = await Promise.all([
+        studentA.client.storage.from("user-avatars").download(avatarPathA),
+        studentB.client.storage.from("user-avatars").download(avatarPathA),
+        anonClient.storage.from("user-avatars").download(avatarPathA),
+      ]);
+      expect(aReadsOwnErr).toBeNull();
+      expect(aReadsOwn).not.toBeNull();
+      expect(bReadsA).toBeNull();
+      expect(bReadsAErr).not.toBeNull();
+      expect(anonReadsA).toBeNull();
+      expect(anonReadsAErr).not.toBeNull();
+
+      // 2) account_deletion_requests RLS: self pending/cancel only; no cross-student access, no self-approval
+      const { error: badSelfApprove } = await studentA.client
+        .from("account_deletion_requests")
+        .insert({
+          user_id: studentA.id,
+          reason: "self approve attempt",
+          retention_acknowledged: true,
+          status: "approved",
+        });
+      expect(badSelfApprove).not.toBeNull();
+
+      const { data: createdDelReq, error: delInsErr } = await studentA.client
+        .from("account_deletion_requests")
+        .insert({
+          user_id: studentA.id,
+          reason: "RLS test deletion",
+          retention_acknowledged: true,
+        })
+        .select("id, status")
+        .single();
+      expect(delInsErr).toBeNull();
+      expect(createdDelReq?.status).toBe("pending");
+      deletionReqId = createdDelReq?.id ?? null;
+
+      const [{ data: bSeesDel }, { data: bCancelRows }] = await Promise.all([
+        studentB.client
+          .from("account_deletion_requests")
+          .select("id")
+          .eq("id", deletionReqId!),
+        studentB.client
+          .from("account_deletion_requests")
+          .update({ status: "cancelled" })
+          .eq("id", deletionReqId!)
+          .select("id"),
+      ]);
+      expect(bSeesDel ?? []).toHaveLength(0);
+      expect(bCancelRows ?? []).toHaveLength(0);
+
+      // Student A cannot promote own request to approved
+      const { data: aSelfApproveRows } = await studentA.client
+        .from("account_deletion_requests")
+        .update({ status: "approved" })
+        .eq("id", deletionReqId!)
+        .select("id");
+      expect(aSelfApproveRows ?? []).toHaveLength(0);
+
+      // Student A CAN cancel own request
+      const { data: aCancelRows, error: aCancelErr } = await studentA.client
+        .from("account_deletion_requests")
+        .update({ status: "cancelled" })
+        .eq("id", deletionReqId!)
+        .select("status");
+      expect(aCancelErr).toBeNull();
+      expect(aCancelRows?.[0]?.status).toBe("cancelled");
+
+      // 3) contact_messages: anon and students cannot read anyone's messages
+      const { data: insertedContact } = await adminService
+        .from("contact_messages")
+        .insert({
+          name: "زائر اختبار",
+          email: `visitor-${runTag}@example.test`,
+          subject: "استفسار تجريبي",
+          message: "رسالة اختبار حماية الصندوق العام",
+        })
+        .select("id")
+        .single();
+      contactMsgId = insertedContact?.id ?? null;
+
+      const [{ data: anonContacts }, { data: stuContacts }] = await Promise.all(
+        [
+          anonClient.from("contact_messages").select("id"),
+          studentA.client.from("contact_messages").select("id"),
+        ]
+      );
+      expect(anonContacts ?? []).toHaveLength(0);
+      expect(stuContacts ?? []).toHaveLength(0);
+
+      // 4) pricing_plans: draft plans invisible to anon/student, published visible, writes blocked
+      const [{ data: draftPlan }, { data: pubPlan }] = await Promise.all([
+        adminService
+          .from("pricing_plans")
+          .insert({
+            slug: `rls-draft-plan-${runTag}`,
+            name_ar: "باقة مسودة سرية",
+            price_cents: 10000,
+            status: "draft",
+          })
+          .select("id")
+          .single(),
+        adminService
+          .from("pricing_plans")
+          .insert({
+            slug: `rls-pub-plan-${runTag}`,
+            name_ar: "باقة منشورة اختبارية",
+            price_cents: 25000,
+            status: "published",
+          })
+          .select("id")
+          .single(),
+      ]);
+      draftPlanId = draftPlan?.id ?? null;
+      pubPlanId = pubPlan?.id ?? null;
+
+      const [
+        { data: anonSeeDraft },
+        { data: stuSeeDraft },
+        { data: anonSeePub },
+        { error: stuInsertPlanErr },
+      ] = await Promise.all([
+        anonClient.from("pricing_plans").select("id").eq("id", draftPlanId!),
+        studentA.client
+          .from("pricing_plans")
+          .select("id")
+          .eq("id", draftPlanId!),
+        anonClient.from("pricing_plans").select("id").eq("id", pubPlanId!),
+        studentA.client.from("pricing_plans").insert({
+          slug: `evil-plan-${runTag}`,
+          name_ar: "باقة مزيفة",
+          price_cents: 1,
+        }),
+      ]);
+      expect(anonSeeDraft ?? []).toHaveLength(0);
+      expect(stuSeeDraft ?? []).toHaveLength(0);
+      expect(anonSeePub ?? []).toHaveLength(1);
+      expect(stuInsertPlanErr).not.toBeNull();
+
+      // 5) Two-student export data isolation proof on RLS client
+      const [bmA, bmB, nfA, nfB] = await Promise.all([
+        adminService
+          .from("bookmarks")
+          .insert({
+            user_id: studentA.id,
+            target_type: "ayah",
+            surah_number: 1,
+            ayah_number: 2,
+            label_ar: `A-${runTag}`,
+          })
+          .select("id")
+          .single(),
+        adminService
+          .from("bookmarks")
+          .insert({
+            user_id: studentB.id,
+            target_type: "ayah",
+            surah_number: 1,
+            ayah_number: 3,
+            label_ar: `B-${runTag}`,
+          })
+          .select("id")
+          .single(),
+        adminService
+          .from("notifications")
+          .insert({
+            user_id: studentA.id,
+            title_ar: `Notif-A-${runTag}`,
+            body_ar: "تنبيه للطالب أ",
+          })
+          .select("id")
+          .single(),
+        adminService
+          .from("notifications")
+          .insert({
+            user_id: studentB.id,
+            title_ar: `Notif-B-${runTag}`,
+            body_ar: "تنبيه للطالب ب",
+          })
+          .select("id")
+          .single(),
+      ]);
+      bookmarkAId = bmA.data?.id ?? null;
+      bookmarkBId = bmB.data?.id ?? null;
+      notifAId = nfA.data?.id ?? null;
+      notifBId = nfB.data?.id ?? null;
+
+      // Query all exported tables as Student A (strictly RLS-scoped)
+      const [expProfilesA, expBookmarksA, expNotifsA, expDelA] =
+        await Promise.all([
+          studentA.client.from("profiles").select("id, full_name"),
+          studentA.client.from("bookmarks").select("id, user_id, label_ar"),
+          studentA.client.from("notifications").select("id, user_id, title_ar"),
+          studentA.client
+            .from("account_deletion_requests")
+            .select("id, user_id"),
+        ]);
+
+      expect(expBookmarksA.data?.every((b) => b.user_id === studentA.id)).toBe(
+        true
+      );
+      expect(expBookmarksA.data?.some((b) => b.id === bookmarkAId)).toBe(true);
+      expect(expBookmarksA.data?.some((b) => b.id === bookmarkBId)).toBe(false);
+
+      expect(expNotifsA.data?.every((n) => n.user_id === studentA.id)).toBe(
+        true
+      );
+      expect(expNotifsA.data?.some((n) => n.id === notifAId)).toBe(true);
+      expect(expNotifsA.data?.some((n) => n.id === notifBId)).toBe(false);
+
+      expect(expDelA.data?.every((d) => d.user_id === studentA.id)).toBe(true);
+      // Student A can read own profile and NOT Student B's private preferences
+      expect(expProfilesA.data?.some((p) => p.id === studentB.id)).toBe(false);
+    } finally {
+      await adminService.storage
+        .from("user-avatars")
+        .remove([avatarPathA, avatarPathB])
+        .catch(() => {});
+      if (deletionReqId) {
+        await adminService
+          .from("account_deletion_requests")
+          .delete()
+          .eq("id", deletionReqId);
+      }
+      if (contactMsgId) {
+        await adminService
+          .from("contact_messages")
+          .delete()
+          .eq("id", contactMsgId);
+      }
+      if (draftPlanId) {
+        await adminService.from("pricing_plans").delete().eq("id", draftPlanId);
+      }
+      if (pubPlanId) {
+        await adminService.from("pricing_plans").delete().eq("id", pubPlanId);
+      }
+      if (bookmarkAId) {
+        await adminService.from("bookmarks").delete().eq("id", bookmarkAId);
+      }
+      if (bookmarkBId) {
+        await adminService.from("bookmarks").delete().eq("id", bookmarkBId);
+      }
+      if (notifAId) {
+        await adminService.from("notifications").delete().eq("id", notifAId);
+      }
+      if (notifBId) {
+        await adminService.from("notifications").delete().eq("id", notifBId);
+      }
+    }
+  });
 });

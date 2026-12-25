@@ -9,6 +9,7 @@ import type {
   AdminPaymentMethodRow,
 } from "@/features/admin/commerce/methods-approvals-tabs";
 import type { AdminOrderRow } from "@/features/admin/commerce/orders-tab";
+import type { AdminPricingPlanRow } from "@/features/admin/commerce/pricing-plans-tab";
 import { hasPermission, requireAdminPageAccess } from "@/lib/auth/session";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
@@ -32,6 +33,7 @@ export default async function AdminCommercePage() {
     receiptsRes,
     methodsRes,
     couponsRes,
+    plansRes,
     enrollRes,
     usersRes,
     coursesRes,
@@ -70,6 +72,13 @@ export default async function AdminCommercePage() {
           .select("*")
           .order("created_at", { ascending: false })
           .limit(150)
+      : Promise.resolve({ data: [] }),
+    canWriteCommerce || canReadCommerce
+      ? admin
+          .from("pricing_plans")
+          .select("*")
+          .order("sort_order", { ascending: true })
+          .limit(100)
       : Promise.resolve({ data: [] }),
     canWriteEnrollments
       ? admin
@@ -195,12 +204,33 @@ export default async function AdminCommercePage() {
     })
   );
 
+  const initialPlans: AdminPricingPlanRow[] = (plansRes.data ?? []).map(
+    (p) => ({
+      id: p.id,
+      slug: p.slug,
+      nameAr: p.name_ar,
+      descriptionAr: p.description_ar ?? "",
+      priceCents: p.price_cents,
+      currency: p.currency,
+      billingPeriod: p.billing_period,
+      features: Array.isArray(p.features)
+        ? p.features.filter((f): f is string => typeof f === "string")
+        : [],
+      includedCourseIds: p.included_course_ids ?? [],
+      isHighlighted: p.is_highlighted,
+      sortOrder: p.sort_order,
+      status: p.status,
+      deletedAt: p.deleted_at,
+    })
+  );
+
   return (
     <CommerceClient
       initialOrders={initialOrders}
       initialReceipts={initialReceipts}
       initialMethods={initialMethods}
       initialCoupons={initialCoupons}
+      initialPlans={initialPlans}
       initialEnrollments={initialEnrollments}
       users={(usersRes.data ?? []).map((u) => ({
         id: u.id,

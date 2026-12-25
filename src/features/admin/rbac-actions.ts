@@ -8,6 +8,7 @@ import {
   createRoleSchema,
   deleteRoleSchema,
   impersonateUserSchema,
+  reviewDeletionRequestSchema,
   toggleSuspendUserSchema,
   updateRolePermissionsSchema,
   updateUserProfileAdminSchema,
@@ -500,4 +501,154 @@ export async function stopImpersonationAction(): Promise<void> {
 
   revalidatePath("/", "layout");
   redirect("/admin/users");
+}
+
+export async function reviewAccountDeletionAction(
+  rawInput: unknown
+): Promise<ActionResult<null>> {
+  const auth = await assertActionPermission("users.write");
+  if (!auth.ok) return { ok: false, error: auth.error };
+
+  const parsed = reviewDeletionRequestSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error:
+        parsed.error.issues[0]?.message ?? "بيانات مراجعة الطلب غير صالحة.",
+    };
+  }
+
+  const { requestId, decision, adminNotes } = parsed.data;
+  const admin = createSupabaseAdminClient();
+
+  const { data: reqRow } = await admin
+    .from("account_deletion_requests")
+    .select("*")
+    .eq("id", requestId)
+    .maybeSingle();
+
+  if (!reqRow) {
+    return { ok: false, error: "طلب الحذف غير موجود." };
+  }
+  if (reqRow.status !== "pending") {
+    return { ok: false, error: "تم البت في هذا الطلب مسبقاً." };
+  }
+  if (reqRow.user_id === auth.ctx.realUser.userId) {
+    return { ok: false, error: "لا يمكنك اعتماد حذف حسابك بنفسك." };
+  }
+
+  const { data: targetProfile } = await admin
+    .from("profiles")
+    .select("id, full_name, role_id, avatar_media_id")
+    .eq("id", reqRow.user_id)
+    .maybeSingle();
+
+  if (targetProfile) {
+    const { data: targetRole } = await admin
+      .from("roles")
+      .select("slug")
+      .eq("id", targetProfile.role_id)
+      .maybeSingle();
+    if (
+      targetRole?.slug === "super_admin" &&
+      auth.ctx.realUser.roleSlug !== "super_admin"
+    ) {
+      return {
+        ok: false,
+        error: "حذف أو تعطيل حساب المشرف العام مقصور على المشرف العام فقط.",
+      };
+    }
+  }
+
+  const nowIso = new Date().toISOString();
+
+  if (decision === "approved") {
+    // 1) Remove any private user-avatars objects and soft-delete their media_assets
+    const { data: avatarAssets } = await admin
+      .from("media_assets")
+      .select("id, storage_path")
+      .eq("uploaded_by", reqRow.user_id)
+      .eq("bucket", "user-avatars")
+      .is("deleted_at", null);
+
+    const avatarPaths = (avatarAssets ?? [])
+      .map((a) => a.storage_path)
+      .filter((p): p is string => Boolean(p));
+    if (avatarPaths.length > 0) {
+      await admin.storage.from("user-avatars").remove(avatarPaths);
+      await admin
+        .from("media_assets")
+        .update({ deleted_at: nowIso })
+        .eq("uploaded_by", reqRow.user_id)
+        .eq("bucket", "user-avatars");
+    }
+
+    // 2) Delete personal bookmarks, notes, notifications, and search history
+    await Promise.all([
+      admin.from("bookmarks").delete().eq("user_id", reqRow.user_id),
+      admin.from("notes").delete().eq("user_id", reqRow.user_id),
+      admin.from("notifications").delete().eq("user_id", reqRow.user_id),
+    ]);
+
+    // 3) Anonymize profile while retaining immutable financial orders & certificate ledger IDs
+    await admin
+      .from("profiles")
+      .update({
+        full_name: "حساب محذوف",
+        bio_ar: null,
+        teacher_title_ar: null,
+        avatar_media_id: null,
+        is_teacher: false,
+        is_suspended: true,
+        deleted_at: nowIso,
+      })
+      .eq("id", reqRow.user_id);
+
+    // 4) Ban auth user from logging in again
+    await admin.auth.admin.updateUserById(reqRow.user_id, {
+      ban_duration: "876000h",
+    });
+  }
+
+  const { error: upErr } = await admin
+    .from("account_deletion_requests")
+    .update({
+      status: decision,
+      reviewed_by: auth.ctx.realUser.userId,
+      reviewed_at: nowIso,
+      admin_notes: adminNotes || null,
+    })
+    .eq("id", reqRow.id)
+    .eq("status", "pending");
+
+  if (upErr) {
+    return { ok: false, error: "تعذر تحديث حالة طلب الحذف." };
+  }
+
+  await writeAuditLog({
+    actorId: auth.ctx.realUser.userId,
+    impersonatorId: auth.ctx.isImpersonating ? auth.ctx.realUser.userId : null,
+    action:
+      decision === "approved"
+        ? "account_deletion_approved"
+        : "account_deletion_rejected",
+    entityType: "account_deletion_requests",
+    entityId: reqRow.id,
+    beforeData: reqRow,
+    afterData: {
+      status: decision,
+      user_id: reqRow.user_id,
+      admin_notes: adminNotes || null,
+    },
+  });
+
+  revalidatePath("/admin/users");
+  return {
+    ok: true,
+    data: null,
+    message:
+      decision === "approved"
+        ? "تم اعتماد طلب الحذف وتعطيل الحساب وتجهيز إخفاء البيانات الشخصية."
+        : "تم رفض طلب حذف الحساب وتوثيق السبب.",
+  };
 }

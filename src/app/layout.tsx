@@ -16,8 +16,9 @@ import {
   isDatabaseEnvReady,
   isPreviewDeployEnv,
 } from "@/config/public-env";
-import { DEFAULT_SITE_CONFIG } from "@/config/site";
+import { DEFAULT_SITE_CONFIG, isVisibilityEnabled } from "@/config/site";
 import { canAccessAdminArea, getAuthSessionContext } from "@/lib/auth/session";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getSiteConfig } from "@/lib/supabase/site-settings";
 import "./globals.css";
 
@@ -152,6 +153,21 @@ export default async function RootLayout({
     authCtx && canAccessAdminArea(authCtx.effectiveUser)
   );
 
+  let unreadNotificationsCount = 0;
+  if (
+    envReady &&
+    authCtx &&
+    isVisibilityEnabled(siteConfig, "page_notifications")
+  ) {
+    const admin = createSupabaseAdminClient();
+    const { count } = await admin
+      .from("notifications")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", authCtx.effectiveUser.userId)
+      .eq("is_read", false);
+    unreadNotificationsCount = count ?? 0;
+  }
+
   return (
     <html
       lang={locale}
@@ -191,6 +207,7 @@ export default async function RootLayout({
                     siteConfig={siteConfig}
                     isAuthenticated={isAuthenticated}
                     canAccessAdmin={canAccessAdmin}
+                    unreadNotificationsCount={unreadNotificationsCount}
                     envReady={envReady}
                   />
                   <main id="main-content" className="flex-1">

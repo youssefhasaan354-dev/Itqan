@@ -31,6 +31,14 @@ export async function Footer({ siteConfig, envReady = true }: FooterProps) {
     envReady && isVisibilityEnabled(siteConfig, "page_courses");
   const showMushaf = envReady && isVisibilityEnabled(siteConfig, "page_mushaf");
   const showBlog = envReady && isVisibilityEnabled(siteConfig, "page_blog");
+  const showAbout = envReady && isVisibilityEnabled(siteConfig, "page_about");
+  const showFaq = envReady && isVisibilityEnabled(siteConfig, "page_faq");
+  const showTeachers =
+    envReady && isVisibilityEnabled(siteConfig, "page_teachers");
+  const showPricing =
+    envReady && isVisibilityEnabled(siteConfig, "page_pricing");
+  const showContact =
+    envReady && isVisibilityEnabled(siteConfig, "page_contact");
   const showLiveSessions =
     envReady && isVisibilityEnabled(siteConfig, "page_live_sessions");
   const showSources =
@@ -77,6 +85,11 @@ export async function Footer({ siteConfig, envReady = true }: FooterProps) {
             {(showHome ||
               showCourses ||
               showMushaf ||
+              showAbout ||
+              showFaq ||
+              showTeachers ||
+              showPricing ||
+              showContact ||
               showBlog ||
               showLiveSessions ||
               showSources ||
@@ -123,6 +136,56 @@ export async function Footer({ siteConfig, envReady = true }: FooterProps) {
                         className="transition-colors hover:text-[var(--accent-gold)]"
                       >
                         المدونة والمقالات
+                      </Link>
+                    </li>
+                  )}
+                  {showAbout && (
+                    <li>
+                      <Link
+                        href="/about"
+                        className="transition-colors hover:text-[var(--accent-gold)]"
+                      >
+                        {navT("about")}
+                      </Link>
+                    </li>
+                  )}
+                  {showTeachers && (
+                    <li>
+                      <Link
+                        href="/teachers"
+                        className="transition-colors hover:text-[var(--accent-gold)]"
+                      >
+                        {navT("teachers")}
+                      </Link>
+                    </li>
+                  )}
+                  {showPricing && (
+                    <li>
+                      <Link
+                        href="/pricing"
+                        className="transition-colors hover:text-[var(--accent-gold)]"
+                      >
+                        {navT("pricing")}
+                      </Link>
+                    </li>
+                  )}
+                  {showFaq && (
+                    <li>
+                      <Link
+                        href="/faq"
+                        className="transition-colors hover:text-[var(--accent-gold)]"
+                      >
+                        الأسئلة الشائعة
+                      </Link>
+                    </li>
+                  )}
+                  {showContact && (
+                    <li>
+                      <Link
+                        href="/contact"
+                        className="transition-colors hover:text-[var(--accent-gold)]"
+                      >
+                        {navT("contact")}
                       </Link>
                     </li>
                   )}

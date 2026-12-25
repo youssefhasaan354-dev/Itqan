@@ -105,6 +105,9 @@ export function StudentDashboardClient({
   bookmarks,
   liveSessionsEnabled = false,
   onlinePaymentsEnabled = false,
+  showProfileLink = false,
+  showNotificationsLink = false,
+  showCertificatesLink = false,
 }: {
   fullName: string;
   streakCount: number;
@@ -116,6 +119,9 @@ export function StudentDashboardClient({
   bookmarks: DashboardBookmarkItem[];
   liveSessionsEnabled?: boolean;
   onlinePaymentsEnabled?: boolean;
+  showProfileLink?: boolean;
+  showNotificationsLink?: boolean;
+  showCertificatesLink?: boolean;
 }) {
   const [dailyGoal, setDailyGoal] = useState(initialDailyGoalMinutes);
   const [goalInput, setGoalInput] = useState(String(initialDailyGoalMinutes));
@@ -152,6 +158,38 @@ export function StudentDashboardClient({
           >
             تصفح الدورات
           </Link>
+          {showProfileLink && (
+            <Link
+              href="/profile"
+              className="rounded-full border border-[var(--border-subtle)] px-4 py-2 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--border-gold)]"
+            >
+              الملف الشخصي
+            </Link>
+          )}
+          {showNotificationsLink && (
+            <Link
+              href="/notifications"
+              className="rounded-full border border-[var(--border-subtle)] px-4 py-2 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--border-gold)]"
+            >
+              الإشعارات
+            </Link>
+          )}
+          {showCertificatesLink && (
+            <Link
+              href="/certificates"
+              className="rounded-full border border-[var(--border-subtle)] px-4 py-2 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--border-gold)]"
+            >
+              الشهادات
+            </Link>
+          )}
+          {liveSessionsEnabled && (
+            <Link
+              href="/sessions"
+              className="rounded-full border border-[var(--border-subtle)] px-4 py-2 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--border-gold)]"
+            >
+              الحلقات المباشرة
+            </Link>
+          )}
           {onlinePaymentsEnabled && (
             <Link
               href="/orders"

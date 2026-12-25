@@ -6,6 +6,7 @@ import {
   bulkIdsSchema,
   couponFormSchema,
   manualEnrollmentSchema,
+  pricingPlanFormSchema,
   updateEnrollmentStatusSchema,
 } from "@/features/admin/phase2c3-schemas";
 import {
@@ -20,11 +21,13 @@ import { isMockPaymentRuntimeAllowed } from "@/lib/payments/mock-guard";
 import { applyVerifiedOrderTransition } from "@/lib/payments/order-service";
 import { consumeRateLimit } from "@/lib/security/rate-limit";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import type { Json } from "@/lib/supabase/types";
 
 function revalidateCommerce() {
   revalidatePath("/admin/commerce");
   revalidatePath("/orders");
   revalidatePath("/courses");
+  revalidatePath("/pricing");
 }
 
 export async function upsertCouponAction(
@@ -814,4 +817,148 @@ export async function bulkEnrollmentsStatusAction(rawInput: {
 
   revalidateCommerce();
   return { ok: true, data: null, message: "تم تحديث التسجيلات المحددة." };
+}
+
+export async function upsertPricingPlanAction(
+  rawInput: unknown
+): Promise<ActionResult<{ id: string }>> {
+  const auth = await assertActionPermission("commerce.write");
+  if (!auth.ok) return { ok: false, error: auth.error };
+
+  const rl = await consumeRateLimit({
+    bucketKey: `commerce-write:${auth.ctx.realUser.userId}`,
+    limit: 100,
+    windowSeconds: 3600,
+  });
+  if (!rl.allowed) {
+    return { ok: false, error: "تجاوزت الحد المسموح لتعديلات التجارة حالياً." };
+  }
+
+  const parsed = pricingPlanFormSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message ?? "بيانات الباقة غير صالحة.",
+    };
+  }
+
+  const input = parsed.data;
+  const admin = createSupabaseAdminClient();
+  let beforeData: Json | null = null;
+
+  if (input.id) {
+    const { data: existing } = await admin
+      .from("pricing_plans")
+      .select("*")
+      .eq("id", input.id)
+      .maybeSingle();
+    if (!existing) return { ok: false, error: "الباقة غير موجودة." };
+    beforeData = existing as Json;
+  }
+
+  const payload = {
+    slug: input.slug,
+    name_ar: input.nameAr,
+    description_ar: input.descriptionAr || null,
+    price_cents: input.priceCents,
+    currency: input.currency,
+    billing_period: input.billingPeriod,
+    features: input.features,
+    included_course_ids: input.includedCourseIds,
+    is_highlighted: input.isHighlighted,
+    sort_order: input.sortOrder,
+    status: input.status,
+  };
+
+  if (input.id) {
+    const { error } = await admin
+      .from("pricing_plans")
+      .update(payload)
+      .eq("id", input.id);
+    if (error) {
+      return { ok: false, error: "تعذر تحديث الباقة (تحقق من تفرد المعرّف)." };
+    }
+    await writeAuditLog({
+      actorId: auth.ctx.realUser.userId,
+      impersonatorId: auth.ctx.isImpersonating
+        ? auth.ctx.realUser.userId
+        : null,
+      action: "update",
+      entityType: "pricing_plans",
+      entityId: input.id,
+      beforeData,
+      afterData: payload,
+    });
+    revalidateCommerce();
+    return { ok: true, data: { id: input.id }, message: "تم تحديث الباقة." };
+  }
+
+  const { data: created, error } = await admin
+    .from("pricing_plans")
+    .insert(payload)
+    .select("id")
+    .single();
+  if (error || !created) {
+    return { ok: false, error: "تعذر إنشاء الباقة (ربما المعرّف مستخدم)." };
+  }
+
+  await writeAuditLog({
+    actorId: auth.ctx.realUser.userId,
+    impersonatorId: auth.ctx.isImpersonating ? auth.ctx.realUser.userId : null,
+    action: "create",
+    entityType: "pricing_plans",
+    entityId: created.id,
+    beforeData: null,
+    afterData: payload,
+  });
+
+  revalidateCommerce();
+  return { ok: true, data: { id: created.id }, message: "تم إنشاء الباقة." };
+}
+
+export async function toggleDeletePricingPlanAction(rawInput: {
+  id: string;
+  restore?: boolean;
+}): Promise<ActionResult<null>> {
+  const auth = await assertActionPermission("commerce.write");
+  if (!auth.ok) return { ok: false, error: auth.error };
+
+  const valid = z
+    .object({ id: z.string().uuid(), restore: z.boolean().default(false) })
+    .safeParse(rawInput);
+  if (!valid.success) {
+    return { ok: false, error: "معرّف الباقة غير صالح." };
+  }
+
+  const admin = createSupabaseAdminClient();
+  const { data: beforeRow } = await admin
+    .from("pricing_plans")
+    .select("*")
+    .eq("id", valid.data.id)
+    .maybeSingle();
+  if (!beforeRow) return { ok: false, error: "الباقة غير موجودة." };
+
+  const deletedAt = valid.data.restore ? null : new Date().toISOString();
+  const { error } = await admin
+    .from("pricing_plans")
+    .update({ deleted_at: deletedAt })
+    .eq("id", valid.data.id);
+  if (error) return { ok: false, error: "تعذر تغيير حالة الباقة." };
+
+  await writeAuditLog({
+    actorId: auth.ctx.realUser.userId,
+    impersonatorId: auth.ctx.isImpersonating ? auth.ctx.realUser.userId : null,
+    action: valid.data.restore ? "restore" : "soft_delete",
+    entityType: "pricing_plans",
+    entityId: valid.data.id,
+    beforeData: beforeRow,
+    afterData: { deleted_at: deletedAt },
+  });
+
+  revalidateCommerce();
+  return {
+    ok: true,
+    data: null,
+    message: valid.data.restore ? "تمت استعادة الباقة." : "تم حذف الباقة.",
+  };
 }

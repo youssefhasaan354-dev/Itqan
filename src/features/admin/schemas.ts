@@ -148,3 +148,9 @@ export const toggleSuspendUserSchema = z.object({
 export const impersonateUserSchema = z.object({
   targetUserId: z.string().uuid(),
 });
+
+export const reviewDeletionRequestSchema = z.object({
+  requestId: z.string().uuid("معرّف طلب الحذف غير صالح"),
+  decision: z.enum(["approved", "rejected"]),
+  adminNotes: z.string().trim().max(500).optional().default(""),
+});
