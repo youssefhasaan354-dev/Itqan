@@ -148,3 +148,31 @@ export const emailTemplateVersionSchema = z.object({
   descriptionAr: z.string().trim().max(400).optional().default(""),
   noteAr: z.string().trim().max(240).optional().default(""),
 });
+
+export const pricingPlanFormSchema = z.object({
+  id: z.string().uuid().optional(),
+  slug: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .min(2, "المعرّف البرمجي للباقة مطلوب")
+    .max(80)
+    .regex(
+      /^[a-z0-9-]+$/,
+      "يُسمح بالحروف الإنجليزية الصغيرة والأرقام والشرطة فقط"
+    ),
+  nameAr: z.string().trim().min(2, "اسم الباقة بالعربية مطلوب").max(160),
+  descriptionAr: z.string().trim().max(1000).optional().default(""),
+  priceCents: z.coerce
+    .number()
+    .int()
+    .min(0, "السعر يجب أن يكون صفراً أو موجباً")
+    .max(100_000_000),
+  currency: z.string().trim().toUpperCase().min(3).max(5).default("EGP"),
+  billingPeriod: z.enum(["one_time", "monthly", "yearly"]).default("monthly"),
+  features: z.array(z.string().trim().min(1).max(200)).max(20).default([]),
+  includedCourseIds: z.array(z.string().uuid()).max(50).default([]),
+  isHighlighted: z.boolean().default(false),
+  sortOrder: z.coerce.number().int().min(0).max(1000).default(0),
+  status: contentStatusSchema.default("draft"),
+});

@@ -179,6 +179,34 @@ export const homeSectionFormSchema = z
 
 export type HomeSectionFormInput = z.infer<typeof homeSectionFormSchema>;
 
+export const aboutPageFormSchema = z
+  .object({
+    titleAr: z.string().trim().min(2, "العنوان مطلوب").max(180),
+    bodyAr: z.string().trim().min(5, "المحتوى مطلوب").max(4000),
+    items: z.array(homeSectionCardSchema).max(8).optional().default([]),
+    status: contentStatusSchema.default("draft"),
+    reviewedConfirmed: z.boolean().default(false),
+    reviewedBy: z.string().trim().max(120).optional().default(""),
+  })
+  .superRefine((data, ctx) => {
+    if (data.status === "published") {
+      if (!data.reviewedConfirmed) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["reviewedConfirmed"],
+          message: "يجب تأكيد مراجعة نص الصفحة قبل النشر.",
+        });
+      }
+      if (data.reviewedBy.trim().length < 2) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["reviewedBy"],
+          message: "يرجى كتابة اسم المراجع قبل نشر الصفحة.",
+        });
+      }
+    }
+  });
+
 export const sessionStatusSchema = z.enum([
   "scheduled",
   "live",

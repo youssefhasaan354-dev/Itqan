@@ -10,6 +10,15 @@ export type VisibilityKey =
   | "page_blog"
   | "page_live_sessions"
   | "page_orders_checkout"
+  | "page_profile"
+  | "page_notifications"
+  | "page_student_certificates"
+  | "page_student_sessions"
+  | "page_contact"
+  | "page_about"
+  | "page_faq"
+  | "page_teachers"
+  | "page_pricing"
   | "home_about"
   | "home_what_you_study"
   | "home_how_it_works"
@@ -37,6 +46,15 @@ export const LAUNCH_MODE_VISIBILITY_DEFAULTS: VisibilityRegistry = {
   page_blog: false,
   page_live_sessions: false,
   page_orders_checkout: false,
+  page_profile: false,
+  page_notifications: false,
+  page_student_certificates: false,
+  page_student_sessions: false,
+  page_contact: false,
+  page_about: false,
+  page_faq: false,
+  page_teachers: false,
+  page_pricing: false,
   home_about: true,
   home_what_you_study: true,
   home_how_it_works: true,
@@ -136,6 +154,70 @@ export const VISIBILITY_DEFINITIONS: VisibilityItemDefinition[] = [
     groupLabelAr: "الصفحات العامة",
     labelAr: "صفحة طلباتي والفواتير",
     descriptionAr: "صفحة /orders الخاصة بالمدفوعات الإلكترونية واليدوية.",
+  },
+  {
+    key: "page_profile",
+    group: "pages",
+    groupLabelAr: "الصفحات العامة",
+    labelAr: "صفحة ملف الطالب الشخصي (/profile)",
+    descriptionAr:
+      "تعديل الاسم، الصورة الشخصية الآمنة، الهدف اليومي، وتصدير أو حذف الحساب.",
+  },
+  {
+    key: "page_notifications",
+    group: "pages",
+    groupLabelAr: "الصفحات العامة",
+    labelAr: "صفحة الإشعارات (/notifications)",
+    descriptionAr: "مركز إشعارات الطالب وشارة التنبيهات غير المقروءة.",
+  },
+  {
+    key: "page_student_certificates",
+    group: "pages",
+    groupLabelAr: "الصفحات العامة",
+    labelAr: "بوابة شهادات الطالب (/certificates)",
+    descriptionAr: "عرض شهادات الطالب المكتسبة ونسخ رمز التحقق والطباعة.",
+  },
+  {
+    key: "page_student_sessions",
+    group: "pages",
+    groupLabelAr: "الصفحات العامة",
+    labelAr: "حلقات الطالب المحجوزة (/sessions)",
+    descriptionAr: "تتطلب تفعيل وحدة الحلقات المباشرة أيضاً.",
+  },
+  {
+    key: "page_contact",
+    group: "pages",
+    groupLabelAr: "الصفحات العامة",
+    labelAr: "صفحة تواصل معنا (/contact)",
+    descriptionAr: "نموذج التواصل العام المرتبط بصندوق الرسائل الإداري.",
+  },
+  {
+    key: "page_about",
+    group: "pages",
+    groupLabelAr: "الصفحات العامة",
+    labelAr: "صفحة عن المنصة (/about)",
+    descriptionAr: "صفحة التعريف والمنهجية العامة من إدارة المحتوى.",
+  },
+  {
+    key: "page_faq",
+    group: "pages",
+    groupLabelAr: "الصفحات العامة",
+    labelAr: "صفحة الأسئلة الشائعة (/faq)",
+    descriptionAr: "عرض الأسئلة الشائعة المنشورة مع تصفية حسب التصنيف.",
+  },
+  {
+    key: "page_teachers",
+    group: "pages",
+    groupLabelAr: "الصفحات العامة",
+    labelAr: "صفحة المعلمين (/teachers)",
+    descriptionAr: "عرض قائمة المعلمين المنشورين دون كشف أي بيانات خاصة.",
+  },
+  {
+    key: "page_pricing",
+    group: "pages",
+    groupLabelAr: "الصفحات العامة",
+    labelAr: "صفحة الباقات والأسعار (/pricing)",
+    descriptionAr: "عرض باقات الاشتراك المنشورة في الإدارة.",
   },
   {
     key: "home_about",

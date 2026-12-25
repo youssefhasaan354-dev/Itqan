@@ -13,6 +13,10 @@ import {
   type LegalPageData,
 } from "@/features/admin/cms/legal-pages-tab";
 import {
+  AboutPageTab,
+  type EditableAboutPageData,
+} from "@/features/admin/cms/about-page-tab";
+import {
   HomeSectionsTab,
   type EditableHomeSection,
 } from "@/features/admin/cms/home-sections-tab";
@@ -22,6 +26,7 @@ interface CmsClientProps {
   initialTestimonials: AdminTestimonialRow[];
   initialLegalPages: LegalPageData[];
   initialHomeSections: EditableHomeSection[];
+  initialAboutPage: EditableAboutPageData;
   courses: SimpleCourseOption[];
 }
 
@@ -30,11 +35,12 @@ export function CmsClient({
   initialTestimonials,
   initialLegalPages,
   initialHomeSections,
+  initialAboutPage,
   courses,
 }: CmsClientProps) {
-  const [tab, setTab] = useState<"faqs" | "testimonials" | "legal" | "home">(
-    "faqs"
-  );
+  const [tab, setTab] = useState<
+    "faqs" | "testimonials" | "legal" | "home" | "about"
+  >("faqs");
   const [showDeleted, setShowDeleted] = useState(false);
   const [feedback, setFeedback] = useState<{
     type: "ok" | "err";
@@ -54,7 +60,7 @@ export function CmsClient({
           </p>
         </div>
 
-        {tab !== "legal" && tab !== "home" && (
+        {tab !== "legal" && tab !== "home" && tab !== "about" && (
           <button
             type="button"
             onClick={() => setShowDeleted((v) => !v)}
@@ -122,6 +128,20 @@ export function CmsClient({
         >
           أقسام الصفحة الرئيسية
         </button>
+        <button
+          type="button"
+          onClick={() => {
+            setTab("about");
+            setFeedback(null);
+          }}
+          className={`rounded-xl px-4 py-2 text-sm font-medium ${
+            tab === "about"
+              ? "bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]"
+              : "bg-[var(--bg-elevated)] text-[var(--text-secondary)]"
+          }`}
+        >
+          صفحة عن المنصة
+        </button>
       </div>
 
       {feedback && (
@@ -163,6 +183,9 @@ export function CmsClient({
           initialSections={initialHomeSections}
           onFeedback={setFeedback}
         />
+      )}
+      {tab === "about" && (
+        <AboutPageTab initialData={initialAboutPage} onFeedback={setFeedback} />
       )}
     </div>
   );

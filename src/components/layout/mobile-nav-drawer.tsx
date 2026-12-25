@@ -40,7 +40,7 @@ export function MobileNavDrawer({
   if (links.length === 0 && !registerHref) return null;
 
   return (
-    <div className="md:hidden">
+    <div className="lg:hidden">
       <button
         ref={toggleBtnRef}
         type="button"

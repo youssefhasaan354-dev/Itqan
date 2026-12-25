@@ -286,8 +286,20 @@ export default async function StudentDashboardPage() {
       courses={dashboardCourses}
       upcomingSessions={upcomingSessions}
       bookmarks={bookmarks}
-      liveSessionsEnabled={liveSessionsEnabled}
+      liveSessionsEnabled={
+        liveSessionsEnabled &&
+        isVisibilityEnabled(siteConfig, "page_student_sessions")
+      }
       onlinePaymentsEnabled={onlinePaymentsEnabled}
+      showProfileLink={isVisibilityEnabled(siteConfig, "page_profile")}
+      showNotificationsLink={isVisibilityEnabled(
+        siteConfig,
+        "page_notifications"
+      )}
+      showCertificatesLink={isVisibilityEnabled(
+        siteConfig,
+        "page_student_certificates"
+      )}
     />
   );
 }

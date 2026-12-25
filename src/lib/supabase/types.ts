@@ -2298,6 +2298,40 @@ export type Database = {
         };
         Relationships: [];
       };
+      account_deletion_requests: {
+        Row: {
+          id: string;
+          user_id: string;
+          reason: string;
+          retention_acknowledged: boolean;
+          status: "pending" | "approved" | "rejected" | "cancelled";
+          reviewed_by: string | null;
+          reviewed_at: string | null;
+          admin_notes: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          reason?: string;
+          retention_acknowledged?: boolean;
+          status?: "pending" | "approved" | "rejected" | "cancelled";
+          reviewed_by?: string | null;
+          reviewed_at?: string | null;
+          admin_notes?: string | null;
+        };
+        Update: {
+          reason?: string;
+          retention_acknowledged?: boolean;
+          status?: "pending" | "approved" | "rejected" | "cancelled";
+          reviewed_by?: string | null;
+          reviewed_at?: string | null;
+          admin_notes?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       public_site_settings_view: {

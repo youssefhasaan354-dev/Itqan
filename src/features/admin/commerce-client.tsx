@@ -18,12 +18,17 @@ import {
   OrdersTab,
   type AdminOrderRow,
 } from "@/features/admin/commerce/orders-tab";
+import {
+  PricingPlansTab,
+  type AdminPricingPlanRow,
+} from "@/features/admin/commerce/pricing-plans-tab";
 
 export function CommerceClient({
   initialOrders,
   initialReceipts,
   initialMethods,
   initialCoupons,
+  initialPlans,
   initialEnrollments,
   users,
   courses,
@@ -35,6 +40,7 @@ export function CommerceClient({
   initialReceipts: AdminManualReceiptRow[];
   initialMethods: AdminPaymentMethodRow[];
   initialCoupons: AdminCouponRow[];
+  initialPlans: AdminPricingPlanRow[];
   initialEnrollments: AdminEnrollmentRow[];
   users: SimpleOption[];
   courses: SimpleOption[];
@@ -44,7 +50,7 @@ export function CommerceClient({
 }) {
   const defaultTab = canReadCommerce ? "orders" : "enrollments";
   const [tab, setTab] = useState<
-    "orders" | "receipts" | "methods" | "coupons" | "enrollments"
+    "orders" | "receipts" | "methods" | "coupons" | "plans" | "enrollments"
   >(defaultTab);
   const [showDeleted, setShowDeleted] = useState(false);
   const [feedback, setFeedback] = useState<{
@@ -69,7 +75,7 @@ export function CommerceClient({
           </p>
         </div>
 
-        {(tab === "coupons" || tab === "methods") && (
+        {(tab === "coupons" || tab === "methods" || tab === "plans") && (
           <button
             type="button"
             onClick={() => setShowDeleted((v) => !v)}
@@ -145,6 +151,22 @@ export function CommerceClient({
             قسائم الخصم
           </button>
         )}
+        {canWriteCommerce && (
+          <button
+            type="button"
+            onClick={() => {
+              setTab("plans");
+              setFeedback(null);
+            }}
+            className={`rounded-xl px-4 py-2 text-sm font-medium ${
+              tab === "plans"
+                ? "bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]"
+                : "bg-[var(--bg-elevated)] text-[var(--text-secondary)]"
+            }`}
+          >
+            الباقات والخطط
+          </button>
+        )}
         {canWriteEnrollments && (
           <button
             type="button"
@@ -200,6 +222,14 @@ export function CommerceClient({
       {tab === "coupons" && canWriteCommerce && (
         <CouponsTab
           initialCoupons={initialCoupons}
+          courses={courses}
+          showDeleted={showDeleted}
+          onFeedback={setFeedback}
+        />
+      )}
+      {tab === "plans" && canWriteCommerce && (
+        <PricingPlansTab
+          initialPlans={initialPlans}
           courses={courses}
           showDeleted={showDeleted}
           onFeedback={setFeedback}

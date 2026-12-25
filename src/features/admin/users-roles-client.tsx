@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/shared/empty-state";
 import {
   createRoleAction,
   deleteRoleAction,
+  reviewAccountDeletionAction,
   startImpersonationAction,
   toggleSuspendUserAction,
   updateRolePermissionsAction,
@@ -41,10 +42,23 @@ export interface AdminPermissionRow {
   labelAr: string;
 }
 
+export interface AdminDeletionRequestRow {
+  id: string;
+  userId: string;
+  userName: string;
+  userEmail: string;
+  reason: string;
+  status: "pending" | "approved" | "rejected" | "cancelled";
+  adminNotes: string;
+  createdAt: string;
+  reviewedAt: string | null;
+}
+
 interface UsersRolesClientProps {
   users: AdminUserRow[];
   roles: AdminRoleRow[];
   permissions: AdminPermissionRow[];
+  deletionRequests: AdminDeletionRequestRow[];
   currentRealUserId: string;
   isSuperAdmin: boolean;
   canWriteUsers: boolean;
@@ -54,12 +68,19 @@ export function UsersRolesClient({
   users,
   roles,
   permissions,
+  deletionRequests,
   currentRealUserId,
   isSuperAdmin,
   canWriteUsers,
 }: UsersRolesClientProps) {
   const t = useTranslations("admin.users");
-  const [activeTab, setActiveTab] = useState<"users" | "roles">("users");
+  const [activeTab, setActiveTab] = useState<"users" | "roles" | "deletions">(
+    "users"
+  );
+  const [deletionList, setDeletionList] = useState(deletionRequests);
+  const [deletionNotes, setDeletionNotes] = useState<Record<string, string>>(
+    {}
+  );
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState<string>("all");
   const [statusFilter, setStatusFilter] = useState<
@@ -243,6 +264,18 @@ export function UsersRolesClient({
           >
             {t("rolesTab")}
           </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("deletions")}
+            className={`rounded-lg px-4 py-2 transition-colors ${
+              activeTab === "deletions"
+                ? "bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]"
+                : "text-[var(--text-muted)]"
+            }`}
+          >
+            {t("deletionsTab")} (
+            {deletionList.filter((r) => r.status === "pending").length})
+          </button>
         </div>
       </div>
 
@@ -259,7 +292,132 @@ export function UsersRolesClient({
         </div>
       )}
 
-      {activeTab === "users" ? (
+      {activeTab === "deletions" ? (
+        <div className="space-y-4">
+          {deletionList.length === 0 ? (
+            <EmptyState
+              title="لا توجد طلبات حذف حساب حالياً"
+              description="تظهر هنا طلبات الطلاب لحذف أو إخفاء بيانات حساباتهم للمراجعة اليدوية."
+            />
+          ) : (
+            deletionList.map((req) => (
+              <div
+                key={req.id}
+                className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-5"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="font-display text-base font-bold text-[var(--text-primary)]">
+                      {req.userName}
+                    </h3>
+                    {req.userEmail && (
+                      <p className="text-xs text-[var(--text-muted)]" dir="ltr">
+                        {req.userEmail}
+                      </p>
+                    )}
+                  </div>
+                  <span className="rounded-full border border-[var(--border-subtle)] px-3 py-1 text-xs font-semibold">
+                    {req.status === "pending"
+                      ? "بانتظار المراجعة"
+                      : req.status === "approved"
+                        ? "معتمد ومُنفّذ"
+                        : req.status === "rejected"
+                          ? "مرفوض"
+                          : "ملغى من المستخدم"}
+                  </span>
+                </div>
+
+                {req.reason && (
+                  <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+                    السبب المذكور: {req.reason}
+                  </p>
+                )}
+
+                {req.status === "pending" && canWriteUsers ? (
+                  <div className="space-y-2 border-t border-[var(--border-subtle)] pt-3">
+                    <input
+                      type="text"
+                      value={deletionNotes[req.id] ?? ""}
+                      onChange={(e) =>
+                        setDeletionNotes((prev) => ({
+                          ...prev,
+                          [req.id]: e.target.value,
+                        }))
+                      }
+                      placeholder="ملاحظة إدارية (توثق في سجل التدقيق)..."
+                      className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-xs"
+                    />
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        disabled={isPending}
+                        onClick={() =>
+                          startTransition(async () => {
+                            setFeedback(null);
+                            const res = await reviewAccountDeletionAction({
+                              requestId: req.id,
+                              decision: "approved",
+                              adminNotes: deletionNotes[req.id] ?? "",
+                            });
+                            if (!res.ok) {
+                              setFeedback({ type: "error", text: res.error });
+                              return;
+                            }
+                            setDeletionList((prev) =>
+                              prev.map((item) =>
+                                item.id === req.id
+                                  ? { ...item, status: "approved" }
+                                  : item
+                              )
+                            );
+                            setFeedback({ type: "success", text: res.message });
+                          })
+                        }
+                        className="rounded-xl bg-red-700 px-4 py-2 text-xs font-semibold text-white disabled:opacity-50"
+                      >
+                        اعتماد الحذف وإخفاء البيانات
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isPending}
+                        onClick={() =>
+                          startTransition(async () => {
+                            setFeedback(null);
+                            const res = await reviewAccountDeletionAction({
+                              requestId: req.id,
+                              decision: "rejected",
+                              adminNotes: deletionNotes[req.id] ?? "",
+                            });
+                            if (!res.ok) {
+                              setFeedback({ type: "error", text: res.error });
+                              return;
+                            }
+                            setDeletionList((prev) =>
+                              prev.map((item) =>
+                                item.id === req.id
+                                  ? { ...item, status: "rejected" }
+                                  : item
+                              )
+                            );
+                            setFeedback({ type: "success", text: res.message });
+                          })
+                        }
+                        className="rounded-xl border border-[var(--border-subtle)] px-4 py-2 text-xs font-medium text-[var(--text-primary)] disabled:opacity-50"
+                      >
+                        رفض الطلب
+                      </button>
+                    </div>
+                  </div>
+                ) : req.adminNotes ? (
+                  <p className="text-xs text-[var(--text-muted)]">
+                    ملاحظة الإدارة: {req.adminNotes}
+                  </p>
+                ) : null}
+              </div>
+            ))
+          )}
+        </div>
+      ) : activeTab === "users" ? (
         <div className="space-y-4">
           <div className="grid gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4 sm:grid-cols-3">
             <input

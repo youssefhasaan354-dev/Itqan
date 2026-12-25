@@ -856,3 +856,96 @@ export async function saveHomeSectionAction(
     message: "تم حفظ قسم الصفحة الرئيسية وتحديث الموقع العام.",
   };
 }
+
+export async function saveAboutPageAction(
+  rawInput: unknown
+): Promise<ActionResult<{ id: string }>> {
+  const auth = await assertActionPermission("cms.write");
+  if (!auth.ok) return { ok: false, error: auth.error };
+
+  const rl = await consumeRateLimit({
+    bucketKey: `cms-write:${auth.ctx.realUser.userId}`,
+    limit: 120,
+    windowSeconds: 3600,
+  });
+  if (!rl.allowed) {
+    return { ok: false, error: "تجاوزت الحد المسموح لتعديلات المحتوى حالياً." };
+  }
+
+  const { aboutPageFormSchema } = await import("@/features/admin/cms-schemas");
+  const parsed = aboutPageFormSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error:
+        parsed.error.issues[0]?.message ?? "بيانات صفحة عن المنصة غير صالحة.",
+    };
+  }
+
+  const input = parsed.data;
+  const cleanText = (s: string) => stripHtmlToPlainText(s).trim();
+  const contentPayload: Record<string, unknown> = {
+    title_ar: cleanText(input.titleAr),
+    body_ar: cleanText(input.bodyAr),
+    items: input.items.map((it) => ({
+      title_ar: cleanText(it.titleAr),
+      description_ar: cleanText(it.descriptionAr),
+    })),
+  };
+
+  if (input.reviewedConfirmed && input.reviewedBy.trim().length >= 2) {
+    contentPayload.reviewed_by = cleanText(input.reviewedBy);
+    contentPayload.reviewed_at = new Date().toISOString();
+  }
+
+  const admin = createSupabaseAdminClient();
+  const { data: beforeRow } = await admin
+    .from("pages_content")
+    .select("*")
+    .eq("page_key", "about")
+    .eq("section_key", "main")
+    .maybeSingle();
+
+  const { data: upserted, error } = await admin
+    .from("pages_content")
+    .upsert(
+      {
+        page_key: "about",
+        section_key: "main",
+        content: contentPayload as Json,
+        status: input.status,
+        published_at:
+          input.status === "published" ? new Date().toISOString() : null,
+      },
+      { onConflict: "page_key,section_key" }
+    )
+    .select("id")
+    .single();
+
+  if (error || !upserted) {
+    return { ok: false, error: "تعذر حفظ صفحة عن المنصة." };
+  }
+
+  await writeAuditLog({
+    actorId: auth.ctx.realUser.userId,
+    impersonatorId: auth.ctx.isImpersonating ? auth.ctx.realUser.userId : null,
+    action: beforeRow ? "update" : "create",
+    entityType: "pages_content",
+    entityId: upserted.id,
+    beforeData: beforeRow,
+    afterData: {
+      page_key: "about",
+      section_key: "main",
+      content: contentPayload as Json,
+      status: input.status,
+    },
+  });
+
+  revalidateCms();
+  revalidatePath("/about");
+  return {
+    ok: true,
+    data: { id: upserted.id },
+    message: "تم حفظ محتوى صفحة عن المنصة.",
+  };
+}

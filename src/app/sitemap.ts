@@ -29,6 +29,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (isVisibilityEnabled(siteConfig, "page_live_sessions")) {
     staticPaths.push("/live-sessions");
   }
+  if (isVisibilityEnabled(siteConfig, "page_about")) staticPaths.push("/about");
+  if (isVisibilityEnabled(siteConfig, "page_faq")) staticPaths.push("/faq");
+  if (isVisibilityEnabled(siteConfig, "page_teachers")) {
+    staticPaths.push("/teachers");
+  }
+  if (isVisibilityEnabled(siteConfig, "page_pricing")) {
+    staticPaths.push("/pricing");
+  }
+  if (isVisibilityEnabled(siteConfig, "page_contact")) {
+    staticPaths.push("/contact");
+  }
   if (isVisibilityEnabled(siteConfig, "page_quran_sources")) {
     staticPaths.push("/quran-sources");
   }

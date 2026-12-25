@@ -1,8 +1,10 @@
 import Link from "next/link";
+import { Bell, User } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { BrandLogo } from "@/components/shared/brand-logo";
 import { PwaInstallButton } from "@/components/pwa/pwa-manager";
 import { isVisibilityEnabled, type SiteConfig } from "@/config/site";
+import { formatDigits } from "@/lib/numerals";
 import { MobileNavDrawer, type NavLinkItem } from "./mobile-nav-drawer";
 import { ThemeToggle } from "./theme-toggle";
 
@@ -10,6 +12,7 @@ interface NavbarProps {
   siteConfig: SiteConfig;
   isAuthenticated: boolean;
   canAccessAdmin?: boolean;
+  unreadNotificationsCount?: number;
   envReady?: boolean;
 }
 
@@ -17,6 +20,7 @@ export async function Navbar({
   siteConfig,
   isAuthenticated,
   canAccessAdmin = false,
+  unreadNotificationsCount = 0,
   envReady = true,
 }: NavbarProps) {
   const t = await getTranslations("nav");
@@ -28,14 +32,29 @@ export async function Navbar({
   const showMushaf = envReady && isVisibilityEnabled(siteConfig, "page_mushaf");
   const showSources =
     envReady && isVisibilityEnabled(siteConfig, "page_quran_sources");
+  const showAbout = envReady && isVisibilityEnabled(siteConfig, "page_about");
+  const showTeachers =
+    envReady && isVisibilityEnabled(siteConfig, "page_teachers");
+  const showPricing =
+    envReady && isVisibilityEnabled(siteConfig, "page_pricing");
+  const showContact =
+    envReady && isVisibilityEnabled(siteConfig, "page_contact");
   const showDashboard =
     envReady && isVisibilityEnabled(siteConfig, "page_student_dashboard");
+  const showProfile =
+    envReady && isVisibilityEnabled(siteConfig, "page_profile");
+  const showNotifications =
+    envReady && isVisibilityEnabled(siteConfig, "page_notifications");
   const showAuth = envReady && isVisibilityEnabled(siteConfig, "page_auth");
 
   const navLinks: NavLinkItem[] = [];
   if (showHome) navLinks.push({ href: "/", label: t("home") });
   if (showCourses) navLinks.push({ href: "/courses", label: t("courses") });
   if (showMushaf) navLinks.push({ href: "/mushaf", label: t("mushaf") });
+  if (showTeachers) navLinks.push({ href: "/teachers", label: t("teachers") });
+  if (showPricing) navLinks.push({ href: "/pricing", label: t("pricing") });
+  if (showAbout) navLinks.push({ href: "/about", label: t("about") });
+  if (showContact) navLinks.push({ href: "/contact", label: t("contact") });
   if (showSources) {
     navLinks.push({ href: "/quran-sources", label: t("quranSources") });
   }
@@ -61,7 +80,7 @@ export async function Navbar({
         {envReady && navLinks.length > 0 && (
           <nav
             aria-label="التنقل الرئيسي"
-            className="hidden items-center gap-6 text-sm font-medium text-[var(--text-secondary)] md:flex"
+            className="hidden items-center gap-4 text-sm font-medium whitespace-nowrap text-[var(--text-secondary)] lg:flex xl:gap-5"
           >
             {navLinks.map((item) => (
               <Link
@@ -84,14 +103,45 @@ export async function Navbar({
           <ThemeToggle />
           {envReady &&
             (isAuthenticated ? (
-              showDashboard && (
-                <Link
-                  href="/dashboard"
-                  className="inline-flex h-9 items-center rounded-full bg-[var(--accent-primary)] px-4 text-sm font-medium text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90"
-                >
-                  {t("dashboard")}
-                </Link>
-              )
+              <div className="flex items-center gap-2">
+                {showNotifications && (
+                  <Link
+                    href="/notifications"
+                    aria-label={t("notifications")}
+                    title={t("notifications")}
+                    className="relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] transition-colors hover:border-[var(--border-gold)]"
+                  >
+                    <Bell className="h-4 w-4" aria-hidden="true" />
+                    {unreadNotificationsCount > 0 && (
+                      <span className="absolute -end-1 -top-1 inline-flex min-w-4 items-center justify-center rounded-full bg-[var(--accent-gold)] px-1 text-[10px] font-bold text-[#001A45]">
+                        {formatDigits(
+                          unreadNotificationsCount > 99
+                            ? 99
+                            : unreadNotificationsCount
+                        )}
+                      </span>
+                    )}
+                  </Link>
+                )}
+                {showProfile && (
+                  <Link
+                    href="/profile"
+                    aria-label={t("profile")}
+                    title={t("profile")}
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] transition-colors hover:border-[var(--border-gold)]"
+                  >
+                    <User className="h-4 w-4" aria-hidden="true" />
+                  </Link>
+                )}
+                {showDashboard && (
+                  <Link
+                    href="/dashboard"
+                    className="inline-flex h-9 items-center rounded-full bg-[var(--accent-primary)] px-3 text-xs font-medium whitespace-nowrap text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90 sm:px-4 sm:text-sm"
+                  >
+                    {t("dashboard")}
+                  </Link>
+                )}
+              </div>
             ) : showAuth ? (
               <>
                 <Link

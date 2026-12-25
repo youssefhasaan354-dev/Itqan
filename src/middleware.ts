@@ -51,18 +51,21 @@ export async function middleware(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const pathname = request.nextUrl.pathname;
-  const protectedPrefixes = [
+  const matchesPrefix = (prefix: string) =>
+    pathname === prefix || pathname.startsWith(`${prefix}/`);
+  const redirectProtectedPrefixes = [
     "/dashboard",
     "/teacher",
     "/admin",
     "/hifz",
-    "/profile",
-    "/notifications",
-    "/sessions",
   ];
-  const isProtected =
+  const isProtected = redirectProtectedPrefixes.some(matchesPrefix);
+  const isPrivateStudentRoute =
     pathname === "/certificates" ||
-    protectedPrefixes.some((prefix) => pathname.startsWith(prefix));
+    matchesPrefix("/profile") ||
+    matchesPrefix("/notifications") ||
+    matchesPrefix("/sessions") ||
+    matchesPrefix("/orders");
 
   if (isProtected && !user) {
     const loginUrl = request.nextUrl.clone();
@@ -79,7 +82,7 @@ export async function middleware(request: NextRequest) {
     user ||
     hasSupabaseSessionCookie ||
     isProtected ||
-    pathname.startsWith("/orders")
+    isPrivateStudentRoute
   ) {
     response.headers.set("X-Athar-Auth", "1");
     response.headers.set("Cache-Control", "private, no-store, max-age=0");

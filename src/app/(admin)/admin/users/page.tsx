@@ -1,5 +1,6 @@
 import {
   UsersRolesClient,
+  type AdminDeletionRequestRow,
   type AdminPermissionRow,
   type AdminRoleRow,
   type AdminUserRow,
@@ -11,27 +12,38 @@ export default async function AdminUsersPage() {
   const ctx = await requireAdminPageAccess("users.read");
   const admin = createSupabaseAdminClient();
 
-  const [profilesRes, authUsersRes, rolesRes, permsRes, rolePermsRes] =
-    await Promise.all([
-      admin
-        .from("profiles")
-        .select(
-          "id, full_name, role_id, is_teacher, teacher_title_ar, is_suspended, created_at"
-        )
-        .is("deleted_at", null)
-        .order("created_at", { ascending: false }),
-      admin.auth.admin.listUsers({ page: 1, perPage: 500 }),
-      admin
-        .from("roles")
-        .select("id, slug, name_ar, name_en, description, is_system")
-        .is("deleted_at", null)
-        .order("is_system", { ascending: false }),
-      admin
-        .from("permissions")
-        .select("id, key, module, label_ar")
-        .order("module", { ascending: true }),
-      admin.from("role_permissions").select("role_id, permission_id"),
-    ]);
+  const [
+    profilesRes,
+    authUsersRes,
+    rolesRes,
+    permsRes,
+    rolePermsRes,
+    deletionRes,
+  ] = await Promise.all([
+    admin
+      .from("profiles")
+      .select(
+        "id, full_name, role_id, is_teacher, teacher_title_ar, is_suspended, created_at"
+      )
+      .is("deleted_at", null)
+      .order("created_at", { ascending: false }),
+    admin.auth.admin.listUsers({ page: 1, perPage: 500 }),
+    admin
+      .from("roles")
+      .select("id, slug, name_ar, name_en, description, is_system")
+      .is("deleted_at", null)
+      .order("is_system", { ascending: false }),
+    admin
+      .from("permissions")
+      .select("id, key, module, label_ar")
+      .order("module", { ascending: true }),
+    admin.from("role_permissions").select("role_id, permission_id"),
+    admin
+      .from("account_deletion_requests")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(100),
+  ]);
 
   const emailMap = new Map(
     (authUsersRes.data?.users ?? []).map((u) => [u.id, u.email ?? ""])
@@ -74,11 +86,29 @@ export default async function AdminUsersPage() {
     labelAr: p.label_ar,
   }));
 
+  const nameMap = new Map(
+    (profilesRes.data ?? []).map((p) => [p.id, p.full_name])
+  );
+  const deletionRequests: AdminDeletionRequestRow[] = (
+    deletionRes.data ?? []
+  ).map((req) => ({
+    id: req.id,
+    userId: req.user_id,
+    userName: nameMap.get(req.user_id) ?? "حساب محذوف أو معلّق",
+    userEmail: emailMap.get(req.user_id) ?? "",
+    reason: req.reason,
+    status: req.status as AdminDeletionRequestRow["status"],
+    adminNotes: req.admin_notes ?? "",
+    createdAt: req.created_at,
+    reviewedAt: req.reviewed_at,
+  }));
+
   return (
     <UsersRolesClient
       users={users}
       roles={roles}
       permissions={permissions}
+      deletionRequests={deletionRequests}
       currentRealUserId={ctx.realUser.userId}
       isSuperAdmin={ctx.realUser.roleSlug === "super_admin"}
       canWriteUsers={hasPermission(ctx.effectiveUser, "users.write")}
