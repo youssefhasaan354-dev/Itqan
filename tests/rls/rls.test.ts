@@ -3286,15 +3286,14 @@ describe("Supabase RLS Security Suite", () => {
       expect(anonSeePub ?? []).toHaveLength(1);
       expect(stuInsertPlanErr).not.toBeNull();
 
-      // 5) Two-student export data isolation proof on RLS client
+      // 5) Two-student export data isolation proof on RLS client (independent of populated Quran rows so fresh CI DBs work too)
       const [bmA, bmB, nfA, nfB] = await Promise.all([
         adminService
           .from("bookmarks")
           .insert({
             user_id: studentA.id,
-            target_type: "ayah",
-            surah_number: 1,
-            ayah_number: 2,
+            target_type: "mushaf_page",
+            mushaf_page: 1,
             label_ar: `A-${runTag}`,
           })
           .select("id")
@@ -3303,9 +3302,8 @@ describe("Supabase RLS Security Suite", () => {
           .from("bookmarks")
           .insert({
             user_id: studentB.id,
-            target_type: "ayah",
-            surah_number: 1,
-            ayah_number: 3,
+            target_type: "mushaf_page",
+            mushaf_page: 2,
             label_ar: `B-${runTag}`,
           })
           .select("id")
@@ -3329,6 +3327,10 @@ describe("Supabase RLS Security Suite", () => {
           .select("id")
           .single(),
       ]);
+      expect(bmA.error).toBeNull();
+      expect(bmB.error).toBeNull();
+      expect(nfA.error).toBeNull();
+      expect(nfB.error).toBeNull();
       bookmarkAId = bmA.data?.id ?? null;
       bookmarkBId = bmB.data?.id ?? null;
       notifAId = nfA.data?.id ?? null;
