@@ -1,4 +1,20 @@
+import fs from "node:fs";
+import path from "node:path";
+import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "@playwright/test";
+
+function readLocalEnvFallback(): Record<string, string> {
+  const out: Record<string, string> = {};
+  const p = path.join(process.cwd(), ".env.local");
+  if (!fs.existsSync(p)) return out;
+  for (const line of fs.readFileSync(p, "utf8").split(/\r?\n/)) {
+    const m = line.match(/^\s*([A-Za-z0-9_]+)\s*=\s*(.*)\s*$/);
+    if (m?.[1] && m[2] !== undefined) {
+      out[m[1]] = m[2].replace(/^['"]|['"]$/g, "");
+    }
+  }
+  return out;
+}
 
 test.describe("Prompt 2.9: Mushaf Reader Polish, Width Overflow 360-1920, & Installable PWA", () => {
   test("validates /manifest.webmanifest and /api/pwa/config cleanly", async ({
@@ -164,5 +180,108 @@ test.describe("Prompt 2.9: Mushaf Reader Polish, Width Overflow 360-1920, & Inst
     expect(unregisteredCount).toBe(0);
 
     await context.close();
+  });
+
+  test("Step 0: authenticated /mushaf navigation shows user bookmarks instead of stale anonymous cached copy", async ({
+    browser,
+    isMobile,
+  }) => {
+    test.skip(
+      isMobile,
+      "SW auth cache regression verified on desktop chromium"
+    );
+    test.setTimeout(90000);
+
+    const fileEnv = readLocalEnvFallback();
+    const supaUrl =
+      process.env.TEST_SUPABASE_URL ??
+      process.env.NEXT_PUBLIC_SUPABASE_URL ??
+      fileEnv.NEXT_PUBLIC_SUPABASE_URL;
+    const svcKey =
+      process.env.TEST_SUPABASE_SERVICE_ROLE_KEY ??
+      process.env.SUPABASE_SERVICE_ROLE_KEY ??
+      fileEnv.SUPABASE_SERVICE_ROLE_KEY;
+    if (process.env.ALLOW_TEST_USERS !== "true" || !supaUrl || !svcKey) {
+      throw new Error(
+        "ALLOW_TEST_USERS=true and Supabase env vars are required for SW auth regression test."
+      );
+    }
+
+    const admin = createClient(supaUrl, svcKey, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    });
+    const { data: stuRole } = await admin
+      .from("roles")
+      .select("id")
+      .eq("slug", "student")
+      .single();
+
+    const email = `rls_sw_repro_${Date.now()}@example.test`;
+    const password = `SwRepro!${Date.now()}Aa1`;
+    let userId: string | null = null;
+
+    const context = await browser.newContext({ serviceWorkers: "allow" });
+    const page = await context.newPage();
+
+    try {
+      const { data: created } = await admin.auth.admin.createUser({
+        email,
+        password,
+        email_confirm: true,
+        user_metadata: { full_name: "طالب التحقق من الكاش" },
+      });
+      userId = created.user?.id ?? null;
+      if (!userId || !stuRole)
+        throw new Error("Failed creating throwaway user");
+
+      await admin.from("profiles").upsert({
+        id: userId,
+        full_name: "طالب التحقق من الكاش",
+        role_id: stuRole.id,
+        is_teacher: false,
+        is_suspended: false,
+      });
+
+      await admin.from("bookmarks").insert({
+        user_id: userId,
+        target_type: "ayah",
+        surah_number: 1,
+        ayah_number: 1,
+        mushaf_page: 1,
+        label_ar: "علامة الفاتحة ١",
+      });
+
+      // 1) Visit /mushaf anonymously -> SW installs & caches anonymous page
+      await page.goto("/mushaf?page=1");
+      await page.evaluate(async () => {
+        await navigator.serviceWorker.ready;
+      });
+      await page.reload({ waitUntil: "networkidle" });
+      await expect(
+        page.getByText("سجّل لحفظ العلامات والملاحظات")
+      ).toBeVisible();
+
+      // 2) Log in via /login cleanly in the same browser context (with SW active)
+      await page.goto("/login", { waitUntil: "networkidle" });
+      await page.locator('input[type="email"]').fill(email);
+      await page.locator('input[type="password"]').fill(password);
+      await page.locator('button[type="submit"]').click();
+      await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+
+      // 3) Return to /mushaf?page=1 -> MUST receive fresh authenticated SSR showing bookmarks!
+      await page.goto("/mushaf?page=1", { waitUntil: "networkidle" });
+      await expect(page.getByText("علاماتك المرجعية")).toBeVisible({
+        timeout: 8000,
+      });
+      await expect(page.getByText("علامة الفاتحة ١")).toBeVisible();
+      await expect(page.getByText("سجّل لحفظ العلامات والملاحظات")).toHaveCount(
+        0
+      );
+    } finally {
+      if (userId) {
+        await admin.auth.admin.deleteUser(userId).catch(() => {});
+      }
+      await context.close();
+    }
   });
 });
