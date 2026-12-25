@@ -47,6 +47,8 @@ export const recitationSetFormSchema = z
       .max(160)
       .regex(/^[a-z0-9/_-]+$/i, "بادئة التخزين تقبل حروفاً وأرقاماً و / - _ فقط"),
     rightsSourceText: z.string().trim().max(600).optional().default(""),
+    offlineAllowed: z.boolean().optional().default(false),
+    displayOrder: z.coerce.number().int().min(0).max(999).optional().default(0),
     status: contentStatusSchema.default("draft"),
   })
   .superRefine((d, ctx) => {

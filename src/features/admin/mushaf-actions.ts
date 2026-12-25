@@ -230,6 +230,13 @@ export async function upsertMushafEditionAction(
 
     if (!beforeRow) return { ok: false, error: "الطبعة غير موجودة." };
 
+    if (input.isDefault) {
+      await admin
+        .from("mushaf_editions")
+        .update({ is_default: false })
+        .neq("id", input.id);
+    }
+
     const payload = {
       riwaya_id: input.riwayaId,
       slug: input.slug,
@@ -243,6 +250,9 @@ export async function upsertMushafEditionAction(
       expected_surah_count: input.expectedSurahCount,
       expected_ayah_count: input.expectedAyahCount,
       script_font_asset: input.scriptFontAsset,
+      font_license_text: input.fontLicenseText ?? "",
+      is_default: input.isDefault ?? false,
+      display_order: input.displayOrder ?? 0,
     };
 
     const { error } = await admin
@@ -279,6 +289,10 @@ export async function upsertMushafEditionAction(
     };
   }
 
+  if (input.isDefault) {
+    await admin.from("mushaf_editions").update({ is_default: false });
+  }
+
   const payload = {
     riwaya_id: input.riwayaId,
     slug: input.slug,
@@ -292,6 +306,9 @@ export async function upsertMushafEditionAction(
     expected_surah_count: input.expectedSurahCount,
     expected_ayah_count: input.expectedAyahCount,
     script_font_asset: input.scriptFontAsset,
+    font_license_text: input.fontLicenseText ?? "",
+    is_default: input.isDefault ?? false,
+    display_order: input.displayOrder ?? 0,
     status: "draft" as const,
     created_by: auth.ctx.realUser.userId,
   };
@@ -342,7 +359,8 @@ export async function verifyAndPublishEditionAction(
     };
   }
 
-  const { editionId, targetStatus, verifiedBy } = parsed.data;
+  const { editionId, targetStatus, verifiedBy, sampleVerifiedNote } =
+    parsed.data;
   const admin = createSupabaseAdminClient();
   const { data: beforeRow } = await admin
     .from("mushaf_editions")
@@ -352,6 +370,24 @@ export async function verifyAndPublishEditionAction(
     .maybeSingle();
 
   if (!beforeRow) return { ok: false, error: "الطبعة غير موجودة." };
+
+  if (
+    targetStatus !== "draft" &&
+    beforeRow.script_font_asset === "custom-font"
+  ) {
+    if (!beforeRow.font_storage_path) {
+      return {
+        ok: false,
+        error: "يجب رفع ملف خط (.woff2) للطبعة المخصصة قبل اعتمادها أو نشرها.",
+      };
+    }
+    if ((beforeRow.font_license_text ?? "").trim().length < 5) {
+      return {
+        ok: false,
+        error: "يجب تعبئة ترخيص الخط المخصص (٥ أحرف فأكثر) قبل الاعتماد.",
+      };
+    }
+  }
 
   if (targetStatus === "published") {
     if (beforeRow.current_import_version < 1) {
@@ -381,6 +417,7 @@ export async function verifyAndPublishEditionAction(
           status: targetStatus,
           verified_by: verifiedBy.trim(),
           verified_at: new Date().toISOString(),
+          sample_verified_note: sampleVerifiedNote.trim(),
         };
 
   const { error } = await admin
@@ -407,6 +444,49 @@ export async function verifyAndPublishEditionAction(
 
   revalidateMushafRoutes();
   return { ok: true, data: undefined, message: "تم تحديث حالة الطبعة بنجاح." };
+}
+
+export async function bumpEditionCacheVersionAction(
+  editionId: string
+): Promise<ActionResult<{ cacheVersion: number }>> {
+  const auth = await assertActionPermission("mushaf.write");
+  if (!auth.ok) return { ok: false, error: auth.error };
+  if (!z.string().uuid().safeParse(editionId).success) {
+    return { ok: false, error: "معرّف الطبعة غير صالح." };
+  }
+
+  const admin = createSupabaseAdminClient();
+  const { data: beforeRow } = await admin
+    .from("mushaf_editions")
+    .select("id, cache_version")
+    .eq("id", editionId)
+    .is("deleted_at", null)
+    .maybeSingle();
+  if (!beforeRow) return { ok: false, error: "الطبعة غير موجودة." };
+
+  const nextVersion = (beforeRow.cache_version ?? 1) + 1;
+  const { error } = await admin
+    .from("mushaf_editions")
+    .update({ cache_version: nextVersion })
+    .eq("id", editionId);
+  if (error) return { ok: false, error: "تعذر تحديث رقم نسخة الكاش." };
+
+  await writeAuditLog({
+    actorId: auth.ctx.realUser.userId,
+    impersonatorId: auth.ctx.isImpersonating ? auth.ctx.realUser.userId : null,
+    action: "bump_cache_version",
+    entityType: "mushaf_editions",
+    entityId: editionId,
+    beforeData: { cache_version: beforeRow.cache_version },
+    afterData: { cache_version: nextVersion },
+  });
+
+  revalidateMushafRoutes();
+  return {
+    ok: true,
+    data: { cacheVersion: nextVersion },
+    message: `تمت ترقية نسخة الكاش إلى v${nextVersion}.`,
+  };
 }
 
 export async function dryRunImportEditionAction(

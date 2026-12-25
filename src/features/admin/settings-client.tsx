@@ -716,6 +716,90 @@ export function SettingsClient({
         </div>
       </section>
 
+      {/* PWA & Offline Reading Controls */}
+      <section className="space-y-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-6">
+        <div>
+          <h2 className="font-display text-lg font-bold text-[var(--accent-gold)]">
+            التطبيق القابل للتثبيت (PWA) والقراءة دون إنترنت
+          </h2>
+          <p className="mt-1 text-xs text-[var(--text-muted)]">
+            تحكّم في تثبيت التطبيق على الجوال وسطح المكتب، وتنزيل باقات المصحف
+            والصوتيات المصرّح بها، ومفتاح الإيقاف الطارئ.
+          </p>
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-2">
+          <div>
+            <label
+              htmlFor="pwaManifestName"
+              className="mb-1 block text-xs font-medium"
+            >
+              اسم التطبيق في Manifest (اختياري)
+            </label>
+            <input
+              id="pwaManifestName"
+              type="text"
+              placeholder={form.watch("platformNameAr") || "أثر القرآن"}
+              {...form.register("pwaManifestName")}
+              className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3.5 py-2 text-sm"
+            />
+          </div>
+          <div>
+            <label
+              htmlFor="pwaManifestShortName"
+              className="mb-1 block text-xs font-medium"
+            >
+              الاسم المختصر لأيقونة الشاشة (اختياري)
+            </label>
+            <input
+              id="pwaManifestShortName"
+              type="text"
+              placeholder="أثر القرآن"
+              {...form.register("pwaManifestShortName")}
+              className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3.5 py-2 text-sm"
+            />
+          </div>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="flex items-center gap-3 rounded-xl bg-[var(--bg-primary)] p-3 text-sm">
+            <input type="checkbox" {...form.register("pwaEnabled")} />
+            <span>تفعيل تطبيق الويب التقدمي (PWA)</span>
+          </label>
+          <label className="flex items-center gap-3 rounded-xl bg-[var(--bg-primary)] p-3 text-sm">
+            <input
+              type="checkbox"
+              {...form.register("pwaInstallPromptEnabled")}
+            />
+            <span>إظهار زر تثبيت التطبيق ودليل iOS في الشريط والمصحف</span>
+          </label>
+          <label className="flex items-center gap-3 rounded-xl bg-[var(--bg-primary)] p-3 text-sm">
+            <input
+              type="checkbox"
+              {...form.register("pwaOfflinePacksEnabled")}
+            />
+            <span>السماح للمستخدمين بتحميل باقات نصوص المصحف دون إنترنت</span>
+          </label>
+          <label className="flex items-center gap-3 rounded-xl bg-[var(--bg-primary)] p-3 text-sm">
+            <input
+              type="checkbox"
+              {...form.register("pwaAudioOfflineEnabled")}
+            />
+            <span>
+              السماح بتحميل السور الصوتية للقراء المصرّح لمجموعاتهم فقط
+            </span>
+          </label>
+          <label className="flex items-center gap-3 rounded-xl border border-red-500/40 bg-red-500/10 p-3.5 text-sm font-semibold text-red-700 sm:col-span-2 dark:text-red-300">
+            <input type="checkbox" {...form.register("pwaKillSwitch")} />
+            <span>
+              مفتاح الإيقاف الطارئ (PWA Kill Switch): عند التفعيل يلغي تسجيل
+              عامل الخدمة (Service Worker) ويمسح الذاكرة المؤقتة تلقائياً في
+              الزيارة التالية
+            </span>
+          </label>
+        </div>
+      </section>
+
       <div className="flex justify-end">
         <button
           type="submit"

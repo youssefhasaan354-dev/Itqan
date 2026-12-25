@@ -84,6 +84,13 @@ export default async function AdminSettingsPage() {
           row?.motion_level === "off" || row?.motion_level === "reduced"
             ? row.motion_level
             : "full",
+        pwaEnabled: row?.pwa_enabled !== false,
+        pwaOfflinePacksEnabled: row?.pwa_offline_packs_enabled !== false,
+        pwaAudioOfflineEnabled: row?.pwa_audio_offline_enabled !== false,
+        pwaInstallPromptEnabled: row?.pwa_install_prompt_enabled !== false,
+        pwaKillSwitch: row?.pwa_kill_switch === true,
+        pwaManifestName: row?.pwa_manifest_name ?? "",
+        pwaManifestShortName: row?.pwa_manifest_short_name ?? "",
       }}
       initialAssetUrls={{
         logoLight: buildUrl(publicView?.logo_light_path),

@@ -71,6 +71,22 @@ export async function middleware(request: NextRequest) {
     return applyPreviewRobotsHeader(NextResponse.redirect(loginUrl));
   }
 
+  const hasSupabaseSessionCookie = request.cookies
+    .getAll()
+    .some((c) => c.name.startsWith("sb-"));
+
+  if (
+    user ||
+    hasSupabaseSessionCookie ||
+    isProtected ||
+    pathname.startsWith("/orders")
+  ) {
+    response.headers.set("X-Athar-Auth", "1");
+    response.headers.set("Cache-Control", "private, no-store, max-age=0");
+  } else {
+    response.headers.set("X-Athar-Auth", "0");
+  }
+
   return applyPreviewRobotsHeader(response);
 }
 

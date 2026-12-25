@@ -42,6 +42,14 @@ export interface MushafJuzStart {
   verseKey: string;
 }
 
+export interface MushafHizbStart {
+  hizb: number;
+  page: number;
+  surahNumber: number;
+  ayahNumber: number;
+  verseKey: string;
+}
+
 export interface MushafReciterInfo {
   id: string;
   slug: string;
@@ -51,6 +59,9 @@ export interface MushafReciterInfo {
   setId?: string | null;
   granularity?: "ayah_files" | "surah_files";
   coveredSurahsCount?: number;
+  offlineAllowed?: boolean;
+  displayOrder?: number;
+  cacheVersion?: number;
 }
 
 export interface PublishedRiwayaOption {
@@ -72,6 +83,14 @@ export interface PublishedEditionOption {
   pagesCount: number;
   linesPerPage: number;
   scriptFontAsset: string;
+  fontUrl: string | null;
+  fontLicenseText: string;
+  isDefault: boolean;
+  displayOrder: number;
+  cacheVersion: number;
+  verifiedBy: string | null;
+  verifiedAt: string | null;
+  manifestChecksum: string | null;
   isBuiltInDefault: boolean;
 }
 

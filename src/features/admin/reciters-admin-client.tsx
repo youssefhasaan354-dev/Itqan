@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { EmptyState } from "@/components/shared/empty-state";
 import {
+  bumpRecitationSetCacheVersionAction,
   deleteRecitationFileAction,
   finalizeRecitationAudioUploadAction,
   importRecitationTimingsAction,
@@ -68,6 +69,9 @@ export interface AdminRecitationSetRow {
   storageProvider: "supabase" | "r2" | "bunny" | "external_cdn";
   storagePrefix: string;
   rightsSourceText: string;
+  offlineAllowed: boolean;
+  displayOrder: number;
+  cacheVersion: number;
   status: "draft" | "published" | "scheduled" | "archived";
   deletedAt: string | null;
 }
@@ -141,6 +145,8 @@ export function RecitersAdminClient({
   >("ayah_files");
   const [setPrefix, setSetPrefix] = useState("");
   const [setRights, setSetRights] = useState("");
+  const [setOfflineAllowed, setSetOfflineAllowed] = useState(false);
+  const [setDisplayOrder, setSetDisplayOrder] = useState(0);
   const [setStatus, setSetStatus] = useState<
     "draft" | "published" | "archived"
   >("draft");
@@ -268,6 +274,8 @@ export function RecitersAdminClient({
         storageProvider: "supabase",
         storagePrefix: setPrefix,
         rightsSourceText: setRights,
+        offlineAllowed: setOfflineAllowed,
+        displayOrder: setDisplayOrder,
         status: setStatus,
       });
       if (!res.ok) {
@@ -279,6 +287,8 @@ export function RecitersAdminClient({
       setSetTitleAr("");
       setSetPrefix("");
       setSetRights("");
+      setSetOfflineAllowed(false);
+      setSetDisplayOrder(0);
       router.refresh();
     });
   }
@@ -763,6 +773,27 @@ export function RecitersAdminClient({
               onChange={(e) => setSetRights(e.target.value)}
               className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-xs"
             />
+            <div className="flex flex-wrap items-center gap-3 sm:col-span-2 lg:col-span-3">
+              <input
+                type="number"
+                min={0}
+                placeholder="الترتيب"
+                value={setDisplayOrder}
+                onChange={(e) => setSetDisplayOrder(Number(e.target.value))}
+                className="w-24 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-2 text-xs"
+              />
+              <label className="flex items-center gap-2 text-xs font-medium">
+                <input
+                  type="checkbox"
+                  checked={setOfflineAllowed}
+                  onChange={(e) => setSetOfflineAllowed(e.target.checked)}
+                />
+                <span>
+                  السماح بتحميل السور دون إنترنت (`offline_allowed` — يُفعّل فقط
+                  بعد تأكيد حقوق التوزيع)
+                </span>
+              </label>
+            </div>
             <button
               type="submit"
               disabled={isPending}
@@ -791,13 +822,34 @@ export function RecitersAdminClient({
                     <p className="text-xs text-[var(--text-muted)]">
                       النمط: {s.style} · الملفات:{" "}
                       {s.granularity === "ayah_files" ? "لكل آية" : "لكل سورة"}{" "}
-                      · الحالة: {s.status}
+                      · الحالة: {s.status} · تحميل أوفلاين:{" "}
+                      {s.offlineAllowed ? "مصرّح" : "معطّل افتراضياً"} · كاش: v
+                      {s.cacheVersion}
                     </p>
                     <p className="text-[11px] text-[var(--text-muted)]">
                       الحقوق: {s.rightsSourceText || "غير محددة بعد"}
                     </p>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={isPending}
+                      onClick={() =>
+                        startTransition(async () => {
+                          const res = await bumpRecitationSetCacheVersionAction(
+                            s.id
+                          );
+                          setFeedback({
+                            type: res.ok ? "ok" : "err",
+                            text: res.ok ? res.message : res.error,
+                          });
+                          router.refresh();
+                        })
+                      }
+                      className="rounded-lg border border-[var(--border-subtle)] px-2.5 py-1 text-xs"
+                    >
+                      +١ الكاش
+                    </button>
                     <button
                       type="button"
                       onClick={() => {
@@ -810,6 +862,8 @@ export function RecitersAdminClient({
                         setSetGranularity(s.granularity);
                         setSetPrefix(s.storagePrefix);
                         setSetRights(s.rightsSourceText);
+                        setSetOfflineAllowed(s.offlineAllowed);
+                        setSetDisplayOrder(s.displayOrder);
                         setSetStatus(
                           s.status === "scheduled" ? "draft" : s.status
                         );

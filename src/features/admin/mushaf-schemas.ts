@@ -44,6 +44,9 @@ export const mushafEditionFormSchema = z.object({
   scriptFontAsset: z
     .enum(["uthmanic-hafs", "ibm-arabic", "custom-font"])
     .default("uthmanic-hafs"),
+  fontLicenseText: z.string().trim().max(2000).optional().default(""),
+  isDefault: z.boolean().optional().default(false),
+  displayOrder: z.coerce.number().int().min(0).max(999).optional().default(0),
 });
 
 export const verifyEditionStatusSchema = z
@@ -51,6 +54,7 @@ export const verifyEditionStatusSchema = z
     editionId: z.string().uuid(),
     targetStatus: z.enum(["draft", "verified", "published"]),
     verifiedBy: z.string().trim().max(120).optional().default(""),
+    sampleVerifiedNote: z.string().trim().max(400).optional().default(""),
   })
   .superRefine((d, ctx) => {
     if (d.targetStatus !== "draft" && d.verifiedBy.trim().length < 2) {
@@ -59,6 +63,14 @@ export const verifyEditionStatusSchema = z
         path: ["verifiedBy"],
         message:
           "يجب تسجيل اسم المراجع البشري المسؤول قبل اعتماد الطبعة أو نشرها.",
+      });
+    }
+    if (d.targetStatus !== "draft" && d.sampleVerifiedNote.trim().length < 3) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["sampleVerifiedNote"],
+        message:
+          "يجب تأكيد فحص عينة النص المعروض بالخط الفعلي قبل الاعتماد أو النشر.",
       });
     }
   });

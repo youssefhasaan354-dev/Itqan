@@ -41,6 +41,13 @@ export interface SiteConfig {
   defaultVideoOpenMode: VideoOpenMode;
   videoCompletionThresholdPct: number;
   motionLevel: MotionLevel;
+  pwaEnabled: boolean;
+  pwaOfflinePacksEnabled: boolean;
+  pwaAudioOfflineEnabled: boolean;
+  pwaInstallPromptEnabled: boolean;
+  pwaKillSwitch: boolean;
+  pwaManifestName: string;
+  pwaManifestShortName: string;
 }
 
 /**
@@ -70,6 +77,13 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
   defaultVideoOpenMode: "embed",
   videoCompletionThresholdPct: 80,
   motionLevel: "full",
+  pwaEnabled: true,
+  pwaOfflinePacksEnabled: true,
+  pwaAudioOfflineEnabled: true,
+  pwaInstallPromptEnabled: true,
+  pwaKillSwitch: false,
+  pwaManifestName: "",
+  pwaManifestShortName: "",
 };
 
 export function isVisibilityEnabled(

@@ -1,6 +1,7 @@
 import "server-only";
 
 import { unstable_cache } from "next/cache";
+import { getPublicEnv } from "@/config/env";
 import { isDatabaseEnvReady } from "@/config/public-env";
 import { CANONICAL_JUZ_COUNT } from "./canonical";
 import {
@@ -13,6 +14,7 @@ import {
   type AudioSegmentEntry,
   type MadaniLineSlot,
   type MushafAyahRecord,
+  type MushafHizbStart,
   type MushafJuzStart,
   type MushafReciterInfo,
   type MushafSurahMeta,
@@ -35,6 +37,7 @@ export {
   type AudioSegmentEntry,
   type MadaniLineSlot,
   type MushafAyahRecord,
+  type MushafHizbStart,
   type MushafJuzStart,
   type MushafReciterInfo,
   type MushafSurahMeta,
@@ -63,8 +66,27 @@ export const BUILTIN_HAFS_EDITION: PublishedEditionOption = {
   pagesCount: 604,
   linesPerPage: 15,
   scriptFontAsset: "uthmanic-hafs",
+  fontUrl: "/fonts/uthmanic-hafs.woff2",
+  fontLicenseText: "KFGQPC Uthmanic Hafs (المعتمد لطبعة المدينة ١٤٢١هـ)",
+  isDefault: true,
+  displayOrder: 0,
+  cacheVersion: 1,
+  verifiedBy: "فريق التحقق التلقائي + AlQuran Cloud",
+  verifiedAt: null,
+  manifestChecksum: null,
   isBuiltInDefault: true,
 };
+
+export function buildMushafFontUrl(
+  storagePath: string | null | undefined
+): string | null {
+  if (!storagePath) return null;
+  const supaUrl = getPublicEnv().NEXT_PUBLIC_SUPABASE_URL;
+  if (!supaUrl) return null;
+  const cleanBase = supaUrl.replace(/\/+$/, "");
+  const cleanPath = storagePath.replace(/^\/+/, "");
+  return `${cleanBase}/storage/v1/object/public/mushaf-fonts/${cleanPath}`;
+}
 
 async function fetchAllAyahSearchRows(
   admin: ReturnType<typeof createSupabaseAdminClient>
@@ -75,6 +97,7 @@ async function fetchAllAyahSearchRows(
     ayah_number: number;
     verse_key: string;
     juz: number;
+    hizb: number;
     page: number;
     text_uthmani: string;
     text_imlaei_simple: string;
@@ -94,7 +117,7 @@ async function fetchAllAyahSearchRows(
       admin
         .from("ayahs")
         .select(
-          "id, surah_number, ayah_number, verse_key, juz, page, text_uthmani, text_imlaei_simple"
+          "id, surah_number, ayah_number, verse_key, juz, hizb, page, text_uthmani, text_imlaei_simple"
         )
         .order("id", { ascending: true })
         .range(from, to)
@@ -108,6 +131,7 @@ const getCachedMushafCatalogData = unstable_cache(
   async (): Promise<{
     surahs: MushafSurahMeta[];
     juzStarts: MushafJuzStart[];
+    hizbStarts: MushafHizbStart[];
     bismillahText: string;
     reciters: MushafReciterInfo[];
   }> => {
@@ -151,6 +175,8 @@ const getCachedMushafCatalogData = unstable_cache(
 
     const seenJuz = new Set<number>();
     const juzStarts: MushafJuzStart[] = [];
+    const seenHizb = new Set<number>();
+    const hizbStarts: MushafHizbStart[] = [];
     for (const row of allAyahs) {
       if (!seenJuz.has(row.juz)) {
         seenJuz.add(row.juz);
@@ -161,7 +187,19 @@ const getCachedMushafCatalogData = unstable_cache(
           ayahNumber: row.ayah_number,
           verseKey: row.verse_key,
         });
-        if (seenJuz.size === CANONICAL_JUZ_COUNT) break;
+      }
+      if (row.hizb >= 1 && row.hizb <= 60 && !seenHizb.has(row.hizb)) {
+        seenHizb.add(row.hizb);
+        hizbStarts.push({
+          hizb: row.hizb,
+          page: row.page,
+          surahNumber: row.surah_number,
+          ayahNumber: row.ayah_number,
+          verseKey: row.verse_key,
+        });
+      }
+      if (seenJuz.size === CANONICAL_JUZ_COUNT && seenHizb.size === 60) {
+        break;
       }
     }
 
@@ -174,16 +212,20 @@ const getCachedMushafCatalogData = unstable_cache(
       setId: null,
       granularity: "ayah_files",
       coveredSurahsCount: 114,
+      offlineAllowed: false,
+      displayOrder: 0,
+      cacheVersion: 1,
     }));
 
     return {
       surahs,
       juzStarts,
+      hizbStarts,
       bismillahText: basmalahRes.data?.text_uthmani ?? "",
       reciters,
     };
   },
-  ["mushaf-catalog-v3"],
+  ["mushaf-catalog-v4"],
   { revalidate: 86400 }
 );
 
@@ -219,16 +261,20 @@ export async function getPublishedMultiRiwayaCatalog(): Promise<{
       supabase
         .from("mushaf_editions")
         .select(
-          "id, riwaya_id, slug, name_ar, layout_source, pages_count, lines_per_page, script_font_asset"
+          "id, riwaya_id, slug, name_ar, layout_source, pages_count, lines_per_page, script_font_asset, font_storage_path, font_license_text, is_default, display_order, cache_version, verified_by, verified_at, manifest_checksum"
         )
         .eq("status", "published")
         .is("deleted_at", null)
+        .order("display_order", { ascending: true })
         .order("created_at", { ascending: true }),
       supabase
         .from("recitation_sets")
-        .select("id, reciter_id, riwaya_id, title_ar, style, granularity")
+        .select(
+          "id, reciter_id, riwaya_id, title_ar, style, granularity, offline_allowed, display_order, cache_version"
+        )
         .eq("status", "published")
-        .is("deleted_at", null),
+        .is("deleted_at", null)
+        .order("display_order", { ascending: true }),
       supabase
         .from("reciters")
         .select("id, slug, name_ar, style_ar, supports_word_sync")
@@ -269,6 +315,19 @@ export async function getPublishedMultiRiwayaCatalog(): Promise<{
         pagesCount: e.pages_count,
         linesPerPage: e.lines_per_page,
         scriptFontAsset: e.script_font_asset,
+        fontUrl:
+          e.script_font_asset === "custom-font"
+            ? buildMushafFontUrl(e.font_storage_path)
+            : e.script_font_asset === "uthmanic-hafs"
+              ? "/fonts/uthmanic-hafs.woff2"
+              : null,
+        fontLicenseText: e.font_license_text ?? "",
+        isDefault: e.is_default === true,
+        displayOrder: e.display_order ?? 0,
+        cacheVersion: e.cache_version ?? 1,
+        verifiedBy: e.verified_by ?? null,
+        verifiedAt: e.verified_at ?? null,
+        manifestChecksum: e.manifest_checksum ?? null,
         isBuiltInDefault: false,
       });
     }
@@ -294,6 +353,9 @@ export async function getPublishedMultiRiwayaCatalog(): Promise<{
         granularity:
           s.granularity === "surah_files" ? "surah_files" : "ayah_files",
         coveredSurahsCount: coverageCountBySetId.get(s.id) ?? 0,
+        offlineAllowed: s.offline_allowed === true,
+        displayOrder: s.display_order ?? 0,
+        cacheVersion: s.cache_version ?? 1,
       });
       recitersByRiwayaSlug[rSlug] = list;
     }
@@ -311,20 +373,40 @@ export async function getPublishedMultiRiwayaCatalog(): Promise<{
 export async function getMushafCatalogData(): Promise<{
   surahs: MushafSurahMeta[];
   juzStarts: MushafJuzStart[];
+  hizbStarts: MushafHizbStart[];
   bismillahText: string;
   reciters: MushafReciterInfo[];
+  hasPublishedTafsir: boolean;
   loadError: string | null;
 }> {
   try {
     const data = await getCachedMushafCatalogData();
-    return { ...data, loadError: null };
+    let hasPublishedTafsir = false;
+    try {
+      const supabase = await createSupabaseServerClient();
+      if (supabase) {
+        const { data: tafsirTrack } = await supabase
+          .from("tracks")
+          .select("id")
+          .eq("slug", "tafseer-muyassar")
+          .eq("status", "published")
+          .is("deleted_at", null)
+          .maybeSingle();
+        hasPublishedTafsir = Boolean(tafsirTrack);
+      }
+    } catch {
+      hasPublishedTafsir = false;
+    }
+    return { ...data, hasPublishedTafsir, loadError: null };
   } catch (err) {
     console.error("[mushaf] getMushafCatalogData error:", err);
     return {
       surahs: [],
       juzStarts: [],
+      hizbStarts: [],
       bismillahText: "",
       reciters: [],
+      hasPublishedTafsir: false,
       loadError: "تعذر الاتصال بقاعدة البيانات لتحميل فهرس المصحف الشريف.",
     };
   }
@@ -484,13 +566,17 @@ export async function getMushafPageData(
       hizb: 1,
       page: row.page,
       sajdah: null,
-      words: [],
+      words: parseWordsMeta(row.words_meta),
     }));
+
+    const madaniLines = ayahs.some((a) => a.words.length > 0)
+      ? buildMadaniPageLines(ayahs, surahsMap, catalog.bismillahText)
+      : [];
 
     return {
       page: boundedPage,
       ayahs,
-      madaniLines: [],
+      madaniLines,
       loadError: catalog.loadError,
     };
   }
@@ -545,10 +631,33 @@ export async function getMushafPageData(
 
 export async function resolveSurahAyahPage(
   surahNumber: number,
-  ayahNumber = 1
+  ayahNumber = 1,
+  editionSlug = "hafs-default"
 ): Promise<number> {
   const supabase = await createSupabaseServerClient();
   if (!supabase) return 1;
+
+  if (editionSlug && editionSlug !== "hafs-default") {
+    const { data: ed } = await supabase
+      .from("mushaf_editions")
+      .select("id, current_import_version")
+      .eq("slug", editionSlug)
+      .eq("status", "published")
+      .is("deleted_at", null)
+      .maybeSingle();
+    if (ed) {
+      const { data: edAyah } = await supabase
+        .from("edition_ayahs")
+        .select("page")
+        .eq("edition_id", ed.id)
+        .eq("import_version", ed.current_import_version)
+        .eq("surah_number", surahNumber)
+        .eq("ayah_number", ayahNumber)
+        .maybeSingle();
+      if (edAyah?.page) return edAyah.page;
+    }
+  }
+
   const { data } = await supabase
     .from("ayahs")
     .select("page")

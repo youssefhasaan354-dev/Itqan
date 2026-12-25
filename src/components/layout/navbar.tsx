@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { BrandLogo } from "@/components/shared/brand-logo";
+import { PwaInstallButton } from "@/components/pwa/pwa-manager";
 import { isVisibilityEnabled, type SiteConfig } from "@/config/site";
 import { MobileNavDrawer, type NavLinkItem } from "./mobile-nav-drawer";
 import { ThemeToggle } from "./theme-toggle";
@@ -79,6 +80,7 @@ export async function Navbar({
         )}
 
         <div className="flex items-center gap-2 sm:gap-3">
+          {envReady && <PwaInstallButton compact />}
           <ThemeToggle />
           {envReady &&
             (isAuthenticated ? (

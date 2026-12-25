@@ -10,6 +10,7 @@ import { MotionProvider } from "@/components/providers/motion-provider";
 import { RouteTransitionShell } from "@/components/motion/sacred-motion";
 import { QueryProvider } from "@/components/providers/query-provider";
 import { ThemeProvider } from "@/components/providers/theme-provider";
+import { PwaProvider } from "@/components/pwa/pwa-manager";
 import {
   getPublicEnv,
   isDatabaseEnvReady,
@@ -171,25 +172,33 @@ export default async function RootLayout({
         <NextIntlClientProvider locale={locale} messages={messages}>
           <ThemeProvider>
             <QueryProvider>
-              <MotionProvider motionLevel={siteConfig.motionLevel}>
-                {authCtx?.isImpersonating && (
-                  <ImpersonationBanner
-                    targetName={authCtx.effectiveUser.fullName}
-                    targetEmail={authCtx.effectiveUser.email}
-                    targetRoleAr={authCtx.effectiveUser.roleNameAr}
+              <PwaProvider
+                pwaEnabled={envReady && siteConfig.pwaEnabled}
+                pwaKillSwitch={!envReady || siteConfig.pwaKillSwitch}
+                pwaInstallPromptEnabled={
+                  envReady && siteConfig.pwaInstallPromptEnabled
+                }
+              >
+                <MotionProvider motionLevel={siteConfig.motionLevel}>
+                  {authCtx?.isImpersonating && (
+                    <ImpersonationBanner
+                      targetName={authCtx.effectiveUser.fullName}
+                      targetEmail={authCtx.effectiveUser.email}
+                      targetRoleAr={authCtx.effectiveUser.roleNameAr}
+                    />
+                  )}
+                  <Navbar
+                    siteConfig={siteConfig}
+                    isAuthenticated={isAuthenticated}
+                    canAccessAdmin={canAccessAdmin}
+                    envReady={envReady}
                   />
-                )}
-                <Navbar
-                  siteConfig={siteConfig}
-                  isAuthenticated={isAuthenticated}
-                  canAccessAdmin={canAccessAdmin}
-                  envReady={envReady}
-                />
-                <main id="main-content" className="flex-1">
-                  <RouteTransitionShell>{children}</RouteTransitionShell>
-                </main>
-                <Footer siteConfig={siteConfig} envReady={envReady} />
-              </MotionProvider>
+                  <main id="main-content" className="flex-1">
+                    <RouteTransitionShell>{children}</RouteTransitionShell>
+                  </main>
+                  <Footer siteConfig={siteConfig} envReady={envReady} />
+                </MotionProvider>
+              </PwaProvider>
             </QueryProvider>
           </ThemeProvider>
         </NextIntlClientProvider>

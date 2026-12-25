@@ -28,6 +28,7 @@ export default async function AdminRecitersPage() {
     admin
       .from("recitation_sets")
       .select("*")
+      .order("display_order", { ascending: true })
       .order("created_at", { ascending: false }),
     admin
       .from("recitation_files")
@@ -90,6 +91,9 @@ export default async function AdminRecitersPage() {
         storageProvider: s.storage_provider,
         storagePrefix: s.storage_prefix,
         rightsSourceText: s.rights_source_text,
+        offlineAllowed: s.offline_allowed === true,
+        displayOrder: s.display_order ?? 0,
+        cacheVersion: s.cache_version ?? 1,
         status: s.status,
         deletedAt: s.deleted_at,
       }))}
