@@ -2609,6 +2609,165 @@ export type Database = {
         };
         Relationships: [];
       };
+      tafsir_sources: {
+        Row: {
+          id: string;
+          book_id: number | null;
+          kind: "tafsir" | "irab" | "asbab" | "gharib";
+          title_ar: string;
+          author_ar: string;
+          era_ar: string | null;
+          license_text: string;
+          attribution_ar: string;
+          source_url: string;
+          sort_order: number;
+          is_published: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id: string;
+          book_id?: number | null;
+          kind: "tafsir" | "irab" | "asbab" | "gharib";
+          title_ar: string;
+          author_ar: string;
+          era_ar?: string | null;
+          license_text: string;
+          attribution_ar: string;
+          source_url: string;
+          sort_order?: number;
+          is_published?: boolean;
+          created_at?: string;
+        };
+        Update: {
+          is_published?: boolean;
+          sort_order?: number;
+        };
+        Relationships: [];
+      };
+      ayah_study_entries: {
+        Row: {
+          id: number;
+          source_id: string;
+          surah_number: number;
+          ayah_number: number;
+          verse_key: string;
+          body_text: string;
+          search_text: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: number;
+          source_id: string;
+          surah_number: number;
+          ayah_number: number;
+          verse_key: string;
+          body_text: string;
+          search_text: string;
+          created_at?: string;
+        };
+        Update: {
+          body_text?: string;
+          search_text?: string;
+        };
+        Relationships: [];
+      };
+      ayah_morphology_words: {
+        Row: {
+          id: number;
+          surah_number: number;
+          ayah_number: number;
+          verse_key: string;
+          word_number: number;
+          db_word_index: number;
+          word_text: string;
+          normalized_word: string;
+          translation_en: string | null;
+          phonetic: string | null;
+          root_ar: string | null;
+          root_normalized: string | null;
+          lemma_ar: string | null;
+          pos_summary_ar: string | null;
+          segments_json: Json;
+        };
+        Insert: {
+          id?: number;
+          surah_number: number;
+          ayah_number: number;
+          verse_key: string;
+          word_number: number;
+          db_word_index: number;
+          word_text: string;
+          normalized_word: string;
+          translation_en?: string | null;
+          phonetic?: string | null;
+          root_ar?: string | null;
+          root_normalized?: string | null;
+          lemma_ar?: string | null;
+          pos_summary_ar?: string | null;
+          segments_json?: Json;
+        };
+        Update: {
+          db_word_index?: number;
+          word_text?: string;
+        };
+        Relationships: [];
+      };
+      ayah_qiraat_differences: {
+        Row: {
+          id: number;
+          surah_number: number;
+          ayah_number: number;
+          verse_key: string;
+          ayah_word: string;
+          qiraa_text: string;
+          readers_json: Json;
+          sort_order: number;
+        };
+        Insert: {
+          id?: number;
+          surah_number: number;
+          ayah_number: number;
+          verse_key: string;
+          ayah_word: string;
+          qiraa_text: string;
+          readers_json?: Json;
+          sort_order?: number;
+        };
+        Update: {
+          qiraa_text?: string;
+        };
+        Relationships: [];
+      };
+      surah_info: {
+        Row: {
+          surah_number: number;
+          revelation_order: number | null;
+          revelation_place_ar: string;
+          words_count: number | null;
+          introduction_ar: string;
+          themes_ar: string;
+          grace_ar: string;
+          attribution_ar: string;
+          updated_at: string;
+        };
+        Insert: {
+          surah_number: number;
+          revelation_order?: number | null;
+          revelation_place_ar: string;
+          words_count?: number | null;
+          introduction_ar?: string;
+          themes_ar?: string;
+          grace_ar?: string;
+          attribution_ar?: string;
+          updated_at?: string;
+        };
+        Update: {
+          introduction_ar?: string;
+          themes_ar?: string;
+          grace_ar?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       public_site_settings_view: {

@@ -59,6 +59,9 @@ describe("Launch Mode visibility registry", () => {
     expect(
       isVisibilityEnabled(DEFAULT_SITE_CONFIG, "module_khatma_plans")
     ).toBe(false);
+    expect(isVisibilityEnabled(DEFAULT_SITE_CONFIG, "module_study_tools")).toBe(
+      false
+    );
     expect(isOnlinePaymentsEnabled(DEFAULT_SITE_CONFIG)).toBe(false);
     expect(isLiveSessionsEnabled(DEFAULT_SITE_CONFIG)).toBe(false);
   });

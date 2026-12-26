@@ -52,6 +52,9 @@ import {
 } from "@/features/mushaf/mushaf-index-drawer";
 import { MushafKhatmaPanel } from "@/features/mushaf/mushaf-khatma-panel";
 import { MushafPageSurface } from "@/features/mushaf/mushaf-page-surface";
+import { MushafStudySheet } from "@/features/mushaf/mushaf-study-sheet";
+import { MushafSurahInfoModal } from "@/features/mushaf/mushaf-surah-info-modal";
+import { MushafWordPopover } from "@/features/mushaf/mushaf-word-popover";
 import {
   MushafAudioBar,
   type ActiveWordHighlight,
@@ -86,10 +89,16 @@ import type { SearchMatchMode } from "@/lib/quran/search-normalize";
 
 interface SearchResultRow {
   id: number;
+  scope?: "quran" | "tafsir";
   surahNumber: number;
   surahNameAr: string;
   ayahNumber: number;
   verseKey: string;
+  wordNumber?: number;
+  matchedWordText?: string;
+  rootAr?: string | null;
+  sourceTitleAr?: string;
+  excerpt?: string;
   page: number;
   textUthmani: string;
   highlights?: Array<{ text: string; matched: boolean }>;
@@ -108,6 +117,8 @@ interface MushafReaderClientProps {
   initialCompanionPage?: MushafCompanionPage | null;
   pageFontBaseUrl?: string | null;
   khatmaEnabled?: boolean;
+  studyToolsEnabled?: boolean;
+  highlightWordNumber?: number | null;
   surahs: MushafSurahMeta[];
   juzStarts: MushafJuzStart[];
   hizbStarts?: MushafHizbStart[];
@@ -167,6 +178,8 @@ export function MushafReaderClient({
   initialCompanionPage = null,
   pageFontBaseUrl = null,
   khatmaEnabled = false,
+  studyToolsEnabled = false,
+  highlightWordNumber = null,
   surahs,
   juzStarts,
   hizbStarts = [],
@@ -256,6 +269,8 @@ export function MushafReaderClient({
     useState<MushafReciterInfo | null>(reciters[0] ?? null);
 
   const [searchQuery, setSearchQuery] = useState("");
+  const [searchScope, setSearchScope] = useState<"quran" | "tafsir">("quran");
+  const [searchTafsirSource, setSearchTafsirSource] = useState("jalalayn");
   const [searchMode, setSearchMode] = useState<SearchMatchMode>("partial");
   const [searchJuz, setSearchJuz] = useState<string>("");
   const [searchFromSurah, setSearchFromSurah] = useState<string>("");
@@ -268,6 +283,23 @@ export function MushafReaderClient({
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [pageInput, setPageInput] = useState(String(page));
+
+  const [studySheetOpen, setStudySheetOpen] = useState(false);
+  const [surahInfoTarget, setSurahInfoTarget] = useState<number | null>(null);
+  const [wordPopoverTarget, setWordPopoverTarget] = useState<{
+    surahNumber: number;
+    ayahNumber: number;
+    wordIndex: number;
+    wordText: string;
+  } | null>(null);
+  const [highlightedWordRef, setHighlightedWordRef] = useState<{
+    verseKey: string;
+    wordNumber: number;
+  } | null>(
+    highlightVerseKey && highlightWordNumber
+      ? { verseKey: highlightVerseKey, wordNumber: highlightWordNumber }
+      : null
+  );
 
   const [bookmarks, setBookmarks] = useState(initialUserState.bookmarks);
   const [selectedBookmarkColor, setSelectedBookmarkColor] =
@@ -546,15 +578,22 @@ export function MushafReaderClient({
     targetPage: number,
     verseKey?: string,
     riwayaSlugOverride?: string,
-    editionSlugOverride?: string
+    editionSlugOverride?: string,
+    wordNumber?: number
   ) => {
     const safe = Math.max(1, Math.min(totalPages, targetPage));
     const rSlug = riwayaSlugOverride ?? activeRiwayaSlug;
     const eSlug = editionSlugOverride ?? activeEdition.slug;
     const qs = new URLSearchParams({ page: String(safe) });
     if (verseKey) qs.set("verse", verseKey);
+    if (wordNumber && wordNumber >= 1) qs.set("word", String(wordNumber));
     if (rSlug && rSlug !== "hafs-default") qs.set("riwaya", rSlug);
     if (eSlug && eSlug !== "hafs-default") qs.set("edition", eSlug);
+    if (verseKey && wordNumber && wordNumber >= 1) {
+      setHighlightedWordRef({ verseKey, wordNumber });
+    } else {
+      setHighlightedWordRef(null);
+    }
     startNavTransition(() => {
       router.push(`/mushaf?${qs.toString()}`);
     });
@@ -599,10 +638,14 @@ export function MushafReaderClient({
     try {
       const qs = new URLSearchParams({
         q,
+        scope: studyToolsEnabled ? searchScope : "quran",
         mode: searchMode,
         editionSlug: activeEdition.slug,
         page: String(targetPage),
       });
+      if (studyToolsEnabled && searchScope === "tafsir") {
+        qs.set("sourceId", searchTafsirSource);
+      }
       if (searchJuz) qs.set("juz", searchJuz);
       if (searchFromSurah) qs.set("fromSurah", searchFromSurah);
       if (searchToSurah) qs.set("toSurah", searchToSurah);
@@ -1267,18 +1310,49 @@ export function MushafReaderClient({
               onSubmit={handleSearchSubmit}
               className="flex min-w-[240px] flex-1 flex-wrap gap-1.5"
             >
-              <select
-                aria-label="نمط البحث"
-                value={searchMode}
-                onChange={(e) =>
-                  setSearchMode(e.target.value as SearchMatchMode)
-                }
-                className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2 py-2 text-[11px]"
-              >
-                <option value="partial">جزء كلمة</option>
-                <option value="word">كلمة كاملة</option>
-                <option value="phrase">عبارة مطابقة</option>
-              </select>
+              {studyToolsEnabled && (
+                <select
+                  aria-label="نطاق البحث"
+                  value={searchScope}
+                  onChange={(e) => {
+                    const nextScope = e.target.value as "quran" | "tafsir";
+                    setSearchScope(nextScope);
+                    setSearchResults(null);
+                  }}
+                  className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2 py-2 text-[11px] font-semibold"
+                >
+                  <option value="quran">في القرآن</option>
+                  <option value="tafsir">في التفسير</option>
+                </select>
+              )}
+              {studyToolsEnabled && searchScope === "tafsir" ? (
+                <select
+                  aria-label="مصدر التفسير للبحث"
+                  value={searchTafsirSource}
+                  onChange={(e) => setSearchTafsirSource(e.target.value)}
+                  className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2 py-2 text-[11px]"
+                >
+                  <option value="jalalayn">الجلالين</option>
+                  <option value="ibn-kathir">ابن كثير</option>
+                  <option value="baghawi">البغوي</option>
+                </select>
+              ) : (
+                <select
+                  aria-label="نمط البحث"
+                  value={searchMode}
+                  onChange={(e) =>
+                    setSearchMode(e.target.value as SearchMatchMode)
+                  }
+                  className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2 py-2 text-[11px]"
+                >
+                  <option value="partial">جزء كلمة</option>
+                  <option value="word">كلمة كاملة</option>
+                  <option value="phrase">عبارة مطابقة</option>
+                  {studyToolsEnabled && (
+                    <option value="root">الجذر اللغوي</option>
+                  )}
+                </select>
+              )}
               <select
                 aria-label="تصفية بالجزء"
                 value={searchJuz}
@@ -1645,33 +1719,57 @@ export function MushafReaderClient({
                     className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-3"
                   >
                     <div className="space-y-1">
-                      <p className="quran-text text-lg text-[var(--text-primary)]">
-                        {r.highlights && r.highlights.length > 0
-                          ? r.highlights.map((seg, idx) =>
-                              seg.matched ? (
-                                <mark
-                                  key={idx}
-                                  className="rounded bg-[var(--gold)]/35 px-0.5 text-[var(--text-primary)]"
-                                >
-                                  {seg.text}
-                                </mark>
-                              ) : (
-                                <span key={idx}>{seg.text}</span>
-                              )
-                            )
-                          : r.textUthmani}
-                      </p>
-                      <p className="text-[11px] text-[var(--text-muted)]">
-                        سورة {r.surahNameAr} — آية{" "}
-                        {formatDigits(r.ayahNumber, numeralStyle)} — صفحة{" "}
-                        {formatDigits(r.page, numeralStyle)}
-                      </p>
+                      {r.scope === "tafsir" ? (
+                        <>
+                          <p className="text-[11px] font-bold text-[var(--accent-gold)]">
+                            {r.sourceTitleAr} · سورة {r.surahNameAr} (
+                            {formatDigits(r.ayahNumber, numeralStyle)})
+                          </p>
+                          <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+                            {r.excerpt}
+                          </p>
+                        </>
+                      ) : (
+                        <>
+                          <p className="quran-text text-lg text-[var(--text-primary)]">
+                            {r.highlights && r.highlights.length > 0
+                              ? r.highlights.map((seg, idx) =>
+                                  seg.matched ? (
+                                    <mark
+                                      key={idx}
+                                      className="rounded bg-[var(--gold)]/35 px-0.5 text-[var(--text-primary)]"
+                                    >
+                                      {seg.text}
+                                    </mark>
+                                  ) : (
+                                    <span key={idx}>{seg.text}</span>
+                                  )
+                                )
+                              : r.textUthmani}
+                          </p>
+                          <p className="text-[11px] text-[var(--text-muted)]">
+                            سورة {r.surahNameAr} — آية{" "}
+                            {formatDigits(r.ayahNumber, numeralStyle)}
+                            {r.wordNumber
+                              ? ` · كلمة ${formatDigits(r.wordNumber, numeralStyle)}`
+                              : ""}
+                            {r.rootAr ? ` · الجذر (${r.rootAr})` : ""} — صفحة{" "}
+                            {formatDigits(r.page, numeralStyle)}
+                          </p>
+                        </>
+                      )}
                     </div>
                     <button
                       type="button"
                       onClick={() => {
                         setSearchResults(null);
-                        navigateToPage(r.page, r.verseKey);
+                        navigateToPage(
+                          r.page,
+                          r.verseKey,
+                          undefined,
+                          undefined,
+                          r.wordNumber
+                        );
                       }}
                       className="shrink-0 rounded-lg bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)]"
                     >
@@ -1804,6 +1902,10 @@ export function MushafReaderClient({
                   continuousLastPage={continuousLastPage}
                   loadError={entry.isPrimaryPage ? loadError : null}
                   onRetry={() => router.refresh()}
+                  studyToolsEnabled={studyToolsEnabled}
+                  highlightedWordRef={highlightedWordRef}
+                  onOpenSurahInfo={(sNum) => setSurahInfoTarget(sNum)}
+                  onLongPressWord={(payload) => setWordPopoverTarget(payload)}
                   onSelectAyah={(ayahId) => {
                     setSelectedAyahId(ayahId);
                     if (memorizationMode && hideTextForSelfTest) {
@@ -1941,6 +2043,17 @@ export function MushafReaderClient({
                   <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>مشاركة</span>
                 </button>
+
+                {studyToolsEnabled && (
+                  <button
+                    type="button"
+                    onClick={() => setStudySheetOpen(true)}
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[var(--border-gold)] bg-[var(--bg-secondary)] px-3.5 py-2 text-xs font-bold text-[var(--accent-gold)] hover:opacity-90"
+                  >
+                    <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>دراسة الآية (التفسير والإعراب والقراءات)</span>
+                  </button>
+                )}
 
                 {hasPublishedTafsir && (
                   <Link
@@ -2298,6 +2411,38 @@ export function MushafReaderClient({
           );
           setActionFeedback(res.message);
         }}
+      />
+
+      <MushafStudySheet
+        open={studySheetOpen}
+        ayah={selectedAyah}
+        numeralStyle={numeralStyle}
+        onClose={() => setStudySheetOpen(false)}
+        onPlayAyah={(ayahId) => setPlayTrigger({ ayahId, nonce: Date.now() })}
+        onSelectWordForPopover={(wordIndex, wordText) => {
+          if (!selectedAyah) return;
+          setWordPopoverTarget({
+            surahNumber: selectedAyah.surahNumber,
+            ayahNumber: selectedAyah.ayahNumber,
+            wordIndex,
+            wordText,
+          });
+        }}
+      />
+
+      <MushafWordPopover
+        target={wordPopoverTarget}
+        numeralStyle={numeralStyle}
+        onClose={() => setWordPopoverTarget(null)}
+        onJumpToWord={(targetP, verseKey, wordIdx) =>
+          navigateToPage(targetP, verseKey, undefined, undefined, wordIdx)
+        }
+      />
+
+      <MushafSurahInfoModal
+        surahNumber={surahInfoTarget}
+        numeralStyle={numeralStyle}
+        onClose={() => setSurahInfoTarget(null)}
       />
 
       <OfflinePackDrawer

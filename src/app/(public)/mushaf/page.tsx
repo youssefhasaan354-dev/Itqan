@@ -33,6 +33,7 @@ export default async function MushafPage({
     page?: string;
     surah?: string;
     ayah?: string;
+    word?: string;
     juz?: string;
     hizb?: string;
     verse?: string;
@@ -226,6 +227,12 @@ export default async function MushafPage({
       }
       pageFontBaseUrl={pageFontBaseUrl}
       khatmaEnabled={isVisibilityEnabled(siteConfig, "module_khatma_plans")}
+      studyToolsEnabled={isVisibilityEnabled(siteConfig, "module_study_tools")}
+      highlightWordNumber={
+        params.word && /^\d+$/.test(params.word.trim())
+          ? Number.parseInt(params.word.trim(), 10)
+          : null
+      }
       surahs={catalog.surahs}
       juzStarts={catalog.juzStarts}
       hizbStarts={catalog.hizbStarts}

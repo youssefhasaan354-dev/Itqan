@@ -4240,4 +4240,106 @@ describe("Supabase RLS Security Suite", () => {
       }
     }
   });
+
+  it("Stage 3: enforces read-only cleared study tables and hides unpublished tafsir sources", async () => {
+    const anonClient = makeClient();
+    const unpubId = `rls_unpub_tafsir_${Date.now()}`;
+
+    try {
+      // Seed an unpublished (contemporary/unconfirmed) source via service role
+      const { error: insErr } = await adminService
+        .from("tafsir_sources")
+        .insert({
+          id: unpubId,
+          kind: "tafsir",
+          title_ar: "تفسير غير منشور اختباري",
+          author_ar: "اختبار",
+          license_text: "not confirmed",
+          attribution_ar: "test",
+          source_url: "https://example.test",
+          is_published: false,
+        });
+      expect(insErr).toBeNull();
+
+      await adminService.from("ayah_study_entries").insert({
+        source_id: unpubId,
+        surah_number: 1,
+        ayah_number: 1,
+        verse_key: "1:1",
+        body_text: "محتوى غير منشور",
+        search_text: "محتوي غير منشور",
+      });
+
+      // 1. Anon & Student CANNOT see unpublished tafsir source or its study entries
+      const { data: anonSrc } = await anonClient
+        .from("tafsir_sources")
+        .select("id")
+        .eq("id", unpubId);
+      expect(anonSrc ?? []).toHaveLength(0);
+
+      const { data: stuEntry } = await studentA.client
+        .from("ayah_study_entries")
+        .select("id")
+        .eq("source_id", unpubId);
+      expect(stuEntry ?? []).toHaveLength(0);
+
+      // 2. Anon, Student, Teacher, AND Admin CANNOT insert/update/delete any Stage 3 study table
+      for (const actorClient of [
+        anonClient,
+        studentA.client,
+        teacherA.client,
+        adminUser.client,
+      ]) {
+        const { error: wSrc } = await actorClient
+          .from("tafsir_sources")
+          .insert({
+            id: `hack_${Date.now()}`,
+            kind: "tafsir",
+            title_ar: "اختراق",
+            author_ar: "اختراق",
+            license_text: "x",
+            attribution_ar: "x",
+            source_url: "https://x.test",
+          });
+        expect(wSrc).not.toBeNull();
+
+        const { error: wMorph } = await actorClient
+          .from("ayah_morphology_words")
+          .insert({
+            surah_number: 1,
+            ayah_number: 1,
+            verse_key: "1:1",
+            word_number: 99,
+            db_word_index: 99,
+            word_text: "اختراق",
+            normalized_word: "اختراق",
+          });
+        expect(wMorph).not.toBeNull();
+
+        const { error: wQiraat } = await actorClient
+          .from("ayah_qiraat_differences")
+          .insert({
+            surah_number: 1,
+            ayah_number: 1,
+            verse_key: "1:1",
+            ayah_word: "اختراق",
+            qiraa_text: "اختراق",
+          });
+        expect(wQiraat).not.toBeNull();
+
+        const { data: wSurah, error: wSurahErr } = await actorClient
+          .from("surah_info")
+          .update({ introduction_ar: "تعديل غير مصرح" })
+          .eq("surah_number", 1)
+          .select("surah_number");
+        expect(wSurahErr === null ? (wSurah ?? []).length : 0).toBe(0);
+      }
+    } finally {
+      await adminService
+        .from("ayah_study_entries")
+        .delete()
+        .eq("source_id", unpubId);
+      await adminService.from("tafsir_sources").delete().eq("id", unpubId);
+    }
+  });
 });
