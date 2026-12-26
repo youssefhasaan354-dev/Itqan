@@ -1,18 +1,21 @@
 "use client";
 
+import { motion, useDragControls } from "framer-motion";
 import { useEffect, useMemo, useState } from "react";
 import {
   BookOpen,
   Columns2,
   Copy,
   FileText,
-  Loader2,
   Play,
   Share2,
   Sparkles,
   Volume2,
   X,
 } from "lucide-react";
+import { useMotionSettings } from "@/components/providers/motion-provider";
+import { SacredSkeleton } from "@/components/motion/sacred-motion";
+import { SACRED_TRANSITION } from "@/lib/motion";
 import { formatDigits } from "@/lib/numerals";
 import type { NumeralStyle } from "@/config/site";
 import type { MushafAyahRecord } from "@/lib/quran/mushaf-helpers";
@@ -85,6 +88,8 @@ export function MushafStudySheet({
   onSelectWordForPopover,
 }: MushafStudySheetProps) {
   const [tab, setTab] = useState<StudyTabId>("tafsir");
+  const { effectiveMotion } = useMotionSettings();
+  const dragControls = useDragControls();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [payload, setPayload] = useState<AyahStudyPayload | null>(null);
@@ -170,11 +175,34 @@ export function MushafStudySheet({
       aria-label={`نافذة دراسة الآية ${ayah.verseKey}`}
       onClick={onClose}
     >
-      <div
+      <motion.div
         dir="rtl"
+        drag={effectiveMotion === "off" ? false : "y"}
+        dragControls={dragControls}
+        dragListener={false}
+        dragConstraints={{ top: 0, bottom: 260 }}
+        dragElastic={0.18}
+        onDragEnd={(_, info) => {
+          if (info.offset.y > 105 || info.velocity.y > 500) {
+            onClose();
+          }
+        }}
+        initial={effectiveMotion === "off" ? false : { opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={SACRED_TRANSITION}
         onClick={(e) => e.stopPropagation()}
         className="flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-[var(--border-gold)] bg-[var(--bg-elevated)] shadow-2xl lg:h-full lg:max-h-none lg:max-w-2xl lg:rounded-none lg:rounded-r-3xl"
       >
+        {/* Drag Handle (Mobile Bottom Sheet) */}
+        <div
+          onPointerDown={(e) => {
+            if (effectiveMotion !== "off") dragControls.start(e);
+          }}
+          className="flex cursor-grab touch-none justify-center pt-2.5 pb-1 active:cursor-grabbing lg:hidden"
+          aria-hidden="true"
+        >
+          <span className="h-1.5 w-12 rounded-full bg-[var(--border-gold)]/70" />
+        </div>
         {/* Header */}
         <div className="flex items-start justify-between gap-2 border-b border-[var(--border-subtle)] px-5 py-3.5">
           <div>
@@ -285,9 +313,10 @@ export function MushafStudySheet({
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-5 text-xs">
           {loading ? (
-            <div className="flex items-center justify-center gap-2 py-12 text-[var(--text-muted)]">
-              <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
-              <span>جارٍ تحميل المصادر التراثية الموثّقة...</span>
+            <div className="space-y-3 py-4" aria-label="جارٍ التحميل">
+              <SacredSkeleton className="h-10 w-2/3" />
+              <SacredSkeleton className="h-28 w-full" />
+              <SacredSkeleton className="h-20 w-full" />
             </div>
           ) : error ? (
             <p className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-rose-700 dark:text-rose-300">
@@ -534,7 +563,7 @@ export function MushafStudySheet({
             </>
           )}
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 }

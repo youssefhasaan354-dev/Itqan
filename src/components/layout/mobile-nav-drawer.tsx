@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Menu, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { MotionToggle } from "./motion-toggle";
 
 export interface NavLinkItem {
   href: string;
@@ -48,7 +49,7 @@ export function MobileNavDrawer({
         aria-controls="mobile-primary-nav"
         aria-label={open ? "إغلاق قائمة التنقل" : "فتح قائمة التنقل"}
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)]"
+        className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)]"
       >
         {open ? (
           <X className="h-4 w-4" aria-hidden="true" />
@@ -69,7 +70,7 @@ export function MobileNavDrawer({
                 <Link
                   href={item.href}
                   onClick={() => setOpen(false)}
-                  className={`block rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors ${
+                  className={`flex min-h-[44px] items-center rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors ${
                     item.highlight
                       ? "bg-[var(--bg-secondary)] text-[var(--accent-gold)]"
                       : "text-[var(--text-primary)] hover:bg-[var(--bg-secondary)]"
@@ -79,12 +80,15 @@ export function MobileNavDrawer({
                 </Link>
               </li>
             ))}
+            <li className="pt-1">
+              <MotionToggle />
+            </li>
             {registerHref && (
               <li className="pt-2">
                 <Link
                   href={registerHref}
                   onClick={() => setOpen(false)}
-                  className="block rounded-full bg-[var(--accent-primary)] px-4 py-2.5 text-center text-sm font-semibold text-[var(--accent-primary-fg)]"
+                  className="flex min-h-[44px] items-center justify-center rounded-full bg-[var(--accent-primary)] px-4 py-2.5 text-center text-sm font-semibold text-[var(--accent-primary-fg)]"
                 >
                   {registerLabel}
                 </Link>

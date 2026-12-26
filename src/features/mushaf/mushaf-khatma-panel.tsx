@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { BookCheck, CheckCircle2, Plus, Trash2 } from "lucide-react";
+import { SacredCelebrationNotice } from "@/components/motion/sacred-motion";
 import { formatDigits } from "@/lib/numerals";
 import type { KhatmaPlanSummary } from "@/lib/quran/mushaf-helpers";
 
@@ -212,6 +213,12 @@ export function MushafKhatmaPanel({
                       تحديث إلى ص {formatDigits(currentPage, numeralStyle)}
                     </button>
                   </div>
+                  {plan.status === "completed" && (
+                    <SacredCelebrationNotice
+                      titleAr="هنيئاً لك إتمام هذه الختمة المباركة"
+                      subtitleAr="تقبّل الله منك وجعل القرآن ربيع قلبك ونور صدرك."
+                    />
+                  )}
                 </div>
               </div>
             );

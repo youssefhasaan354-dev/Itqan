@@ -6,6 +6,7 @@ import { PwaInstallButton } from "@/components/pwa/pwa-manager";
 import { isVisibilityEnabled, type SiteConfig } from "@/config/site";
 import { formatDigits } from "@/lib/numerals";
 import { MobileNavDrawer, type NavLinkItem } from "./mobile-nav-drawer";
+import { MotionToggle } from "./motion-toggle";
 import { ThemeToggle } from "./theme-toggle";
 
 interface NavbarProps {
@@ -105,6 +106,9 @@ export async function Navbar({
 
         <div className="flex items-center gap-2 sm:gap-3">
           {envReady && <PwaInstallButton compact />}
+          <span className="hidden md:inline-flex">
+            <MotionToggle compact />
+          </span>
           <ThemeToggle />
           {envReady &&
             (isAuthenticated ? (
@@ -114,7 +118,7 @@ export async function Navbar({
                     href="/notifications"
                     aria-label={t("notifications")}
                     title={t("notifications")}
-                    className="relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] transition-colors hover:border-[var(--border-gold)]"
+                    className="relative inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] transition-colors hover:border-[var(--border-gold)]"
                   >
                     <Bell className="h-4 w-4" aria-hidden="true" />
                     {unreadNotificationsCount > 0 && (
@@ -133,7 +137,7 @@ export async function Navbar({
                     href="/profile"
                     aria-label={t("profile")}
                     title={t("profile")}
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] transition-colors hover:border-[var(--border-gold)]"
+                    className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] transition-colors hover:border-[var(--border-gold)]"
                   >
                     <User className="h-4 w-4" aria-hidden="true" />
                   </Link>
@@ -141,7 +145,7 @@ export async function Navbar({
                 {showDashboard && (
                   <Link
                     href="/dashboard"
-                    className="inline-flex h-9 items-center rounded-full bg-[var(--accent-primary)] px-3 text-xs font-medium whitespace-nowrap text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90 sm:px-4 sm:text-sm"
+                    className="inline-flex h-11 items-center rounded-full bg-[var(--accent-primary)] px-3.5 text-xs font-medium whitespace-nowrap text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90 sm:px-4 sm:text-sm"
                   >
                     {t("dashboard")}
                   </Link>
@@ -151,13 +155,13 @@ export async function Navbar({
               <>
                 <Link
                   href="/login"
-                  className="inline-flex h-9 items-center rounded-full border border-[var(--border-subtle)] px-3.5 text-sm font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-gold)]"
+                  className="inline-flex h-11 items-center rounded-full border border-[var(--border-subtle)] px-3.5 text-sm font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-gold)]"
                 >
                   {t("login")}
                 </Link>
                 <Link
                   href="/register"
-                  className="hidden h-9 items-center rounded-full bg-[var(--accent-primary)] px-4 text-sm font-medium text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90 sm:inline-flex"
+                  className="hidden h-11 items-center rounded-full bg-[var(--accent-primary)] px-4 text-sm font-medium text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90 sm:inline-flex"
                 >
                   {t("register")}
                 </Link>

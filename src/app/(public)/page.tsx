@@ -7,6 +7,8 @@ import {
   CountUpStat,
   SacredAccordion,
   SacredReveal,
+  StaggeredGrid,
+  StaggeredItem,
 } from "@/components/motion/sacred-motion";
 import { AyahMedallion } from "@/components/shared/ayah-medallion";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -16,7 +18,10 @@ import { HomeHero } from "@/features/home/home-hero";
 import { LiveMushafPreview } from "@/features/home/live-mushaf-preview";
 import { formatDigits } from "@/lib/numerals";
 import { formatMinorUnitsEgp } from "@/lib/payments/state-machine";
-import { getHomeMushafPreview } from "@/lib/quran/mushaf";
+import {
+  getDailyHomeAyahReflection,
+  getHomeMushafPreview,
+} from "@/lib/quran/mushaf";
 import { getPublishedCoursesCatalog } from "@/lib/supabase/courses";
 import { getPublicHomeContent } from "@/lib/supabase/home-content";
 import { getPublicPlatformMetrics } from "@/lib/supabase/public-stats";
@@ -30,15 +35,23 @@ const HowItWorksStory = nextDynamic(() =>
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [t, siteConfig, tracks, homeContent, mushafPreview, platformMetrics] =
-    await Promise.all([
-      getTranslations("home"),
-      getSiteConfig(),
-      getPublishedTracks(),
-      getPublicHomeContent(),
-      getHomeMushafPreview(),
-      getPublicPlatformMetrics(),
-    ]);
+  const [
+    t,
+    siteConfig,
+    tracks,
+    homeContent,
+    mushafPreview,
+    dailyReflection,
+    platformMetrics,
+  ] = await Promise.all([
+    getTranslations("home"),
+    getSiteConfig(),
+    getPublishedTracks(),
+    getPublicHomeContent(),
+    getHomeMushafPreview(),
+    getDailyHomeAyahReflection(),
+    getPublicPlatformMetrics(),
+  ]);
 
   if (!isVisibilityEnabled(siteConfig, "page_home")) {
     notFound();
@@ -210,6 +223,45 @@ export default async function HomePage() {
         />
       )}
 
+      {/* Daily Rotating Quranic Reflection (DB-backed by UTC date, zero static Quranic text) */}
+      {showMushaf && dailyReflection && (
+        <section
+          aria-label="إشراقة قرآنية متجددة يومياً"
+          className="mx-auto max-w-5xl px-4 pb-12 sm:px-6 lg:px-8"
+        >
+          <SacredReveal>
+            <div className="sacred-card flex flex-col gap-4 rounded-3xl border border-[var(--border-gold)] bg-[var(--bg-secondary)]/70 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
+              <div className="space-y-2">
+                <p className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--accent-gold)]">
+                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>إشراقة قرآنية لليوم</span>
+                </p>
+                <p
+                  dir="rtl"
+                  lang="ar"
+                  className="quran-text text-xl leading-[2.1] text-[var(--text-primary)] sm:text-2xl"
+                >
+                  {dailyReflection.textUthmani}
+                </p>
+                <p className="text-xs text-[var(--text-muted)]">
+                  سورة {dailyReflection.surahNameAr} — آية{" "}
+                  {formatDigits(
+                    dailyReflection.ayahNumber,
+                    siteConfig.numeralStyle
+                  )}
+                </p>
+              </div>
+              <Link
+                href={`/mushaf?page=${dailyReflection.page}&ayah=${encodeURIComponent(dailyReflection.verseKey)}`}
+                className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-full border border-[var(--border-gold)] bg-[var(--bg-elevated)] px-5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--gold)]"
+              >
+                قراءة في السياق
+              </Link>
+            </div>
+          </SacredReveal>
+        </section>
+      )}
+
       <GoldHairline className="mx-auto max-w-5xl" />
 
       {/* Core Learning Tracks (Only shown when published; EmptyState otherwise) */}
@@ -230,9 +282,9 @@ export default async function HomePage() {
               description={t("emptyTracksDescription")}
             />
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <StaggeredGrid className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {tracks.map((track, index) => (
-                <SacredReveal key={track.id} delay={index * 0.04}>
+                <StaggeredItem key={track.id}>
                   <Link
                     href={`/tracks/${track.slug}`}
                     className="sacred-card card-light-sweep group flex h-full flex-col justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-6 hover:border-[var(--border-gold)]"
@@ -256,9 +308,9 @@ export default async function HomePage() {
                       <span aria-hidden="true">←</span>
                     </span>
                   </Link>
-                </SacredReveal>
+                </StaggeredItem>
               ))}
-            </div>
+            </StaggeredGrid>
           )}
         </section>
       )}

@@ -20,7 +20,7 @@ export function ThemeToggle() {
       onClick={toggleTheme}
       aria-label={`${t("themeToggle")}: ${label}`}
       title={`${t("themeToggle")}: ${label}`}
-      className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--border-gold)] bg-[var(--bg-elevated)] px-2.5 text-[11px] font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--gold)] active:scale-95 sm:gap-2 sm:px-3 sm:text-xs"
+      className="inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-full border border-[var(--border-gold)] bg-[var(--bg-elevated)] px-2.5 text-[11px] font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--gold)] active:scale-95 sm:gap-2 sm:px-3.5 sm:text-xs"
     >
       {resolvedTheme === "dark" ? (
         <Moon

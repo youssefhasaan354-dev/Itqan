@@ -923,7 +923,7 @@ export function MushafReaderClient({
                         : guestLastReadPage!
                     )
                   }
-                  className="rounded-xl border border-[var(--border-gold)] bg-[var(--bg-secondary)] px-3 py-1.5 text-xs font-medium text-[var(--accent-gold)] hover:opacity-90"
+                  className="min-h-[44px] rounded-xl border border-[var(--border-gold)] bg-[var(--bg-secondary)] px-3 py-1.5 text-xs font-medium text-[var(--accent-gold)] hover:opacity-90"
                 >
                   آخر قراءة: ص{" "}
                   {formatDigits(
@@ -947,7 +947,7 @@ export function MushafReaderClient({
                     type="button"
                     onClick={() => setFontIdx(idx)}
                     aria-pressed={fontIdx === idx}
-                    className={`rounded-lg px-2.5 py-1 text-xs font-semibold ${
+                    className={`min-h-[44px] min-w-[44px] rounded-lg px-2.5 py-1 text-xs font-semibold ${
                       fontIdx === idx
                         ? "bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]"
                         : "text-[var(--text-muted)]"
@@ -963,7 +963,7 @@ export function MushafReaderClient({
                 type="button"
                 onClick={() => setTajweedEnabled((v) => !v)}
                 aria-pressed={tajweedEnabled}
-                className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold ${
+                className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold ${
                   tajweedEnabled
                     ? "border-[var(--border-gold)] bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]"
                     : "border-[var(--border-subtle)] bg-[var(--bg-primary)] text-[var(--text-primary)]"
@@ -981,7 +981,7 @@ export function MushafReaderClient({
                   setRevealedAyahIds([]);
                 }}
                 aria-pressed={memorizationMode}
-                className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold ${
+                className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold ${
                   memorizationMode
                     ? "border-[var(--border-gold)] bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]"
                     : "border-[var(--border-subtle)] bg-[var(--bg-primary)] text-[var(--text-primary)]"
@@ -996,7 +996,7 @@ export function MushafReaderClient({
                 onClick={() => setShowLegend((v) => !v)}
                 aria-expanded={showLegend}
                 aria-label="دليل ألوان التجويد"
-                className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-1.5 text-xs text-[var(--text-muted)] hover:border-[var(--border-gold)]"
+                className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-1.5 text-xs text-[var(--text-muted)] hover:border-[var(--border-gold)]"
               >
                 <Info className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>دليل الألوان</span>
@@ -1012,7 +1012,7 @@ export function MushafReaderClient({
                   type="button"
                   aria-pressed={readingMode === "page"}
                   onClick={() => setReadingMode("page")}
-                  className={`rounded-lg px-2.5 py-1 text-xs font-semibold ${
+                  className={`min-h-[44px] rounded-lg px-3 py-1 text-xs font-semibold ${
                     readingMode === "page"
                       ? "bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]"
                       : "text-[var(--text-muted)]"
@@ -1024,7 +1024,7 @@ export function MushafReaderClient({
                   type="button"
                   aria-pressed={readingMode === "continuous"}
                   onClick={() => setReadingMode("continuous")}
-                  className={`rounded-lg px-2.5 py-1 text-xs font-semibold ${
+                  className={`min-h-[44px] rounded-lg px-3 py-1 text-xs font-semibold ${
                     readingMode === "continuous"
                       ? "bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]"
                       : "text-[var(--text-muted)]"
@@ -1056,7 +1056,7 @@ export function MushafReaderClient({
                 type="button"
                 onClick={() => void toggleWakeLock()}
                 aria-pressed={wakeLockActive}
-                className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-medium ${
+                className={`inline-flex min-h-[44px] items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-medium ${
                   wakeLockActive
                     ? "border-[var(--border-gold)] bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]"
                     : "border-[var(--border-subtle)] bg-[var(--bg-primary)] text-[var(--text-muted)]"
@@ -1071,7 +1071,7 @@ export function MushafReaderClient({
                 type="button"
                 onClick={() => setSpreadEnabled((v) => !v)}
                 aria-pressed={spreadEnabled}
-                className={`hidden min-h-[36px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold lg:inline-flex ${
+                className={`hidden min-h-[44px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold lg:inline-flex ${
                   spreadEnabled
                     ? "border-[var(--border-gold)] bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]"
                     : "border-[var(--border-subtle)] bg-[var(--bg-primary)] text-[var(--text-primary)]"
@@ -1088,7 +1088,7 @@ export function MushafReaderClient({
                   setIndexDrawerTab("surahs");
                   setIndexDrawerOpen(true);
                 }}
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[var(--border-gold)] bg-[var(--bg-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-secondary)]"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[var(--border-gold)] bg-[var(--bg-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-secondary)]"
               >
                 <List
                   className="h-3.5 w-3.5 text-[var(--accent-gold)]"
@@ -1101,7 +1101,7 @@ export function MushafReaderClient({
               <button
                 type="button"
                 onClick={() => setIsImmersive(true)}
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--border-gold)]"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--border-gold)]"
               >
                 <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>ملء الشاشة</span>
@@ -1112,7 +1112,7 @@ export function MushafReaderClient({
                   <button
                     type="button"
                     onClick={() => setOfflineDrawerOpen(true)}
-                    className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold ${
+                    className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold ${
                       hasEditionOffline
                         ? "border-emerald-600/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
                         : "border-[var(--border-gold)] bg-[var(--bg-primary)] text-[var(--accent-gold)]"
@@ -1262,7 +1262,7 @@ export function MushafReaderClient({
                 disabled={page <= 1 || isNavPending}
                 onClick={() => navigateToPage(page - 1)}
                 aria-label="الصفحة السابقة"
-                className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-2 text-xs disabled:opacity-40"
+                className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-xs disabled:opacity-40"
               >
                 <ChevronRight className="h-4 w-4" aria-hidden="true" />
                 <span>السابقة</span>
@@ -1283,11 +1283,11 @@ export function MushafReaderClient({
                   aria-label="رقم الصفحة"
                   value={pageInput}
                   onChange={(e) => setPageInput(e.target.value)}
-                  className="w-16 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2 py-2 text-center text-xs font-semibold"
+                  className="min-h-[44px] w-16 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2 py-2 text-center text-xs font-semibold"
                 />
                 <button
                   type="submit"
-                  className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-2.5 py-2 text-xs font-medium hover:border-[var(--border-gold)]"
+                  className="min-h-[44px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3 py-2 text-xs font-medium hover:border-[var(--border-gold)]"
                 >
                   انتقال
                 </button>
@@ -1298,7 +1298,7 @@ export function MushafReaderClient({
                 disabled={page >= totalPages || isNavPending}
                 onClick={() => navigateToPage(page + 1)}
                 aria-label="الصفحة التالية"
-                className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-2 text-xs disabled:opacity-40"
+                className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-xs disabled:opacity-40"
               >
                 <span>التالية</span>
                 <ChevronLeft className="h-4 w-4" aria-hidden="true" />
@@ -1403,13 +1403,13 @@ export function MushafReaderClient({
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="ابحث في الآيات أو اكتب (2:255)..."
                   aria-label="بحث في القرآن الكريم"
-                  className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] py-2 pr-8 pl-3 text-xs"
+                  className="min-h-[44px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] py-2 pr-8 pl-3 text-xs"
                 />
               </div>
               <button
                 type="submit"
                 disabled={isSearching}
-                className="rounded-xl bg-[var(--accent-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] disabled:opacity-60"
+                className="min-h-[44px] min-w-[52px] rounded-xl bg-[var(--accent-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] disabled:opacity-60"
               >
                 {isSearching ? "..." : "بحث"}
               </button>
