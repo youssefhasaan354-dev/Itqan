@@ -125,6 +125,19 @@ export interface AudioSegmentEntry {
   endMs: number;
 }
 
+export type BookmarkColor = "gold" | "emerald" | "ruby" | "sapphire" | "amber";
+
+export interface KhatmaPlanSummary {
+  id: string;
+  titleAr: string;
+  targetDays: number;
+  startPage: number;
+  currentPage: number;
+  status: "active" | "paused" | "completed";
+  startedAt: string;
+  completedAt: string | null;
+}
+
 export interface MushafUserState {
   bookmarks: Array<{
     id: string;
@@ -132,6 +145,7 @@ export interface MushafUserState {
     ayahNumber: number;
     mushafPage: number;
     labelAr: string;
+    color: BookmarkColor;
   }>;
   lastReadPage: number | null;
   notesByAyahId: Record<
@@ -139,6 +153,7 @@ export interface MushafUserState {
     Array<{ id: string; bodyText: string; updatedAt: string }>
   >;
   preferredReciterId: string | null;
+  khatmaPlans: KhatmaPlanSummary[];
 }
 
 export function clampMushafPage(raw: unknown): number {

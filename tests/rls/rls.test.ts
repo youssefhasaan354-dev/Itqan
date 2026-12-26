@@ -4134,4 +4134,110 @@ describe("Supabase RLS Security Suite", () => {
       }
     }
   });
+
+  it("Stage 2: isolates khatma_plans strictly by owner and enforces bookmarks.color constraint", async () => {
+    const anonClient = makeClient();
+    let planAId: string | null = null;
+    let bmAId: string | null = null;
+
+    try {
+      // 1. studentA creates a khatma plan for self
+      const { data: createdPlan, error: planErr } = await studentA.client
+        .from("khatma_plans")
+        .insert({
+          user_id: studentA.id,
+          title_ar: "ختمة رمضان الاختبارية",
+          target_days: 30,
+          start_page: 1,
+          current_page: 12,
+        })
+        .select("id, user_id, current_page")
+        .single();
+      expect(planErr).toBeNull();
+      expect(createdPlan?.current_page).toBe(12);
+      planAId = createdPlan!.id;
+
+      // 2. studentA CANNOT create a khatma plan for studentB
+      const { error: spoofErr } = await studentA.client
+        .from("khatma_plans")
+        .insert({
+          user_id: studentB.id,
+          title_ar: "خطة منتحلة",
+          target_days: 30,
+        });
+      expect(spoofErr).not.toBeNull();
+
+      // 3. studentB & anon CANNOT read, update, or delete studentA's khatma plan
+      const { data: sBRead } = await studentB.client
+        .from("khatma_plans")
+        .select("id")
+        .eq("id", planAId);
+      expect(sBRead ?? []).toHaveLength(0);
+
+      const { data: anonRead } = await anonClient
+        .from("khatma_plans")
+        .select("id")
+        .eq("id", planAId);
+      expect(anonRead ?? []).toHaveLength(0);
+
+      const { data: sBUpdate } = await studentB.client
+        .from("khatma_plans")
+        .update({ current_page: 500 })
+        .eq("id", planAId)
+        .select("id");
+      expect(sBUpdate ?? []).toHaveLength(0);
+
+      const { data: sBDelete } = await studentB.client
+        .from("khatma_plans")
+        .delete()
+        .eq("id", planAId)
+        .select("id");
+      expect(sBDelete ?? []).toHaveLength(0);
+
+      // 4. Bookmarks color check: rejects invalid color, accepts emerald, isolates owner update
+      const { error: badColorErr } = await studentA.client
+        .from("bookmarks")
+        .insert({
+          user_id: studentA.id,
+          target_type: "ayah",
+          surah_number: 1,
+          ayah_number: 1,
+          mushaf_page: 1,
+          label_ar: "الفاتحة (1)",
+          color: "neon" as unknown as "gold",
+        });
+      expect(badColorErr).not.toBeNull();
+
+      const { data: goodBm, error: bmErr } = await studentA.client
+        .from("bookmarks")
+        .insert({
+          user_id: studentA.id,
+          target_type: "ayah",
+          surah_number: 1,
+          ayah_number: 1,
+          mushaf_page: 1,
+          label_ar: "الفاتحة (1)",
+          color: "emerald",
+        })
+        .select("id, color")
+        .single();
+      expect(bmErr).toBeNull();
+      expect(goodBm?.color).toBe("emerald");
+      bmAId = goodBm!.id;
+
+      const { data: sBBmUpdate } = await studentB.client
+        .from("bookmarks")
+        .update({ color: "ruby" })
+        .eq("id", bmAId)
+        .select("id");
+      expect(sBBmUpdate ?? []).toHaveLength(0);
+    } finally {
+      if (bmAId) {
+        await adminService.from("bookmarks").delete().eq("id", bmAId);
+      }
+      if (planAId) {
+        await adminService.from("khatma_plans").delete().eq("id", planAId);
+      }
+    }
+  });
 });

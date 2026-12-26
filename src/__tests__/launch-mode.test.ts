@@ -56,6 +56,9 @@ describe("Launch Mode visibility registry", () => {
     expect(
       isVisibilityEnabled(DEFAULT_SITE_CONFIG, "module_teacher_area")
     ).toBe(false);
+    expect(
+      isVisibilityEnabled(DEFAULT_SITE_CONFIG, "module_khatma_plans")
+    ).toBe(false);
     expect(isOnlinePaymentsEnabled(DEFAULT_SITE_CONFIG)).toBe(false);
     expect(isLiveSessionsEnabled(DEFAULT_SITE_CONFIG)).toBe(false);
   });

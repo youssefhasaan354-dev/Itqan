@@ -686,40 +686,50 @@ export async function getMushafUserState(
       lastReadPage: null,
       notesByAyahId: {},
       preferredReciterId: null,
+      khatmaPlans: [],
     };
   }
 
-  const [bmRes, lastReadRes, notesRes, profileRes] = await Promise.all([
-    supabase
-      .from("bookmarks")
-      .select("id, surah_number, ayah_number, mushaf_page, label_ar")
-      .eq("user_id", userId)
-      .eq("target_type", "ayah")
-      .order("created_at", { ascending: false })
-      .limit(40),
-    supabase
-      .from("bookmarks")
-      .select("mushaf_page")
-      .eq("user_id", userId)
-      .eq("target_type", "mushaf_page")
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle(),
-    pageAyahIds.length > 0
-      ? supabase
-          .from("notes")
-          .select("id, ayah_id, body_text, updated_at")
-          .eq("user_id", userId)
-          .in("ayah_id", pageAyahIds)
-          .is("deleted_at", null)
-          .order("updated_at", { ascending: false })
-      : Promise.resolve({ data: [] }),
-    supabase
-      .from("profiles")
-      .select("preferred_reciter_id")
-      .eq("id", userId)
-      .maybeSingle(),
-  ]);
+  const [bmRes, lastReadRes, notesRes, profileRes, khatmaRes] =
+    await Promise.all([
+      supabase
+        .from("bookmarks")
+        .select("id, surah_number, ayah_number, mushaf_page, label_ar, color")
+        .eq("user_id", userId)
+        .eq("target_type", "ayah")
+        .order("created_at", { ascending: false })
+        .limit(40),
+      supabase
+        .from("bookmarks")
+        .select("mushaf_page")
+        .eq("user_id", userId)
+        .eq("target_type", "mushaf_page")
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+      pageAyahIds.length > 0
+        ? supabase
+            .from("notes")
+            .select("id, ayah_id, body_text, updated_at")
+            .eq("user_id", userId)
+            .in("ayah_id", pageAyahIds)
+            .is("deleted_at", null)
+            .order("updated_at", { ascending: false })
+        : Promise.resolve({ data: [] }),
+      supabase
+        .from("profiles")
+        .select("preferred_reciter_id")
+        .eq("id", userId)
+        .maybeSingle(),
+      supabase
+        .from("khatma_plans")
+        .select(
+          "id, title_ar, target_days, start_page, current_page, status, started_at, completed_at"
+        )
+        .eq("user_id", userId)
+        .order("updated_at", { ascending: false })
+        .limit(10),
+    ]);
 
   const notesByAyahId: MushafUserState["notesByAyahId"] = {};
   for (const n of notesRes.data ?? []) {
@@ -742,10 +752,23 @@ export async function getMushafUserState(
         ayahNumber: b.ayah_number!,
         mushafPage: b.mushaf_page ?? 1,
         labelAr: b.label_ar ?? "",
+        color:
+          (b.color as "gold" | "emerald" | "ruby" | "sapphire" | "amber") ??
+          "gold",
       })),
     lastReadPage: lastReadRes.data?.mushaf_page ?? null,
     notesByAyahId,
     preferredReciterId: profileRes.data?.preferred_reciter_id ?? null,
+    khatmaPlans: (khatmaRes.data ?? []).map((k) => ({
+      id: k.id,
+      titleAr: k.title_ar,
+      targetDays: k.target_days,
+      startPage: k.start_page,
+      currentPage: k.current_page,
+      status: k.status,
+      startedAt: k.started_at,
+      completedAt: k.completed_at,
+    })),
   };
 }
 
