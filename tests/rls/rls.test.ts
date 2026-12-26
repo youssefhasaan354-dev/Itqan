@@ -3952,4 +3952,186 @@ describe("Supabase RLS Security Suite", () => {
       }
     }
   });
+
+  it("Phase 3: enforces teacher-only session notes, attendance marking, and scoped student visibility", async () => {
+    let p3CourseAId = "";
+    let p3CourseBId = "";
+    let sessionAId = "";
+    let bookingAId = "";
+    let enrollmentAId = "";
+    let enrollmentBId = "";
+
+    try {
+      const now = Date.now();
+      const [{ data: cA, error: cAErr }, { data: cB, error: cBErr }] =
+        await Promise.all([
+          adminService
+            .from("courses")
+            .insert({
+              track_id: trackId,
+              teacher_id: teacherA.id,
+              slug: `${runTag}_p3_course_a`,
+              title_ar: "دورة معلم أ (Phase 3)",
+              status: "published",
+              is_free: true,
+            })
+            .select("id")
+            .single(),
+          adminService
+            .from("courses")
+            .insert({
+              track_id: trackId,
+              teacher_id: teacherB.id,
+              slug: `${runTag}_p3_course_b`,
+              title_ar: "دورة معلم ب (Phase 3)",
+              status: "published",
+              is_free: true,
+            })
+            .select("id")
+            .single(),
+        ]);
+      expect(cAErr).toBeNull();
+      expect(cBErr).toBeNull();
+      p3CourseAId = cA!.id;
+      p3CourseBId = cB!.id;
+
+      const { data: sessA, error: sessAErr } = await adminService
+        .from("live_sessions")
+        .insert({
+          title_ar: "حلقة معلم أ (Phase 3)",
+          course_id: p3CourseAId,
+          teacher_id: teacherA.id,
+          starts_at: new Date(now + 3600_000).toISOString(),
+          ends_at: new Date(now + 7200_000).toISOString(),
+          max_capacity: 10,
+          status: "scheduled",
+        })
+        .select("id")
+        .single();
+      expect(sessAErr).toBeNull();
+      sessionAId = sessA!.id;
+
+      const { data: enrA, error: enrAErr } = await adminService
+        .from("enrollments")
+        .insert({
+          user_id: studentA.id,
+          course_id: p3CourseAId,
+          status: "active",
+          grant_reason: "Phase 3 RLS scoped check A",
+        })
+        .select("id")
+        .single();
+      expect(enrAErr).toBeNull();
+      enrollmentAId = enrA!.id;
+
+      const { data: enrB, error: enrBErr } = await adminService
+        .from("enrollments")
+        .insert({
+          user_id: studentB.id,
+          course_id: p3CourseBId,
+          status: "active",
+          grant_reason: "Phase 3 RLS scoped check B",
+        })
+        .select("id")
+        .single();
+      expect(enrBErr).toBeNull();
+      enrollmentBId = enrB!.id;
+
+      const { data: bookA, error: bookAErr } = await adminService
+        .from("bookings")
+        .insert({
+          session_id: sessionAId,
+          user_id: studentA.id,
+          status: "confirmed",
+          attendance_status: "pending",
+        })
+        .select("id")
+        .single();
+      expect(bookAErr).toBeNull();
+      bookingAId = bookA!.id;
+
+      // 1. teacherB CANNOT update teacherA's session notes
+      const { data: tBUpdateNotes } = await teacherB.client
+        .from("live_sessions")
+        .update({ teacher_session_notes: "محاولة تعديل من معلم آخر" })
+        .eq("id", sessionAId)
+        .select("id");
+      expect(tBUpdateNotes ?? []).toHaveLength(0);
+
+      // 2. teacherB CANNOT mark attendance on teacherA's session
+      const { data: tBMarkAtt } = await teacherB.client
+        .from("bookings")
+        .update({
+          attendance_status: "present",
+          attendance_notes: "تعديل غير مصرح",
+        })
+        .eq("id", bookingAId)
+        .select("id");
+      expect(tBMarkAtt ?? []).toHaveLength(0);
+
+      // 3. studentA CANNOT mark their own attendance status
+      const { data: sAMarkSelf } = await studentA.client
+        .from("bookings")
+        .update({ attendance_status: "present" })
+        .eq("id", bookingAId)
+        .select("id");
+      expect(sAMarkSelf ?? []).toHaveLength(0);
+
+      // 4. teacherA CAN update session notes & mark studentA attendance on teacherA's session
+      const { data: tAUpdateNotes, error: tANotesErr } = await teacherA.client
+        .from("live_sessions")
+        .update({ teacher_session_notes: "تم تسميع الوجه الأول" })
+        .eq("id", sessionAId)
+        .select("id, teacher_session_notes");
+      expect(tANotesErr).toBeNull();
+      expect(tAUpdateNotes).toHaveLength(1);
+      expect(tAUpdateNotes?.[0]?.teacher_session_notes).toBe(
+        "تم تسميع الوجه الأول"
+      );
+
+      const { data: tAMarkAtt, error: tAAttErr } = await teacherA.client
+        .from("bookings")
+        .update({
+          attendance_status: "present",
+          attendance_notes: "حاضر ومتقن",
+          attendance_marked_by: teacherA.id,
+          attendance_marked_at: new Date().toISOString(),
+        })
+        .eq("id", bookingAId)
+        .select("id, attendance_status");
+      expect(tAAttErr).toBeNull();
+      expect(tAMarkAtt).toHaveLength(1);
+      expect(tAMarkAtt?.[0]?.attendance_status).toBe("present");
+
+      // 5. Teacher student scope via RPC returns only students enrolled in teacherA's course (not studentB)
+      const { data: tAStudents, error: rpcErr } = await teacherA.client.rpc(
+        "get_teacher_enrolled_students"
+      );
+      expect(rpcErr).toBeNull();
+      const visibleIds = new Set(
+        (tAStudents ?? []).map((r: { student_id: string }) => r.student_id)
+      );
+      expect(visibleIds.has(studentA.id)).toBe(true);
+      expect(visibleIds.has(studentB.id)).toBe(false);
+    } finally {
+      if (bookingAId) {
+        await adminService.from("bookings").delete().eq("id", bookingAId);
+      }
+      if (enrollmentAId) {
+        await adminService.from("enrollments").delete().eq("id", enrollmentAId);
+      }
+      if (enrollmentBId) {
+        await adminService.from("enrollments").delete().eq("id", enrollmentBId);
+      }
+      if (sessionAId) {
+        await adminService.from("live_sessions").delete().eq("id", sessionAId);
+      }
+      if (p3CourseAId) {
+        await adminService.from("courses").delete().eq("id", p3CourseAId);
+      }
+      if (p3CourseBId) {
+        await adminService.from("courses").delete().eq("id", p3CourseBId);
+      }
+    }
+  });
 });

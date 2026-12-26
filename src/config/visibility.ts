@@ -29,6 +29,7 @@ export type VisibilityKey =
   | "mushaf_riwaya_selectors"
   | "module_recitation_submissions"
   | "module_hifz_tracker"
+  | "module_teacher_area"
   | "online_payments_enabled"
   | "live_sessions_enabled";
 
@@ -65,6 +66,7 @@ export const LAUNCH_MODE_VISIBILITY_DEFAULTS: VisibilityRegistry = {
   mushaf_riwaya_selectors: false,
   module_recitation_submissions: false,
   module_hifz_tracker: false,
+  module_teacher_area: false,
   online_payments_enabled: false,
   live_sessions_enabled: false,
 };
@@ -289,6 +291,14 @@ export const VISIBILITY_DEFINITIONS: VisibilityItemDefinition[] = [
     groupLabelAr: "الوحدات المتقدمة",
     labelAr: "وحدة متابعة الحفظ والمراجعة",
     descriptionAr: "مقررات الحفظ والجدول المتباعد في المرحلة اللاحقة.",
+  },
+  {
+    key: "module_teacher_area",
+    group: "modules",
+    groupLabelAr: "الوحدات المتقدمة",
+    labelAr: "بوابة المعلم الموسّعة (/teacher/*)",
+    descriptionAr:
+      "صفحات طلاب المعلم، طابور التلاوات، الحضور وملاحظات الحلقات، ودورات المعلم.",
   },
   {
     key: "online_payments_enabled",
