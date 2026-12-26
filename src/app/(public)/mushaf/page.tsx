@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { isVisibilityEnabled } from "@/config/site";
@@ -155,7 +157,22 @@ export default async function MushafPage({
     }
   }
 
-  const pageData = await getMushafPageData(targetPage, activeEdition.slug);
+  const companionPageNumber =
+    targetPage % 2 === 1
+      ? targetPage + 1 <= activeEdition.pagesCount
+        ? targetPage + 1
+        : null
+      : targetPage - 1 >= 1
+        ? targetPage - 1
+        : null;
+
+  const [pageData, companionPageData] = await Promise.all([
+    getMushafPageData(targetPage, activeEdition.slug),
+    companionPageNumber !== null
+      ? getMushafPageData(companionPageNumber, activeEdition.slug)
+      : Promise.resolve(null),
+  ]);
+
   if (!highlightVerse && highlightAyahNum !== null) {
     const matched = pageData.ayahs.find(
       (a) => a.ayahNumber === highlightAyahNum
@@ -173,11 +190,17 @@ export default async function MushafPage({
     lastReadPage: null,
     notesByAyahId: {},
     preferredReciterId: null,
+    khatmaPlans: [],
   };
 
   if (ctx) {
     userState = await getMushafUserState(ctx.realUser.userId, pageAyahIds);
   }
+
+  const hasLocalQpcV2Fonts =
+    activeEdition.slug === "hafs-default" &&
+    fs.existsSync(path.join(process.cwd(), "public/fonts/qpc-v2/p1.woff2"));
+  const pageFontBaseUrl = hasLocalQpcV2Fonts ? "/fonts/qpc-v2" : null;
 
   const recitersForRiwaya =
     multiCatalog.recitersByRiwayaSlug[activeRiwaya.slug] ?? [];
@@ -192,6 +215,17 @@ export default async function MushafPage({
       page={pageData.page}
       ayahs={pageData.ayahs}
       madaniLines={pageData.madaniLines}
+      initialCompanionPage={
+        companionPageData
+          ? {
+              page: companionPageData.page,
+              ayahs: companionPageData.ayahs,
+              madaniLines: companionPageData.madaniLines,
+            }
+          : null
+      }
+      pageFontBaseUrl={pageFontBaseUrl}
+      khatmaEnabled={isVisibilityEnabled(siteConfig, "module_khatma_plans")}
       surahs={catalog.surahs}
       juzStarts={catalog.juzStarts}
       hizbStarts={catalog.hizbStarts}

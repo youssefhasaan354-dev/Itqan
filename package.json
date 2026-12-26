@@ -23,6 +23,7 @@
     "sources:sync-changes": "tsx scripts/sync-quranpedia-changes.ts",
     "bootstrap:admin": "tsx scripts/bootstrap-super-admin.ts",
     "import-quran": "tsx scripts/import-quran.ts",
+    "qul:import": "tsx scripts/import-qul-v2.ts",
     "sync-recitations": "tsx scripts/sync-recitations.ts",
     "verify-quran": "tsx scripts/verify-quran.ts",
     "verify-editions": "tsx scripts/verify-editions.ts",

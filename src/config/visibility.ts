@@ -30,6 +30,7 @@ export type VisibilityKey =
   | "module_recitation_submissions"
   | "module_hifz_tracker"
   | "module_teacher_area"
+  | "module_khatma_plans"
   | "online_payments_enabled"
   | "live_sessions_enabled";
 
@@ -67,6 +68,7 @@ export const LAUNCH_MODE_VISIBILITY_DEFAULTS: VisibilityRegistry = {
   module_recitation_submissions: false,
   module_hifz_tracker: false,
   module_teacher_area: false,
+  module_khatma_plans: false,
   online_payments_enabled: false,
   live_sessions_enabled: false,
 };
@@ -299,6 +301,14 @@ export const VISIBILITY_DEFINITIONS: VisibilityItemDefinition[] = [
     labelAr: "بوابة المعلم الموسّعة (/teacher/*)",
     descriptionAr:
       "صفحات طلاب المعلم، طابور التلاوات، الحضور وملاحظات الحلقات، ودورات المعلم.",
+  },
+  {
+    key: "module_khatma_plans",
+    group: "modules",
+    groupLabelAr: "الوحدات المتقدمة",
+    labelAr: "خطط الختمة وتقدم المصحف",
+    descriptionAr:
+      "إتاحة إنشاء خطط الختمة وتتبع الصفحات اليومية في قارئ المصحف الشريف.",
   },
   {
     key: "online_payments_enabled",

@@ -1320,6 +1320,7 @@ export type Database = {
           ayah_number: number | null;
           mushaf_page: number | null;
           label_ar: string | null;
+          color: "gold" | "emerald" | "ruby" | "sapphire" | "amber";
           created_at: string;
         };
         Insert: {
@@ -1332,10 +1333,12 @@ export type Database = {
           ayah_number?: number | null;
           mushaf_page?: number | null;
           label_ar?: string | null;
+          color?: "gold" | "emerald" | "ruby" | "sapphire" | "amber";
           created_at?: string;
         };
         Update: {
           label_ar?: string | null;
+          color?: "gold" | "emerald" | "ruby" | "sapphire" | "amber";
         };
         Relationships: [];
       };
@@ -2564,6 +2567,44 @@ export type Database = {
           status?: "pending" | "reviewed" | "approved" | "retry";
           reviewed_at?: string | null;
           deleted_at?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      khatma_plans: {
+        Row: {
+          id: string;
+          user_id: string;
+          title_ar: string;
+          target_days: number;
+          start_page: number;
+          current_page: number;
+          status: "active" | "paused" | "completed";
+          started_at: string;
+          completed_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          title_ar: string;
+          target_days: number;
+          start_page?: number;
+          current_page?: number;
+          status?: "active" | "paused" | "completed";
+          started_at?: string;
+          completed_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          title_ar?: string;
+          target_days?: number;
+          start_page?: number;
+          current_page?: number;
+          status?: "active" | "paused" | "completed";
+          completed_at?: string | null;
           updated_at?: string;
         };
         Relationships: [];

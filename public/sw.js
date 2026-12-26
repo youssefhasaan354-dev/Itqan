@@ -176,6 +176,29 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // 1a) Immutable KFGQPC V2 per-page WOFF2 glyph fonts: cache-first for instant offline turns
+  if (
+    url.pathname.startsWith("/fonts/qpc-v2/") &&
+    url.pathname.endsWith(".woff2")
+  ) {
+    event.respondWith(
+      caches.open(ASSET_CACHE).then(async (cache) => {
+        const cached = await cache.match(request, { ignoreVary: true });
+        if (cached) return cached;
+        try {
+          const net = await fetch(request);
+          if (isResponseCacheSafe(net, request)) {
+            await cache.put(request, net.clone());
+          }
+          return net;
+        } catch {
+          return Response.error();
+        }
+      })
+    );
+    return;
+  }
+
   // 1) Public static assets & KFGQPC / brand icons
   if (
     url.pathname.startsWith("/_next/static/") ||
