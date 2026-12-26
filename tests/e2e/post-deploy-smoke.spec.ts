@@ -28,8 +28,9 @@ test.describe("Post-Deploy Live Smoke Check", () => {
     expect(health.siteSettingsLoaded).toBe(true);
 
     await page.goto(`${deployedUrl}/mushaf`);
+    await expect(page.locator('[data-mushaf-page="1"]').first()).toBeVisible();
     await expect(
-      page.locator('article :text("ٱلْعَـٰلَمِينَ"):visible').first()
+      page.locator('[data-mushaf-page="1"] [data-mushaf-line]').first()
     ).toBeVisible();
     await expect(
       page.getByText("تعذر تحميل صفحة المصحف الشريف")

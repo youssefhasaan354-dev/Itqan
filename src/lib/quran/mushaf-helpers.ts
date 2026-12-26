@@ -5,7 +5,16 @@ export interface MushafWordToken {
   wordIndex: number; // 0-based index among charTypeName === "word"; -1 for "end"
   lineNumber: number;
   textUthmani: string;
+  codeV2?: string | null;
   charTypeName: "word" | "end";
+}
+
+export interface LayoutLineRecord {
+  pageNumber: number;
+  lineNumber: number;
+  lineType: "surah_name" | "basmallah" | "ayah";
+  isCentered: boolean;
+  surahNumber: number | null;
 }
 
 export interface MushafAyahRecord {
@@ -99,16 +108,19 @@ export type MadaniLineSlot =
       lineNumber: number;
       kind: "surah_header";
       surah: MushafSurahMeta;
+      isCentered?: boolean;
     }
   | {
       lineNumber: number;
       kind: "bismillah";
       text: string;
       surahNumber: number;
+      isCentered?: boolean;
     }
   | {
       lineNumber: number;
       kind: "ayah_words";
+      isCentered?: boolean;
       tokens: Array<{
         ayahId: number;
         surahNumber: number;
@@ -195,6 +207,10 @@ export function parseWordsMeta(raw: unknown): MushafWordToken[] {
     const lineNumber = Number(obj.line_number ?? 1);
     const textUthmani =
       typeof obj.text_uthmani === "string" ? obj.text_uthmani : "";
+    const codeV2 =
+      typeof obj.code_v2 === "string" && obj.code_v2.length > 0
+        ? obj.code_v2
+        : null;
     if (!textUthmani) continue;
 
     out.push({
@@ -205,6 +221,7 @@ export function parseWordsMeta(raw: unknown): MushafWordToken[] {
           ? lineNumber
           : 1,
       textUthmani,
+      codeV2,
       charTypeName,
     });
   }
@@ -251,18 +268,19 @@ export function findActiveSegmentRange(
 }
 
 /**
- * Constructs the 15-line Madani Mushaf layout slots for a single page (`1..604`)
- * purely from `ayahs.words_meta` (`line_number`), `surahs.bismillah_pre`,
- * and DB Basmalah text (`1:1`).
+ * Constructs the 15-line Madani Mushaf layout slots for a single page (`1..604`).
+ * When authoritative rows from `mushaf_layout_lines` (`qpc-v2-15-lines.db`) are supplied,
+ * uses them verbatim for `surah_name`, `basmallah`, `ayah`, and `is_centered`.
+ * Falls back to `words_meta` heuristic only when `layoutLines` is empty (e.g. unit tests / custom editions).
  */
 export function buildMadaniPageLines(
   ayahs: readonly MushafAyahRecord[],
   surahsMap: ReadonlyMap<number, MushafSurahMeta>,
-  bismillahText: string
+  bismillahText: string,
+  layoutLines?: readonly LayoutLineRecord[]
 ): MadaniLineSlot[] {
   if (ayahs.length === 0) return [];
 
-  const headerSlots = new Map<number, MadaniLineSlot>();
   const lineTokens = new Map<
     number,
     Array<{
@@ -275,27 +293,6 @@ export function buildMadaniPageLines(
   >();
 
   for (const ayah of ayahs) {
-    const surahMeta = surahsMap.get(ayah.surahNumber);
-    if (ayah.ayahNumber === 1 && surahMeta && ayah.words.length > 0) {
-      const firstLine = ayah.words[0]!.lineNumber;
-      const headerLine = surahMeta.bismillahPre ? firstLine - 2 : firstLine - 1;
-      if (headerLine >= 1) {
-        headerSlots.set(headerLine, {
-          lineNumber: headerLine,
-          kind: "surah_header",
-          surah: surahMeta,
-        });
-      }
-      if (surahMeta.bismillahPre && firstLine - 1 >= 1 && bismillahText) {
-        headerSlots.set(firstLine - 1, {
-          lineNumber: firstLine - 1,
-          kind: "bismillah",
-          text: bismillahText,
-          surahNumber: surahMeta.number,
-        });
-      }
-    }
-
     for (const token of ayah.words) {
       const bucket = lineTokens.get(token.lineNumber) ?? [];
       bucket.push({
@@ -306,6 +303,77 @@ export function buildMadaniPageLines(
         token,
       });
       lineTokens.set(token.lineNumber, bucket);
+    }
+  }
+
+  if (layoutLines && layoutLines.length > 0) {
+    const sortedLayout = [...layoutLines].sort(
+      (a, b) => a.lineNumber - b.lineNumber
+    );
+    const result: MadaniLineSlot[] = [];
+    for (const row of sortedLayout) {
+      if (row.lineType === "surah_name") {
+        const surah = row.surahNumber
+          ? surahsMap.get(row.surahNumber)
+          : undefined;
+        if (surah) {
+          result.push({
+            lineNumber: row.lineNumber,
+            kind: "surah_header",
+            surah,
+            isCentered: row.isCentered,
+          });
+        }
+        continue;
+      }
+      if (row.lineType === "basmallah") {
+        if (bismillahText) {
+          result.push({
+            lineNumber: row.lineNumber,
+            kind: "bismillah",
+            text: bismillahText,
+            surahNumber: row.surahNumber ?? ayahs[0]?.surahNumber ?? 1,
+            isCentered: row.isCentered,
+          });
+        }
+        continue;
+      }
+      const tokens = lineTokens.get(row.lineNumber);
+      if (tokens && tokens.length > 0) {
+        result.push({
+          lineNumber: row.lineNumber,
+          kind: "ayah_words",
+          isCentered: row.isCentered,
+          tokens,
+        });
+      }
+    }
+    return result;
+  }
+
+  const headerSlots = new Map<number, MadaniLineSlot>();
+  for (const ayah of ayahs) {
+    const surahMeta = surahsMap.get(ayah.surahNumber);
+    if (ayah.ayahNumber === 1 && surahMeta && ayah.words.length > 0) {
+      const firstLine = ayah.words[0]!.lineNumber;
+      const headerLine = surahMeta.bismillahPre ? firstLine - 2 : firstLine - 1;
+      if (headerLine >= 1) {
+        headerSlots.set(headerLine, {
+          lineNumber: headerLine,
+          kind: "surah_header",
+          surah: surahMeta,
+          isCentered: true,
+        });
+      }
+      if (surahMeta.bismillahPre && firstLine - 1 >= 1 && bismillahText) {
+        headerSlots.set(firstLine - 1, {
+          lineNumber: firstLine - 1,
+          kind: "bismillah",
+          text: bismillahText,
+          surahNumber: surahMeta.number,
+          isCentered: true,
+        });
+      }
     }
   }
 

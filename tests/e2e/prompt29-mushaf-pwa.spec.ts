@@ -169,15 +169,22 @@ test.describe("Prompt 2.9: Mushaf Reader Polish, Width Overflow 360-1920, & Inst
     // Verify SW Kill Switch message unregisters cleanly
     await context.setOffline(false);
     await page.goto("/mushaf?page=1");
-    const unregisteredCount = await page.evaluate(async () => {
+    await page.evaluate(async () => {
       const regs = await navigator.serviceWorker.getRegistrations();
       for (const r of regs) {
         r.active?.postMessage({ type: "KILL_SWITCH" });
       }
-      await new Promise((r) => setTimeout(r, 400));
-      return (await navigator.serviceWorker.getRegistrations()).length;
     });
-    expect(unregisteredCount).toBe(0);
+    await expect
+      .poll(
+        async () =>
+          page.evaluate(
+            async () =>
+              (await navigator.serviceWorker.getRegistrations()).length
+          ),
+        { timeout: 6000 }
+      )
+      .toBe(0);
 
     await context.close();
   });

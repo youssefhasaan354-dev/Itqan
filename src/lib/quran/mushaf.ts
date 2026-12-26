@@ -12,6 +12,7 @@ import {
   parseWordsMeta,
   stripArabicDiacriticsForSearch,
   type AudioSegmentEntry,
+  type LayoutLineRecord,
   type MadaniLineSlot,
   type MushafAyahRecord,
   type MushafHizbStart,
@@ -35,6 +36,7 @@ export {
   parseWordsMeta,
   stripArabicDiacriticsForSearch,
   type AudioSegmentEntry,
+  type LayoutLineRecord,
   type MadaniLineSlot,
   type MushafAyahRecord,
   type MushafHizbStart,
@@ -86,6 +88,20 @@ export function buildMushafFontUrl(
   const cleanBase = supaUrl.replace(/\/+$/, "");
   const cleanPath = storagePath.replace(/^\/+/, "");
   return `${cleanBase}/storage/v1/object/public/mushaf-fonts/${cleanPath}`;
+}
+
+/**
+ * Resolves the public base URL for KFGQPC V2 (1421H) per-page WOFF2 fonts (`p1..p604.woff2`).
+ * Prefers `NEXT_PUBLIC_MUSHAF_PAGE_FONT_BASE_URL` when explicitly configured, otherwise
+ * serves unmodified files from the public Supabase Storage bucket `mushaf-fonts/qpc-v2-1421h`.
+ * Never uses `fs.existsSync` on `public/` (unreliable on Vercel serverless).
+ */
+export function getHafsPageFontBaseUrl(): string | null {
+  const configured = process.env.NEXT_PUBLIC_MUSHAF_PAGE_FONT_BASE_URL?.trim();
+  if (configured) {
+    return configured.replace(/\/+$/, "");
+  }
+  return buildMushafFontUrl("qpc-v2-1421h");
 }
 
 async function fetchAllAyahSearchRows(
@@ -455,25 +471,39 @@ const getCachedHafsPageRows = unstable_cache(
     const admin = createSupabaseAdminClient();
     let lastErrorMessage = "";
     for (let attempt = 0; attempt < 2; attempt++) {
-      const { data, error } = await admin
-        .from("ayahs")
-        .select(
-          "id, surah_number, ayah_number, verse_key, text_uthmani, text_uthmani_tajweed, juz, hizb, page, sajdah, words_meta"
-        )
-        .eq("page", safePage)
-        .order("id", { ascending: true });
+      const [ayahsRes, layoutRes] = await Promise.all([
+        admin
+          .from("ayahs")
+          .select(
+            "id, surah_number, ayah_number, verse_key, text_uthmani, text_uthmani_tajweed, juz, hizb, page, sajdah, words_meta"
+          )
+          .eq("page", safePage)
+          .order("id", { ascending: true }),
+        admin
+          .from("mushaf_layout_lines")
+          .select(
+            "page_number, line_number, line_type, is_centered, surah_number"
+          )
+          .eq("edition_slug", "hafs-default")
+          .eq("page_number", safePage)
+          .order("line_number", { ascending: true }),
+      ]);
 
-      if (!error && data && data.length > 0) {
-        return data;
+      if (!ayahsRes.error && ayahsRes.data && ayahsRes.data.length > 0) {
+        return {
+          ayahs: ayahsRes.data,
+          layoutLines: layoutRes.data ?? [],
+        };
       }
-      lastErrorMessage = error?.message ?? `0 rows on page ${safePage}`;
+      lastErrorMessage =
+        ayahsRes.error?.message ?? `0 rows on page ${safePage}`;
       if (attempt === 0) {
         await new Promise((r) => setTimeout(r, 200));
       }
     }
     throw new Error(lastErrorMessage);
   },
-  ["mushaf-hafs-page-v1"],
+  ["mushaf-hafs-page-v2"],
   { revalidate: 86400 }
 );
 
@@ -599,7 +629,7 @@ export async function getMushafPageData(
     };
   }
 
-  const ayahs: MushafAyahRecord[] = data.map((row) => ({
+  const ayahs: MushafAyahRecord[] = data.ayahs.map((row) => ({
     id: row.id,
     surahNumber: row.surah_number,
     surahNameAr:
@@ -615,10 +645,19 @@ export async function getMushafPageData(
     words: parseWordsMeta(row.words_meta),
   }));
 
+  const layoutRecords: LayoutLineRecord[] = data.layoutLines.map((row) => ({
+    pageNumber: row.page_number,
+    lineNumber: row.line_number,
+    lineType: row.line_type,
+    isCentered: row.is_centered,
+    surahNumber: row.surah_number,
+  }));
+
   const madaniLines = buildMadaniPageLines(
     ayahs,
     surahsMap,
-    catalog.bismillahText
+    catalog.bismillahText,
+    layoutRecords
   );
 
   return {

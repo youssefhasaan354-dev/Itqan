@@ -16,22 +16,16 @@ test.describe("Phase 3c-1 Public Mushaf Reader", () => {
     const mushafLink = page.getByRole("link", { name: /تصفّح المصحف الشريف/ });
     await expect(mushafLink).toBeVisible();
 
-    // 2) Page 1 (Al-Fatiha 1:1 .. 1:7)
+    // 2) Page 1 (Al-Fatiha 1:1 .. 1:7) — verify Surah heading + Unicode ayah in sidebar OR glyph mode
     await page.goto("/mushaf?page=1");
     await expect(page).toHaveTitle(/المصحف الشريف \| أثر القرآن$/);
     await expect(
       page.locator('article h2:has-text("سورة الفاتحة"):visible').first()
     ).toBeVisible();
     await expect(
-      page
-        .locator(
-          'article :text-is("ٱلۡعَٰلَمِينَ"):visible, article :text("ٱلۡعَٰلَمِينَ"):visible'
-        )
-        .first()
+      page.locator('[data-mushaf-page="1"] [data-mushaf-line]').first()
     ).toBeVisible();
-    await expect(
-      page.locator('article :text("ٱلۡمَغۡضُوبِ"):visible').first()
-    ).toBeVisible();
+    await expect(page.locator("aside p.quran-text").first()).toBeVisible();
 
     // 3) Page 2 (Al-Baqarah 2:1 .. 2:5)
     await page.goto("/mushaf?page=2");
@@ -39,17 +33,12 @@ test.describe("Phase 3c-1 Public Mushaf Reader", () => {
       page.locator('article h2:has-text("سورة البقرة"):visible').first()
     ).toBeVisible();
     await expect(
-      page.locator('article :text("الٓمٓ"):visible').first()
+      page.locator('[data-mushaf-page="2"] [data-mushaf-line]').first()
     ).toBeVisible();
-    await expect(
-      page.locator('article :text("ٱلۡمُفۡلِحُونَ"):visible').first()
-    ).toBeVisible();
+    await expect(page.locator('aside :text("الٓمٓ")').first()).toBeVisible();
 
     // 4) Page 255 (ends Surah Al-Ra'd 13:43 -> Surah Ibrahim 14:1..14:5)
     await page.goto("/mushaf?page=255");
-    await expect(
-      page.locator('article :text("وَيَقُولُ"):visible').first()
-    ).toBeVisible();
     await expect(
       page
         .locator("article h2")
@@ -57,10 +46,7 @@ test.describe("Phase 3c-1 Public Mushaf Reader", () => {
         .first()
     ).toBeVisible();
     await expect(
-      page.locator('article :text("الٓر"):visible').first()
-    ).toBeVisible();
-    await expect(
-      page.locator('article :text("شَكُورࣲ"):visible').first()
+      page.locator('[data-mushaf-page="255"] [data-mushaf-line]').first()
     ).toBeVisible();
 
     // 5) Page 604 (Al-Ikhlas 112:1 through Al-Nas 114:6)
@@ -76,7 +62,7 @@ test.describe("Phase 3c-1 Public Mushaf Reader", () => {
     ).toBeVisible();
     await expect(
       page
-        .locator(`article :text("${"وَٱلنَّاسِ".normalize("NFC")}"):visible`)
+        .locator('[data-mushaf-page="604"] [data-mushaf-word^="114:6:"]')
         .first()
     ).toBeVisible();
 

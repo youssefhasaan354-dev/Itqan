@@ -2872,6 +2872,36 @@ export type Database = {
         };
         Relationships: [];
       };
+      mushaf_layout_lines: {
+        Row: {
+          edition_slug: string;
+          page_number: number;
+          line_number: number;
+          line_type: "surah_name" | "basmallah" | "ayah";
+          is_centered: boolean;
+          surah_number: number | null;
+          first_word_id: number | null;
+          last_word_id: number | null;
+        };
+        Insert: {
+          edition_slug?: string;
+          page_number: number;
+          line_number: number;
+          line_type: "surah_name" | "basmallah" | "ayah";
+          is_centered?: boolean;
+          surah_number?: number | null;
+          first_word_id?: number | null;
+          last_word_id?: number | null;
+        };
+        Update: {
+          line_type?: "surah_name" | "basmallah" | "ayah";
+          is_centered?: boolean;
+          surah_number?: number | null;
+          first_word_id?: number | null;
+          last_word_id?: number | null;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       public_site_settings_view: {

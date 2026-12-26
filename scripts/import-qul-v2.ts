@@ -1,98 +1,135 @@
 /**
- * Optional QUL KFGQPC V2 (1421H) Importer (`pnpm qul:import`)
+ * QUL KFGQPC V2 (1421H Print) Importer (`pnpm qul:import`)
  *
- * Reads manually downloaded QUL assets from `data/downloads/qul/` (requires QUL login):
- *   - `data/downloads/qul/qpc-v2-font/p1.woff2` .. `p604.woff2`
- *   - `data/downloads/qul/qpc-v2-word-by-word.json` (JSON array/map with page/line/glyph_v2)
- *   - `data/downloads/qul/qpc-v2-15-lines.db` (or exported layout JSON)
+ * Joins:
+ *  - `data/downloads/qul/qpc-v2-15-lines.db` (`pages` table: 9,046 rows across 604 pages)
+ *  - `data/downloads/qul/qpc-v2.json` (`83,668` entries keyed strictly by `surah:ayah:word`)
+ *  - `data/downloads/qul/qpc-v2-font/p1.woff2..p604.woff2` (uploaded unmodified to public
+ *    Supabase Storage bucket `mushaf-fonts/qpc-v2-1421h/`)
  *
- * If QUL files are not present yet, exits cleanly with exact download instructions
- * (see `docs/DATA-SOURCES.md`) without failing or touching verified DB text.
+ * Rules enforced:
+ *  - Preserves `ayahs.text_uthmani` and `ayahs.text_imlaei_simple` unmodified.
+ *  - Stores V2 PUA glyph codes separately in `ayahs.words_meta[].code_v2`.
+ *  - Stores `surah_name`, `basmallah`, and `ayah` layout slots in `public.mushaf_layout_lines`.
+ *  - Fails hard on any missing word/line/page mismatch across all 6,236 ayahs.
  */
 import {
-  copyFileSync,
   existsSync,
   mkdirSync,
   readdirSync,
   readFileSync,
+  statSync,
+  writeFileSync,
 } from "node:fs";
 import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { unzipSync } from "fflate";
 import { createClient } from "@supabase/supabase-js";
-import { CANONICAL_PAGE_COUNT } from "../src/lib/quran/canonical";
+import {
+  CANONICAL_AYAH_COUNT,
+  CANONICAL_PAGE_COUNT,
+} from "../src/lib/quran/canonical";
+import {
+  joinQulLayoutAndWords,
+  type QulLayoutPageRow,
+  type QulRawWordEntry,
+} from "../src/lib/quran/qul-v2-import";
 import { loadLocalEnv } from "./env-loader";
 
-interface QulWordEntry {
-  surah: number;
-  ayah: number;
-  position: number;
-  page_number: number;
-  line_number: number;
-  code_v2?: string;
-  text_uthmani?: string;
-  char_type_name?: string;
+const STORAGE_PREFIX = "qpc-v2-1421h";
+
+function ensureExtracted(qulDir: string): {
+  dbPath: string;
+  wordsJsonPath: string;
+  fontsDir: string;
+} {
+  const dbPath = existsSync(path.join(qulDir, "qpc-v2-15-lines.db"))
+    ? path.join(qulDir, "qpc-v2-15-lines.db")
+    : path.join(qulDir, "extracted-layout", "qpc-v2-15-lines.db");
+
+  const wordsJsonPath = existsSync(path.join(qulDir, "qpc-v2.json"))
+    ? path.join(qulDir, "qpc-v2.json")
+    : path.join(qulDir, "extracted-words", "qpc-v2.json");
+
+  const fontsDir = path.join(qulDir, "qpc-v2-font");
+
+  // Auto-extract .zip archives if extracted artifacts are absent
+  if (!existsSync(dbPath)) {
+    const dbZip = path.join(qulDir, "qpc-v2-15-lines.db.zip");
+    if (existsSync(dbZip)) {
+      const files = unzipSync(new Uint8Array(readFileSync(dbZip)));
+      mkdirSync(path.dirname(dbPath), { recursive: true });
+      for (const [name, bytes] of Object.entries(files)) {
+        if (name.endsWith(".db")) {
+          writeFileSync(dbPath, bytes);
+        }
+      }
+    }
+  }
+
+  if (!existsSync(wordsJsonPath)) {
+    const wordsZip = path.join(qulDir, "qpc-v2.json.zip");
+    if (existsSync(wordsZip)) {
+      const files = unzipSync(new Uint8Array(readFileSync(wordsZip)));
+      mkdirSync(path.dirname(wordsJsonPath), { recursive: true });
+      for (const [name, bytes] of Object.entries(files)) {
+        if (name.endsWith(".json")) {
+          writeFileSync(wordsJsonPath, bytes);
+        }
+      }
+    }
+  }
+
+  if (!existsSync(fontsDir)) {
+    const fontArchive = path.join(qulDir, "QPC V2 Font.woff2.bz2");
+    if (existsSync(fontArchive)) {
+      const raw = new Uint8Array(readFileSync(fontArchive));
+      if (raw[0] === 0x50 && raw[1] === 0x4b) {
+        const files = unzipSync(raw);
+        mkdirSync(fontsDir, { recursive: true });
+        for (const [name, bytes] of Object.entries(files)) {
+          const base = path.basename(name);
+          if (/^p\d+\.woff2$/i.test(base)) {
+            writeFileSync(path.join(fontsDir, base), bytes);
+          }
+        }
+      }
+    }
+  }
+
+  return { dbPath, wordsJsonPath, fontsDir };
 }
 
 async function main() {
   loadLocalEnv();
-  const qulDir = path.join(process.cwd(), "data", "downloads", "qul");
-  const fontsSrcDir = path.join(qulDir, "qpc-v2-font");
-  const wbwJsonPath = path.join(qulDir, "qpc-v2-word-by-word.json");
 
-  if (!existsSync(fontsSrcDir) || !existsSync(wbwJsonPath)) {
+  const qulDir = path.join(process.cwd(), "data", "downloads", "qul");
+  const { dbPath, wordsJsonPath, fontsDir } = ensureExtracted(qulDir);
+
+  if (
+    !existsSync(dbPath) ||
+    !existsSync(wordsJsonPath) ||
+    !existsSync(fontsDir)
+  ) {
     console.log(
       [
         "QUL V2 assets not found in data/downloads/qul/.",
-        "Because qul.tarteel.ai requires sign-in (downloadMode: sign_in), please:",
-        "1. Sign in at https://qul.tarteel.ai and download `QPC V2 Font.woff2.bz2` + `QPC V2 Glyph - Word by Word` (JSON).",
-        "2. Extract p1.woff2..p604.woff2 into data/downloads/qul/qpc-v2-font/",
-        "3. Save the word-by-word JSON at data/downloads/qul/qpc-v2-word-by-word.json",
-        "4. Re-run `pnpm qul:import`.",
-        "Until then, /mushaf safely uses verified Unicode KFGQPC Uthmanic Script HAFS.",
+        "Sign in at https://qul.tarteel.ai and place:",
+        "1. qpc-v2-15-lines.db.zip",
+        "2. qpc-v2.json.zip",
+        "3. QPC V2 Font.woff2.bz2",
+        "inside data/downloads/qul/, then re-run `pnpm qul:import`.",
       ].join("\n")
     );
     return;
   }
 
-  const fontFiles = readdirSync(fontsSrcDir).filter((f) =>
+  const fontFiles = readdirSync(fontsDir).filter((f) =>
     /^p\d+\.woff2$/i.test(f)
   );
   if (fontFiles.length !== CANONICAL_PAGE_COUNT) {
     throw new Error(
-      `Expected ${CANONICAL_PAGE_COUNT} WOFF2 page fonts (p1..p604.woff2) in ${fontsSrcDir}, found ${fontFiles.length}`
-    );
-  }
-
-  const fontsDestDir = path.join(process.cwd(), "public", "fonts", "qpc-v2");
-  mkdirSync(fontsDestDir, { recursive: true });
-  for (let p = 1; p <= CANONICAL_PAGE_COUNT; p++) {
-    const src = path.join(fontsSrcDir, `p${p}.woff2`);
-    if (!existsSync(src)) {
-      throw new Error(`Missing page font file: ${src}`);
-    }
-    copyFileSync(src, path.join(fontsDestDir, `p${p}.woff2`));
-  }
-  console.log(`Copied 604 QPC V2 WOFF2 page fonts to public/fonts/qpc-v2/.`);
-
-  const rawWbw = JSON.parse(readFileSync(wbwJsonPath, "utf8")) as
-    QulWordEntry[] | Record<string, QulWordEntry[]>;
-  const wordsByVerse = new Map<string, QulWordEntry[]>();
-
-  if (Array.isArray(rawWbw)) {
-    for (const w of rawWbw) {
-      const k = `${w.surah}:${w.ayah}`;
-      const list = wordsByVerse.get(k) ?? [];
-      list.push(w);
-      wordsByVerse.set(k, list);
-    }
-  } else {
-    for (const [k, list] of Object.entries(rawWbw)) {
-      wordsByVerse.set(k, list);
-    }
-  }
-
-  if (wordsByVerse.size !== 6236) {
-    throw new Error(
-      `Expected 6,236 verses in qpc-v2-word-by-word.json, got ${wordsByVerse.size}`
+      `Expected ${CANONICAL_PAGE_COUNT} WOFF2 fonts (p1..p604.woff2) in ${fontsDir}, found ${fontFiles.length}.`
     );
   }
 
@@ -107,26 +144,175 @@ async function main() {
     auth: { autoRefreshToken: false, persistSession: false },
   });
 
-  for (const [verseKey, words] of wordsByVerse.entries()) {
-    const sorted = [...words].sort((a, b) => a.position - b.position);
-    const meta = sorted.map((w) => ({
-      position: w.position,
-      text_uthmani: w.text_uthmani ?? w.code_v2 ?? "",
-      code_v2: w.code_v2 ?? null,
-      line_number: w.line_number,
-      page_number: w.page_number,
-      char_type_name: w.char_type_name ?? "word",
-    }));
-    const pageNum = sorted[0]?.page_number;
-    const { error } = await supabase
+  // 1. Read real SQLite 15-line layout DB & verify metadata
+  const sqlite = new DatabaseSync(dbPath, { readOnly: true });
+  const info = sqlite
+    .prepare("SELECT name, number_of_pages, lines_per_page FROM info LIMIT 1")
+    .get() as
+    | { name: string; number_of_pages: number; lines_per_page: number }
+    | undefined;
+  if (
+    !info ||
+    info.number_of_pages !== CANONICAL_PAGE_COUNT ||
+    info.lines_per_page !== 15
+  ) {
+    throw new Error(
+      `Unexpected QUL layout DB info: ${JSON.stringify(info ?? null)}`
+    );
+  }
+
+  const layoutRows = sqlite
+    .prepare(
+      "SELECT page_number, line_number, line_type, is_centered, first_word_id, last_word_id, surah_number FROM pages ORDER BY page_number, line_number"
+    )
+    .all() as unknown as QulLayoutPageRow[];
+  sqlite.close();
+
+  // 2. Read qpc-v2.json (`surah:ayah:word` map)
+  const rawWords = JSON.parse(readFileSync(wordsJsonPath, "utf8")) as Record<
+    string,
+    QulRawWordEntry
+  >;
+
+  // 3. Load all 6,236 verified ayahs from `itqan-dev` (NEVER mutate text_uthmani!)
+  const dbAyahs: Array<{
+    verse_key: string;
+    surah_number: number;
+    ayah_number: number;
+    page: number;
+    text_uthmani: string;
+  }> = [];
+
+  for (let off = 0; off < CANONICAL_AYAH_COUNT + 500; off += 1000) {
+    const { data, error } = await supabase
       .from("ayahs")
-      .update({ words_meta: meta, ...(pageNum ? { page: pageNum } : {}) })
-      .eq("verse_key", verseKey);
+      .select("verse_key, surah_number, ayah_number, page, text_uthmani")
+      .order("id", { ascending: true })
+      .range(off, off + 999);
     if (error) throw error;
+    if (!data || data.length === 0) break;
+    dbAyahs.push(...data);
+  }
+
+  if (dbAyahs.length !== CANONICAL_AYAH_COUNT) {
+    throw new Error(
+      `Expected ${CANONICAL_AYAH_COUNT} rows in DB ayahs table, got ${dbAyahs.length}.`
+    );
+  }
+
+  // 4. Strict join + validation across all 6,236 ayahs & 83,668 QPC tokens
+  const joined = joinQulLayoutAndWords({
+    layoutRows,
+    rawWords,
+    dbAyahs,
+    editionSlug: "hafs-default",
+  });
+
+  console.log(
+    `[qul:import] Verified strict join (${info.name}): ${joined.layoutLines.length} layout lines, ${joined.wordsMetaByVerse.size} ayahs.`
+  );
+
+  // 5. Upsert all 9,046 exact 15-line layout rows into `mushaf_layout_lines`
+  const BATCH_LINES = 500;
+  for (let i = 0; i < joined.layoutLines.length; i += BATCH_LINES) {
+    const chunk = joined.layoutLines.slice(i, i + BATCH_LINES);
+    const { error } = await supabase
+      .from("mushaf_layout_lines")
+      .upsert(chunk, { onConflict: "edition_slug,page_number,line_number" });
+    if (error) throw error;
+  }
+  console.log(
+    `[qul:import] Upserted ${joined.layoutLines.length} rows into mushaf_layout_lines.`
+  );
+
+  // 6. Update ONLY `words_meta` on all 6,236 ayahs (NEVER touching `text_uthmani`)
+  const entries = Array.from(joined.wordsMetaByVerse.entries());
+  const UPDATE_CONCURRENCY = 25;
+  for (let i = 0; i < entries.length; i += UPDATE_CONCURRENCY) {
+    const batch = entries.slice(i, i + UPDATE_CONCURRENCY);
+    await Promise.all(
+      batch.map(async ([verseKey, payload]) => {
+        const { error } = await supabase
+          .from("ayahs")
+          .update({ words_meta: payload.wordsMeta })
+          .eq("verse_key", verseKey);
+        if (error) {
+          throw new Error(
+            `Failed updating words_meta for ${verseKey}: ${error.message}`
+          );
+        }
+      })
+    );
+    if (
+      (i + batch.length) % 1500 === 0 ||
+      i + batch.length === entries.length
+    ) {
+      console.log(
+        `[qul:import] Updated words_meta for ${i + batch.length}/${entries.length} ayahs...`
+      );
+    }
+  }
+
+  // 7. Upload all 604 unmodified WOFF2 files to public Supabase Storage bucket `mushaf-fonts`
+  const existingSizes = new Map<string, number>();
+  const { data: listed } = await supabase.storage
+    .from("mushaf-fonts")
+    .list(STORAGE_PREFIX, { limit: 1000 });
+  for (const obj of listed ?? []) {
+    const size = Number(
+      (obj.metadata as Record<string, unknown> | null)?.size ?? 0
+    );
+    existingSizes.set(obj.name, size);
+  }
+
+  let uploadedCount = 0;
+  let reusedCount = 0;
+  const UPLOAD_CONCURRENCY = 12;
+  const pagesList = Array.from(
+    { length: CANONICAL_PAGE_COUNT },
+    (_, idx) => idx + 1
+  );
+
+  for (let i = 0; i < pagesList.length; i += UPLOAD_CONCURRENCY) {
+    const batch = pagesList.slice(i, i + UPLOAD_CONCURRENCY);
+    await Promise.all(
+      batch.map(async (p) => {
+        const fileName = `p${p}.woff2`;
+        const localFile = path.join(fontsDir, fileName);
+        const localSize = statSync(localFile).size;
+        if (existingSizes.get(fileName) === localSize) {
+          reusedCount++;
+          return;
+        }
+        const buf = readFileSync(localFile);
+        const objectPath = `${STORAGE_PREFIX}/${fileName}`;
+        const { error } = await supabase.storage
+          .from("mushaf-fonts")
+          .upload(objectPath, buf, {
+            contentType: "font/woff2",
+            cacheControl: "31536000",
+            upsert: true,
+          });
+        if (error) {
+          throw new Error(
+            `Storage upload failed for ${objectPath}: ${error.message}`
+          );
+        }
+        uploadedCount++;
+      })
+    );
+    if (
+      (i + batch.length) % 120 === 0 ||
+      i + batch.length === pagesList.length
+    ) {
+      console.log(
+        `[qul:import] Fonts synced: ${i + batch.length}/${CANONICAL_PAGE_COUNT} (uploaded=${uploadedCount}, verified=${reusedCount})`
+      );
+    }
   }
 
   console.log(
-    "Updated 6,236 ayahs with QUL V2 1421H word-by-word lines & glyphs."
+    `[qul:import] COMPLETE: 9,046 layout lines, 6,236 ayahs words_meta (text_uthmani untouched), and 604 WOFF2 fonts in mushaf-fonts/${STORAGE_PREFIX}/.`
   );
 }
 

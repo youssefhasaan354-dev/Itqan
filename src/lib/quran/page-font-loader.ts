@@ -63,7 +63,11 @@ export async function loadPageFont(
     try {
       const cleanBase = pageFontBaseUrl.replace(/\/+$/, "");
       const url = `${cleanBase}/p${page}.woff2`;
-      const probe = await fetch(url, { method: "GET" });
+      const probe = await fetch(url, {
+        method: "GET",
+        mode: "cors",
+        cache: "force-cache",
+      });
       if (!probe.ok) {
         fontStateCache.set(cacheKey, "unavailable");
         return "unavailable";

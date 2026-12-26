@@ -1,5 +1,3 @@
-import fs from "node:fs";
-import path from "node:path";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { isVisibilityEnabled } from "@/config/site";
@@ -9,6 +7,7 @@ import {
   BUILTIN_HAFS_EDITION,
   BUILTIN_HAFS_RIWAYA,
   clampMushafPage,
+  getHafsPageFontBaseUrl,
   getMushafCatalogData,
   getMushafPageData,
   getMushafUserState,
@@ -198,10 +197,8 @@ export default async function MushafPage({
     userState = await getMushafUserState(ctx.realUser.userId, pageAyahIds);
   }
 
-  const hasLocalQpcV2Fonts =
-    activeEdition.slug === "hafs-default" &&
-    fs.existsSync(path.join(process.cwd(), "public/fonts/qpc-v2/p1.woff2"));
-  const pageFontBaseUrl = hasLocalQpcV2Fonts ? "/fonts/qpc-v2" : null;
+  const pageFontBaseUrl =
+    activeEdition.slug === "hafs-default" ? getHafsPageFontBaseUrl() : null;
 
   const recitersForRiwaya =
     multiCatalog.recitersByRiwayaSlug[activeRiwaya.slug] ?? [];

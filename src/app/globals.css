@@ -259,6 +259,62 @@ html[data-motion="off"] *::after {
   word-spacing: 0.08em;
 }
 
+/*
+ * KFGQPC QPC V2 Per-Page Glyph Isolation
+ * Used ONLY after that exact page's WOFF2 FontFace has confirmed "loaded".
+ * NEVER falls back to UthmanicHafs or system Arabic fonts so glyph PUA codepoints
+ * can never mix with Unicode text.
+ */
+.quran-v2-line {
+  direction: rtl;
+  unicode-bidi: isolate;
+  letter-spacing: 0;
+  word-spacing: 0;
+  line-height: 1.85;
+  font-feature-settings: normal;
+  font-variant-ligatures: normal;
+}
+
+/* Smooth Whole-Page RTL Turn Transitions (GPU transform + opacity only) */
+@keyframes mushaf-page-enter-next {
+  from {
+    opacity: 0.25;
+    transform: translate3d(-18px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes mushaf-page-enter-prev {
+  from {
+    opacity: 0.25;
+    transform: translate3d(18px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mushaf-turn-next {
+    animation: mushaf-page-enter-next 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .mushaf-turn-prev {
+    animation: mushaf-page-enter-prev 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+html[data-motion="reduced"] .mushaf-turn-next,
+html[data-motion="reduced"] .mushaf-turn-prev,
+html[data-motion="off"] .mushaf-turn-next,
+html[data-motion="off"] .mushaf-turn-prev {
+  animation: none !important;
+  transform: none !important;
+}
+
 /* Tajweed Color Classes (WCAG AA checked against #ffffff light & #061329 dark) */
 .tajweed-ghunnah {
   color: #11693a;

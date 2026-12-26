@@ -187,6 +187,29 @@ export default async function QuranSourcesPage() {
             .
           </p>
           <p className="mt-2 text-xs leading-relaxed text-[var(--text-muted)]">
+            خطوط الصفحات (٦٠٤ ملف WOFF2 غير معدَّل) وتخطيط الـ ١٥ سطراً لمصحف
+            المدينة النبوية طبعة ١٤٢١هـ (QCF V2) مصدرها{" "}
+            <a
+              href="https://dm.qurancomplex.gov.sa/en/copyright-2/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline-offset-4 hover:underline"
+            >
+              مجمع الملك فهد لطباعة المصحف الشريف (KFGQPC)
+            </a>{" "}
+            و{" "}
+            <a
+              href="https://qul.tarteel.ai"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline-offset-4 hover:underline"
+            >
+              QUL — Quranic Universal Library (CC BY 4.0)
+            </a>
+            ، وتُقدَّم دون تعديل من حاوية التخزين العامة مع بقاء النص القرآني
+            الرقمي (Unicode) للبحث والنسخ دون أي تغيير.
+          </p>
+          <p className="mt-2 text-xs leading-relaxed text-[var(--text-muted)]">
             لأن مواضع فواصل الصفحات تختلف بين الطبعات الورقية المختلفة، تحتفظ كل
             طبعة إضافية في جدول{" "}
             <span className="font-mono">mushaf_editions</span> بحقل{" "}

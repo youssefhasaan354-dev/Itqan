@@ -313,7 +313,12 @@ export function MushafStudySheet({
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-5 text-xs">
           {loading ? (
-            <div className="space-y-3 py-4" aria-label="جارٍ التحميل">
+            <div
+              role="status"
+              aria-busy="true"
+              className="space-y-3 py-4"
+              aria-label="جارٍ التحميل"
+            >
               <SacredSkeleton className="h-10 w-2/3" />
               <SacredSkeleton className="h-28 w-full" />
               <SacredSkeleton className="h-20 w-full" />

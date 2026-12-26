@@ -1,6 +1,14 @@
 "use client";
 
-import { useRef, type CSSProperties, type RefObject } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type RefObject,
+} from "react";
 import { ChevronLeft, ChevronRight, Info } from "lucide-react";
 import { ErrorState } from "@/components/shared/error-state";
 import { TajweedText } from "@/features/mushaf/tajweed-text";
@@ -14,6 +22,7 @@ import type {
 } from "@/lib/quran/mushaf-helpers";
 
 const WAQF_TOKEN_RE = /^[\u06D6-\u06ED\u06DD\u06E9\u06DE]+$/;
+const VIRTUAL_PAGE_WIDTH = 520;
 
 interface MushafPageSurfaceProps {
   pageNumber: number;
@@ -24,7 +33,6 @@ interface MushafPageSurfaceProps {
   isSpreadView: boolean;
   readingMode: "page" | "continuous";
   tajweedEnabled: boolean;
-  autoFlowFallback: boolean;
   offlineFallbackActive: boolean;
   madaniFrameRef?: RefObject<HTMLDivElement | null>;
   fontStep: {
@@ -33,8 +41,16 @@ interface MushafPageSurfaceProps {
     madaniClass: string;
     flowClass: string;
   };
+  /**
+   * Loaded KFGQPC QPC V2 FontFace family name for THIS exact page.
+   * When non-null (and every word token has `codeV2`), the page renders V2 glyph
+   * codes with this font ONLY (no Unicode fallback). When null, it renders verified
+   * Unicode `textUthmani` with `.quran-text` (`UthmanicHafs`). Never mix them.
+   */
+  perPageFontFamily?: string | null;
   customFontStyle?: CSSProperties;
   readerArticleThemeClass: string;
+  turnDirection?: "next" | "prev" | null;
   numeralStyle: NumeralStyle;
   bismillahText: string;
   surahsMap: ReadonlyMap<number, MushafSurahMeta>;
@@ -53,7 +69,7 @@ interface MushafPageSurfaceProps {
   onNextPage: () => void;
   onCenterTapToggleImmersive: () => void;
   onLoadNextContinuousPage?: () => void;
-  onTouchSwipePrevOrNext: (dx: number, dy: number, dt: number) => void;
+  onTouchSwipePrevOrNext: (dx: number, dy: number, dt: number) => boolean;
   studyToolsEnabled?: boolean;
   highlightedWordRef?: { verseKey: string; wordNumber: number } | null;
   onOpenSurahInfo?: (surahNumber: number) => void;
@@ -74,12 +90,13 @@ export function MushafPageSurface({
   isSpreadView,
   readingMode,
   tajweedEnabled,
-  autoFlowFallback,
   offlineFallbackActive,
   madaniFrameRef,
   fontStep,
+  perPageFontFamily = null,
   customFontStyle,
   readerArticleThemeClass,
+  turnDirection = null,
   numeralStyle,
   bismillahText,
   surahsMap,
@@ -104,8 +121,17 @@ export function MushafPageSurface({
   onOpenSurahInfo,
   onLongPressWord,
 }: MushafPageSurfaceProps) {
-  let touchStart: { x: number; y: number; time: number } | null = null;
+  const touchStartRef = useRef<{ x: number; y: number; time: number } | null>(
+    null
+  );
+  const suppressClickUntilRef = useRef(0);
   const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const outerBoxRef = useRef<HTMLDivElement | null>(null);
+  const innerCanvasRef = useRef<HTMLDivElement | null>(null);
+  const [scaleMetrics, setScaleMetrics] = useState<{
+    scale: number;
+    scaledHeight: number | null;
+  }>({ scale: 1, scaledHeight: null });
 
   const clearLongPressTimer = () => {
     if (longPressTimerRef.current) {
@@ -113,6 +139,10 @@ export function MushafPageSurface({
       longPressTimerRef.current = null;
     }
   };
+
+  useEffect(() => {
+    return () => clearLongPressTimer();
+  }, []);
 
   const startWordLongPress = (payload: {
     surahNumber: number;
@@ -123,10 +153,12 @@ export function MushafPageSurface({
     if (!studyToolsEnabled || !onLongPressWord) return;
     clearLongPressTimer();
     longPressTimerRef.current = setTimeout(() => {
+      suppressClickUntilRef.current = Date.now() + 500;
       onLongPressWord(payload);
       longPressTimerRef.current = null;
     }, 450);
   };
+
   const pageJuz = ayahs[0]?.juz ?? 1;
   const pageHizb = ayahs[0]?.hizb ?? 1;
   const pageSurahNames = Array.from(
@@ -137,20 +169,103 @@ export function MushafPageSurface({
     ? "data-mushaf-frame"
     : "data-mushaf-companion-frame";
 
-  const showMadaniDesktop =
+  const showMadaniPage =
     readingMode === "page" &&
     !offlineFallbackActive &&
     !tajweedEnabled &&
-    !autoFlowFallback &&
     madaniLines.length > 0;
 
+  // Strict all-or-nothing check: only render V2 glyph codes when the exact page FontFace
+  // has confirmed loaded AND every single ayah token on this page carries a codeV2 glyph.
+  const canUseV2Glyphs = useMemo(() => {
+    if (!perPageFontFamily || !showMadaniPage) return false;
+    let seenAny = false;
+    for (const slot of madaniLines) {
+      if (slot.kind !== "ayah_words") continue;
+      for (const item of slot.tokens) {
+        seenAny = true;
+        if (!item.token.codeV2) return false;
+      }
+    }
+    return seenAny;
+  }, [madaniLines, perPageFontFamily, showMadaniPage]);
+
+  // Measure available width (and viewport height on landscape phones) to scale the real
+  // 15-line Madani page proportionally across 360px, 390px, landscape, tablet, and desktop.
+  useLayoutEffect(() => {
+    if (!showMadaniPage) return;
+    const outer = outerBoxRef.current;
+    const inner = innerCanvasRef.current;
+    if (!outer || !inner) return;
+
+    const recalc = () => {
+      const availWidth = outer.clientWidth;
+      if (availWidth <= 0) return;
+
+      const naturalHeight = inner.scrollHeight || 680;
+      const widthScale = availWidth / VIRTUAL_PAGE_WIDTH;
+      const isShortLandscape =
+        typeof window !== "undefined" &&
+        window.innerHeight <= 520 &&
+        window.innerWidth > window.innerHeight;
+      const heightCap = isShortLandscape
+        ? Math.max(0.45, (window.innerHeight - 140) / naturalHeight)
+        : Infinity;
+
+      const maxScale = isSpreadView ? 1.2 : 1.32;
+      const nextScale = Math.max(
+        0.42,
+        Math.min(widthScale, heightCap, maxScale)
+      );
+      const nextHeight = Math.ceil(naturalHeight * nextScale);
+
+      setScaleMetrics((prev) =>
+        Math.abs(prev.scale - nextScale) < 0.005 &&
+        prev.scaledHeight === nextHeight
+          ? prev
+          : { scale: nextScale, scaledHeight: nextHeight }
+      );
+    };
+
+    recalc();
+    const ro =
+      typeof ResizeObserver !== "undefined" ? new ResizeObserver(recalc) : null;
+    ro?.observe(outer);
+    ro?.observe(inner);
+    window.addEventListener("resize", recalc);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener("resize", recalc);
+    };
+  }, [
+    canUseV2Glyphs,
+    fontStep.id,
+    isSpreadView,
+    madaniLines,
+    pageNumber,
+    showMadaniPage,
+  ]);
+
   const PageRootTag = isPrimaryPage ? "article" : "section";
+  const turnAnimClass =
+    turnDirection === "next"
+      ? "mushaf-turn-next"
+      : turnDirection === "prev"
+        ? "mushaf-turn-prev"
+        : "";
+
+  const isClickSuppressed = () => Date.now() < suppressClickUntilRef.current;
 
   return (
     <PageRootTag
       aria-label={`صفحة ${pageNumber} من المصحف الشريف`}
       data-mushaf-page={pageNumber}
+      data-mushaf-glyph-mode={canUseV2Glyphs ? "qpc-v2" : "unicode"}
       onClick={(e) => {
+        if (isClickSuppressed()) {
+          e.stopPropagation();
+          return;
+        }
         const target = e.target as HTMLElement | null;
         if (
           target?.closest(
@@ -164,34 +279,56 @@ export function MushafPageSurface({
       onTouchStart={(e) => {
         const touch = e.touches[0];
         if (!touch) return;
-        touchStart = { x: touch.clientX, y: touch.clientY, time: Date.now() };
+        touchStartRef.current = {
+          x: touch.clientX,
+          y: touch.clientY,
+          time: Date.now(),
+        };
+      }}
+      onTouchMove={(e) => {
+        const start = touchStartRef.current;
+        const touch = e.touches[0];
+        if (!start || !touch) return;
+        if (
+          Math.abs(touch.clientX - start.x) > 14 ||
+          Math.abs(touch.clientY - start.y) > 14
+        ) {
+          clearLongPressTimer();
+        }
       }}
       onTouchEnd={(e) => {
+        clearLongPressTimer();
+        const start = touchStartRef.current;
         const touch = e.changedTouches[0];
-        if (!touchStart || !touch) {
-          touchStart = null;
+        if (!start || !touch) {
+          touchStartRef.current = null;
           return;
         }
-        const dx = touch.clientX - touchStart.x;
-        const dy = touch.clientY - touchStart.y;
-        const dt = Date.now() - touchStart.time;
-        touchStart = null;
-        onTouchSwipePrevOrNext(dx, dy, dt);
+        const dx = touch.clientX - start.x;
+        const dy = touch.clientY - start.y;
+        const dt = Date.now() - start.time;
+        touchStartRef.current = null;
+        const handledSwipe = onTouchSwipePrevOrNext(dx, dy, dt);
+        if (handledSwipe) {
+          suppressClickUntilRef.current = Date.now() + 450;
+        }
       }}
-      className={`group relative flex min-h-[620px] flex-col justify-between overflow-x-hidden rounded-3xl border-2 border-[var(--border-gold)] p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-md sm:p-6 ${readerArticleThemeClass}`}
+      className={`group relative flex flex-col justify-between overflow-x-clip rounded-3xl border-2 border-[var(--border-gold)] p-3 shadow-md sm:p-5 ${readerArticleThemeClass} ${turnAnimClass}`}
     >
-      {/* RTL Edge Tap Zones: right side = previous page, left side = next page */}
+      {/* RTL Edge Tap Zones (active on touch phones AND desktop): right = previous, left = next */}
       {readingMode === "page" && (
         <>
           <button
             type="button"
             disabled={pageNumber <= 1}
+            data-mushaf-edge="prev"
             aria-label="منطقة النقر للصفحة السابقة"
             onClick={(e) => {
               e.stopPropagation();
+              if (isClickSuppressed()) return;
               onPrevPage();
             }}
-            className="absolute inset-y-12 right-0 z-10 hidden w-8 items-center justify-center rounded-l-2xl text-[var(--accent-gold)] opacity-0 transition-opacity group-hover:opacity-80 hover:bg-[var(--accent-gold)]/10 focus-visible:opacity-100 disabled:pointer-events-none sm:flex"
+            className="absolute inset-y-11 right-0 z-20 flex w-[18%] max-w-[92px] min-w-[54px] items-center justify-start rounded-l-2xl pr-1 text-[var(--accent-gold)] opacity-0 transition-opacity group-hover:opacity-70 hover:bg-[var(--accent-gold)]/10 focus-visible:opacity-100 disabled:pointer-events-none"
           >
             <ChevronRight className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -199,12 +336,14 @@ export function MushafPageSurface({
           <button
             type="button"
             disabled={pageNumber >= totalPages}
+            data-mushaf-edge="next"
             aria-label="منطقة النقر للصفحة التالية"
             onClick={(e) => {
               e.stopPropagation();
+              if (isClickSuppressed()) return;
               onNextPage();
             }}
-            className="absolute inset-y-12 left-0 z-10 hidden w-8 items-center justify-center rounded-r-2xl text-[var(--accent-gold)] opacity-0 transition-opacity group-hover:opacity-80 hover:bg-[var(--accent-gold)]/10 focus-visible:opacity-100 disabled:pointer-events-none sm:flex"
+            className="absolute inset-y-11 left-0 z-20 flex w-[18%] max-w-[92px] min-w-[54px] items-center justify-end rounded-r-2xl pl-1 text-[var(--accent-gold)] opacity-0 transition-opacity group-hover:opacity-70 hover:bg-[var(--accent-gold)]/10 focus-visible:opacity-100 disabled:pointer-events-none"
           >
             <ChevronLeft className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -212,7 +351,7 @@ export function MushafPageSurface({
       )}
 
       {/* Top Running Header: Surah(s) & Juz */}
-      <div className="mb-3 flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-2 text-[11px] font-semibold text-[var(--text-muted)]">
+      <div className="mb-2 flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-1.5 text-[11px] font-semibold text-[var(--text-muted)]">
         <span className="truncate text-[var(--text-primary)]">
           {pageSurahNames || "المصحف الشريف"}
         </span>
@@ -222,9 +361,9 @@ export function MushafPageSurface({
       </div>
 
       {/* Page Body */}
-      <div className="flex-1">
+      <div className="relative z-10 flex-1">
         {(loadError || ayahs.length === 0) && !offlineFallbackActive ? (
-          <div className="flex min-h-[460px] items-center justify-center py-8">
+          <div className="flex min-h-[380px] items-center justify-center py-8">
             <ErrorState
               title="تعذر تحميل صفحة المصحف الشريف"
               description={
@@ -236,234 +375,67 @@ export function MushafPageSurface({
           </div>
         ) : (
           <>
-            {showMadaniDesktop && (
+            {/* Authentic 15-Line Madani Mushaf Page — rendered on ALL viewports (phones, tablets, desktop) */}
+            {showMadaniPage && (
               <div
-                ref={isPrimaryPage ? madaniFrameRef : undefined}
+                ref={outerBoxRef}
                 {...{ [frameKindAttr]: "madani" }}
-                className="hidden space-y-1.5 md:block"
+                className="relative w-full overflow-hidden"
+                style={
+                  scaleMetrics.scaledHeight !== null
+                    ? { height: `${scaleMetrics.scaledHeight}px` }
+                    : undefined
+                }
               >
-                {madaniLines.map((slot) => {
-                  if (slot.kind === "surah_header") {
-                    return (
-                      <div
-                        key={`hdr-${pageNumber}-${slot.lineNumber}-${slot.surah.number}`}
-                        data-mushaf-line={slot.lineNumber}
-                        data-mushaf-slot-kind="surah_header"
-                        className="my-1.5 flex items-center justify-between rounded-2xl border border-[var(--border-gold)] bg-[var(--bg-secondary)] px-4 py-2"
-                      >
-                        <span className="text-[11px] text-[var(--accent-gold)]">
-                          {slot.surah.revelationPlace === "makkah"
-                            ? "مكية"
-                            : "مدنية"}
-                        </span>
-                        <div className="flex items-center gap-1.5">
-                          <h2 className="font-display text-base font-bold text-[var(--text-primary)] sm:text-lg">
-                            سورة {slot.surah.nameAr}
-                          </h2>
-                          {studyToolsEnabled && onOpenSurahInfo && (
-                            <button
-                              type="button"
-                              data-mushaf-interactive="true"
-                              aria-label={`معلومات سورة ${slot.surah.nameAr}`}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                onOpenSurahInfo(slot.surah.number);
-                              }}
-                              className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[var(--border-gold)] bg-[var(--bg-elevated)] text-[var(--accent-gold)] hover:bg-[var(--bg-primary)]"
-                            >
-                              <Info
-                                className="h-3.5 w-3.5"
-                                aria-hidden="true"
-                              />
-                            </button>
-                          )}
-                        </div>
-                        <span className="text-[11px] text-[var(--accent-gold)]">
-                          {formatDigits(slot.surah.ayahCount, numeralStyle)}{" "}
-                          آيات
-                        </span>
-                      </div>
-                    );
-                  }
-
-                  if (slot.kind === "bismillah") {
-                    return (
-                      <p
-                        key={`bis-${pageNumber}-${slot.lineNumber}-${slot.surahNumber}`}
-                        data-mushaf-line={slot.lineNumber}
-                        data-mushaf-slot-kind="bismillah"
-                        style={customFontStyle}
-                        className="quran-text py-0.5 text-center text-xl text-[var(--text-primary)] sm:text-2xl"
-                      >
-                        {slot.text}
-                      </p>
-                    );
-                  }
-
-                  return (
-                    <div
-                      key={`line-${pageNumber}-${slot.lineNumber}`}
-                      data-mushaf-line={slot.lineNumber}
-                      data-mushaf-slot-kind="words"
-                      style={customFontStyle}
-                      className={`quran-text flex flex-nowrap items-baseline justify-center gap-x-1 border-b border-[var(--border-subtle)]/35 py-1 text-center whitespace-nowrap ${
-                        isSpreadView
-                          ? fontStep.id === "xl"
-                            ? "text-2xl xl:text-[26px]"
-                            : fontStep.id === "lg"
-                              ? "text-lg xl:text-[21px]"
-                              : fontStep.id === "sm"
-                                ? "text-sm xl:text-[17px]"
-                                : "text-base xl:text-[19px]"
-                          : fontStep.madaniClass
-                      }`}
-                    >
-                      {slot.tokens.map((item, idx) => {
-                        const isAyahActive = activeAudioAyahId === item.ayahId;
-                        const isAyahSelected = selectedAyahId === item.ayahId;
-                        const isWordHighlighted =
-                          activeWordHighlight !== null &&
-                          activeWordHighlight.ayahId === item.ayahId &&
-                          item.token.wordIndex >=
-                            activeWordHighlight.wordStartIdx &&
-                          item.token.wordIndex < activeWordHighlight.wordEndIdx;
-
-                        const isWordMasked =
-                          memorizationMode &&
-                          hideTextForSelfTest &&
-                          !revealedAyahIds.includes(item.ayahId);
-
-                        if (item.token.charTypeName === "end") {
-                          return (
-                            <button
-                              key={`${item.verseKey}-end-${idx}`}
-                              type="button"
-                              data-mushaf-interactive="true"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                onSelectAyah(item.ayahId);
-                              }}
-                              aria-label={`آية ${item.ayahNumber}`}
-                              className={`mx-0.5 inline-flex h-6 min-w-6 items-center justify-center rounded-full border px-1.5 font-sans text-[11px] font-bold transition-colors ${
-                                isAyahActive || isAyahSelected
-                                  ? "border-[var(--accent-gold)] bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]"
-                                  : "border-[var(--border-gold)] bg-[var(--bg-secondary)] text-[var(--accent-gold)]"
-                              }`}
-                            >
-                              {formatDigits(item.ayahNumber, numeralStyle)}
-                            </button>
-                          );
-                        }
-
-                        const isSearchWordMatch =
-                          highlightedWordRef !== null &&
-                          highlightedWordRef.verseKey === item.verseKey &&
-                          highlightedWordRef.wordNumber ===
-                            item.token.wordIndex + 1;
-
-                        return (
-                          <span
-                            key={`${item.verseKey}-w-${item.token.position}-${idx}`}
-                            data-mushaf-interactive="true"
-                            onPointerDown={() =>
-                              startWordLongPress({
-                                surahNumber: item.surahNumber,
-                                ayahNumber: item.ayahNumber,
-                                wordIndex: item.token.wordIndex + 1,
-                                wordText: item.token.textUthmani,
-                              })
-                            }
-                            onPointerUp={clearLongPressTimer}
-                            onPointerLeave={clearLongPressTimer}
-                            onPointerCancel={clearLongPressTimer}
-                            onContextMenu={(e) => {
-                              if (studyToolsEnabled && onLongPressWord) {
-                                e.preventDefault();
-                                onLongPressWord({
-                                  surahNumber: item.surahNumber,
-                                  ayahNumber: item.ayahNumber,
-                                  wordIndex: item.token.wordIndex + 1,
-                                  wordText: item.token.textUthmani,
-                                });
-                              }
-                            }}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onSelectAyah(item.ayahId);
-                            }}
-                            className={`cursor-pointer rounded-md px-0.5 transition-all ${
-                              isWordMasked
-                                ? "bg-[var(--border-subtle)]/35 opacity-0 select-none"
-                                : isWordHighlighted || isSearchWordMatch
-                                  ? "bg-[var(--gold)]/35 text-[var(--text-primary)] ring-1 ring-[var(--accent-gold)]"
-                                  : isAyahActive
-                                    ? "bg-[var(--status-success-bg)] text-[var(--text-primary)]"
-                                    : isAyahSelected
-                                      ? "bg-[var(--bg-secondary)]/80"
-                                      : "hover:bg-[var(--bg-secondary)]/60"
-                            }`}
-                          >
-                            {item.token.textUthmani}
-                          </span>
-                        );
-                      })}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-
-            {/* Flowing Responsive / Continuous / Tajweed / Overflow-Fallback View */}
-            <div
-              {...{ [frameKindAttr]: "flowing" }}
-              className={
-                readingMode === "continuous" ||
-                offlineFallbackActive ||
-                tajweedEnabled ||
-                autoFlowFallback ||
-                madaniLines.length === 0
-                  ? "block space-y-4"
-                  : "space-y-4 md:hidden"
-              }
-            >
-              {isPrimaryPage && autoFlowFallback && !tajweedEnabled && (
-                <p className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3 py-1.5 text-center text-[11px] text-[var(--text-muted)]">
-                  عرض انسيابي متكيّف منعاً لتجاوز السطور مع مقاس العرض أو حجم الخط
-                  المختار.
-                </p>
-              )}
-              {ayahs.map((ayah, idx) => {
-                const prevAyah = idx > 0 ? ayahs[idx - 1] : null;
-                const isNewSurah =
-                  !prevAyah || prevAyah.surahNumber !== ayah.surahNumber;
-                const surahMeta = surahsMap.get(ayah.surahNumber);
-                const isAyahActive = activeAudioAyahId === ayah.id;
-                const isAyahSelected = selectedAyahId === ayah.id;
-
-                return (
-                  <div key={`${ayah.page}-${ayah.id}`} className="space-y-2.5">
-                    {isNewSurah && ayah.ayahNumber === 1 && surahMeta && (
-                      <div className="space-y-2 pt-1.5">
-                        <div className="flex items-center justify-between rounded-2xl border border-[var(--border-gold)] bg-[var(--bg-secondary)] px-4 py-2">
-                          <span className="text-[11px] text-[var(--accent-gold)]">
-                            {surahMeta.revelationPlace === "makkah"
+                <div
+                  ref={(node) => {
+                    innerCanvasRef.current = node;
+                    if (isPrimaryPage && madaniFrameRef) {
+                      (
+                        madaniFrameRef as React.MutableRefObject<HTMLDivElement | null>
+                      ).current = node;
+                    }
+                  }}
+                  style={{
+                    width: `${VIRTUAL_PAGE_WIDTH}px`,
+                    position: "absolute",
+                    top: 0,
+                    left: "50%",
+                    transform: `translateX(-50%) scale(${scaleMetrics.scale})`,
+                    transformOrigin: "top center",
+                  }}
+                  className={`flex flex-col gap-1 px-1 py-0.5 ${
+                    pageNumber <= 2 ? "justify-center py-4" : ""
+                  }`}
+                >
+                  {madaniLines.map((slot) => {
+                    if (slot.kind === "surah_header") {
+                      return (
+                        <div
+                          key={`hdr-${pageNumber}-${slot.lineNumber}-${slot.surah.number}`}
+                          data-mushaf-line={slot.lineNumber}
+                          data-mushaf-slot-kind="surah_header"
+                          className="my-0.5 flex h-[38px] items-center justify-between rounded-xl border-2 border-[var(--border-gold)] bg-[var(--bg-secondary)] px-4"
+                        >
+                          <span className="text-[11px] font-semibold text-[var(--accent-gold)]">
+                            {slot.surah.revelationPlace === "makkah"
                               ? "مكية"
                               : "مدنية"}
                           </span>
                           <div className="flex items-center gap-1.5">
-                            <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
-                              سورة {surahMeta.nameAr}
+                            <h2 className="font-display text-lg leading-normal font-semibold text-[var(--text-primary)]">
+                              سورة {slot.surah.nameAr}
                             </h2>
                             {studyToolsEnabled && onOpenSurahInfo && (
                               <button
                                 type="button"
                                 data-mushaf-interactive="true"
-                                aria-label={`معلومات سورة ${surahMeta.nameAr}`}
+                                aria-label={`معلومات سورة ${slot.surah.nameAr}`}
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  onOpenSurahInfo(surahMeta.number);
+                                  onOpenSurahInfo(slot.surah.number);
                                 }}
-                                className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[var(--border-gold)] bg-[var(--bg-elevated)] text-[var(--accent-gold)] hover:bg-[var(--bg-primary)]"
+                                className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-[var(--border-gold)] bg-[var(--bg-elevated)] text-[var(--accent-gold)] hover:bg-[var(--bg-primary)]"
                               >
                                 <Info
                                   className="h-3.5 w-3.5"
@@ -472,152 +444,377 @@ export function MushafPageSurface({
                               </button>
                             )}
                           </div>
-                          <span className="text-[11px] text-[var(--accent-gold)]">
-                            {formatDigits(surahMeta.ayahCount, numeralStyle)}{" "}
+                          <span className="text-[11px] font-semibold text-[var(--accent-gold)]">
+                            {formatDigits(slot.surah.ayahCount, numeralStyle)}{" "}
                             آيات
                           </span>
                         </div>
-                        {surahMeta.bismillahPre && bismillahText && (
-                          <p
-                            style={customFontStyle}
-                            className="quran-text text-center text-xl text-[var(--text-primary)]"
-                          >
-                            {bismillahText}
-                          </p>
-                        )}
-                      </div>
-                    )}
+                      );
+                    }
 
-                    <div
-                      data-mushaf-interactive="true"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onSelectAyah(ayah.id);
-                      }}
-                      className={`cursor-pointer rounded-2xl border px-3.5 py-2 transition-colors ${
-                        isAyahActive
-                          ? "border-[var(--accent-gold)] bg-[var(--status-success-bg)]"
-                          : isAyahSelected
-                            ? "border-[var(--border-gold)] bg-[var(--bg-secondary)]/70"
-                            : "border-transparent hover:border-[var(--border-subtle)]"
-                      }`}
-                    >
-                      <p
-                        style={customFontStyle}
-                        className={`quran-text leading-[2.25] text-[var(--text-primary)] ${fontStep.flowClass}`}
+                    if (slot.kind === "bismillah") {
+                      return (
+                        <p
+                          key={`bis-${pageNumber}-${slot.lineNumber}-${slot.surahNumber}`}
+                          data-mushaf-line={slot.lineNumber}
+                          data-mushaf-slot-kind="bismillah"
+                          style={customFontStyle}
+                          className="quran-text py-0.5 text-center text-[22px] leading-[1.7] text-[var(--text-primary)]"
+                        >
+                          {slot.text}
+                        </p>
+                      );
+                    }
+
+                    const lineIsCentered =
+                      slot.isCentered === true || pageNumber <= 2;
+
+                    return (
+                      <div
+                        key={`line-${pageNumber}-${slot.lineNumber}`}
+                        data-mushaf-line={slot.lineNumber}
+                        data-mushaf-slot-kind="words"
+                        style={
+                          canUseV2Glyphs && perPageFontFamily
+                            ? { fontFamily: `'${perPageFontFamily}'` }
+                            : customFontStyle
+                        }
+                        className={`${
+                          canUseV2Glyphs
+                            ? "quran-v2-line text-[25px]"
+                            : "quran-text text-[20px] leading-[1.95]"
+                        } flex flex-nowrap items-center border-b border-[var(--border-subtle)]/20 px-0.5 whitespace-nowrap ${
+                          lineIsCentered
+                            ? "justify-center gap-x-1.5"
+                            : "justify-between"
+                        }`}
                       >
-                        <span
-                          className={
+                        {slot.tokens.map((item, idx) => {
+                          const isAyahActive =
+                            activeAudioAyahId === item.ayahId;
+                          const isAyahSelected = selectedAyahId === item.ayahId;
+                          const isWordHighlighted =
+                            activeWordHighlight !== null &&
+                            activeWordHighlight.ayahId === item.ayahId &&
+                            item.token.wordIndex >=
+                              activeWordHighlight.wordStartIdx &&
+                            item.token.wordIndex <
+                              activeWordHighlight.wordEndIdx;
+
+                          const isWordMasked =
                             memorizationMode &&
                             hideTextForSelfTest &&
-                            !revealedAyahIds.includes(ayah.id)
-                              ? "opacity-0 select-none"
-                              : undefined
+                            !revealedAyahIds.includes(item.ayahId);
+
+                          if (item.token.charTypeName === "end") {
+                            if (canUseV2Glyphs && item.token.codeV2) {
+                              return (
+                                <button
+                                  key={`${item.verseKey}-end-${idx}`}
+                                  type="button"
+                                  data-mushaf-interactive="true"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    if (isClickSuppressed()) return;
+                                    onSelectAyah(item.ayahId);
+                                  }}
+                                  aria-label={`آية ${item.ayahNumber}`}
+                                  style={{
+                                    fontFamily: `'${perPageFontFamily}'`,
+                                  }}
+                                  className={`cursor-pointer rounded-md px-0.5 transition-colors ${
+                                    isAyahActive || isAyahSelected
+                                      ? "bg-[var(--gold)]/25 text-[var(--accent-gold)]"
+                                      : "text-[var(--accent-gold)] hover:bg-[var(--bg-secondary)]/60"
+                                  }`}
+                                >
+                                  {item.token.codeV2}
+                                </button>
+                              );
+                            }
+
+                            return (
+                              <button
+                                key={`${item.verseKey}-end-${idx}`}
+                                type="button"
+                                data-mushaf-interactive="true"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  if (isClickSuppressed()) return;
+                                  onSelectAyah(item.ayahId);
+                                }}
+                                aria-label={`آية ${item.ayahNumber}`}
+                                className={`mx-0.5 inline-flex h-6 min-w-6 items-center justify-center rounded-full border px-1.5 font-sans text-[11px] font-bold transition-colors ${
+                                  isAyahActive || isAyahSelected
+                                    ? "border-[var(--accent-gold)] bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]"
+                                    : "border-[var(--border-gold)] bg-[var(--bg-secondary)] text-[var(--accent-gold)]"
+                                }`}
+                              >
+                                {formatDigits(item.ayahNumber, numeralStyle)}
+                              </button>
+                            );
                           }
+
+                          const isSearchWordMatch =
+                            highlightedWordRef !== null &&
+                            highlightedWordRef.verseKey === item.verseKey &&
+                            highlightedWordRef.wordNumber ===
+                              item.token.wordIndex + 1;
+
+                          return (
+                            <span
+                              key={`${item.verseKey}-w-${item.token.position}-${idx}`}
+                              data-mushaf-interactive="true"
+                              data-mushaf-word={`${item.verseKey}:${item.token.wordIndex + 1}`}
+                              onPointerDown={() =>
+                                startWordLongPress({
+                                  surahNumber: item.surahNumber,
+                                  ayahNumber: item.ayahNumber,
+                                  wordIndex: item.token.wordIndex + 1,
+                                  wordText: item.token.textUthmani,
+                                })
+                              }
+                              onPointerUp={clearLongPressTimer}
+                              onPointerLeave={clearLongPressTimer}
+                              onPointerCancel={clearLongPressTimer}
+                              onContextMenu={(e) => {
+                                if (studyToolsEnabled && onLongPressWord) {
+                                  e.preventDefault();
+                                  onLongPressWord({
+                                    surahNumber: item.surahNumber,
+                                    ayahNumber: item.ayahNumber,
+                                    wordIndex: item.token.wordIndex + 1,
+                                    wordText: item.token.textUthmani,
+                                  });
+                                }
+                              }}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                if (isClickSuppressed()) return;
+                                onSelectAyah(item.ayahId);
+                              }}
+                              className={`cursor-pointer rounded-sm px-0.5 transition-colors ${
+                                isWordMasked
+                                  ? "bg-[var(--border-subtle)]/35 opacity-0 select-none"
+                                  : isWordHighlighted || isSearchWordMatch
+                                    ? "bg-[var(--gold)]/35 text-[var(--text-primary)] ring-1 ring-[var(--accent-gold)]"
+                                    : isAyahActive
+                                      ? "bg-[var(--status-success-bg)] text-[var(--text-primary)]"
+                                      : isAyahSelected
+                                        ? "bg-[var(--gold)]/12"
+                                        : "hover:bg-[var(--bg-secondary)]/50"
+                              }`}
+                            >
+                              {canUseV2Glyphs
+                                ? item.token.codeV2
+                                : item.token.textUthmani}
+                            </span>
+                          );
+                        })}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Optional Flowing List View (continuous mode, tajweed mode, offline pack, or edition without line metadata) */}
+            {!showMadaniPage && (
+              <div
+                {...{ [frameKindAttr]: "flowing" }}
+                className="block space-y-4"
+              >
+                {ayahs.map((ayah, idx) => {
+                  const prevAyah = idx > 0 ? ayahs[idx - 1] : null;
+                  const isNewSurah =
+                    !prevAyah || prevAyah.surahNumber !== ayah.surahNumber;
+                  const surahMeta = surahsMap.get(ayah.surahNumber);
+                  const isAyahActive = activeAudioAyahId === ayah.id;
+                  const isAyahSelected = selectedAyahId === ayah.id;
+
+                  return (
+                    <div
+                      key={`${ayah.page}-${ayah.id}`}
+                      className="space-y-2.5"
+                    >
+                      {isNewSurah && ayah.ayahNumber === 1 && surahMeta && (
+                        <div className="space-y-2 pt-1.5">
+                          <div className="flex items-center justify-between rounded-2xl border border-[var(--border-gold)] bg-[var(--bg-secondary)] px-4 py-2">
+                            <span className="text-[11px] text-[var(--accent-gold)]">
+                              {surahMeta.revelationPlace === "makkah"
+                                ? "مكية"
+                                : "مدنية"}
+                            </span>
+                            <div className="flex items-center gap-1.5">
+                              <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
+                                سورة {surahMeta.nameAr}
+                              </h2>
+                              {studyToolsEnabled && onOpenSurahInfo && (
+                                <button
+                                  type="button"
+                                  data-mushaf-interactive="true"
+                                  aria-label={`معلومات سورة ${surahMeta.nameAr}`}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    onOpenSurahInfo(surahMeta.number);
+                                  }}
+                                  className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[var(--border-gold)] bg-[var(--bg-elevated)] text-[var(--accent-gold)] hover:bg-[var(--bg-primary)]"
+                                >
+                                  <Info
+                                    className="h-3.5 w-3.5"
+                                    aria-hidden="true"
+                                  />
+                                </button>
+                              )}
+                            </div>
+                            <span className="text-[11px] text-[var(--accent-gold)]">
+                              {formatDigits(surahMeta.ayahCount, numeralStyle)}{" "}
+                              آيات
+                            </span>
+                          </div>
+                          {surahMeta.bismillahPre && bismillahText && (
+                            <p
+                              style={customFontStyle}
+                              className="quran-text text-center text-xl text-[var(--text-primary)]"
+                            >
+                              {bismillahText}
+                            </p>
+                          )}
+                        </div>
+                      )}
+
+                      <div
+                        data-mushaf-interactive="true"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (isClickSuppressed()) return;
+                          onSelectAyah(ayah.id);
+                        }}
+                        className={`cursor-pointer rounded-2xl border px-3.5 py-2 transition-colors ${
+                          isAyahActive
+                            ? "border-[var(--accent-gold)] bg-[var(--status-success-bg)]"
+                            : isAyahSelected
+                              ? "border-[var(--border-gold)] bg-[var(--bg-secondary)]/70"
+                              : "border-transparent hover:border-[var(--border-subtle)]"
+                        }`}
+                      >
+                        <p
+                          style={customFontStyle}
+                          className={`quran-text leading-[2.25] text-[var(--text-primary)] ${fontStep.flowClass}`}
                         >
-                          {studyToolsEnabled && !tajweedEnabled ? (
-                            (() => {
-                              let wIdx = 0;
-                              return ayah.textUthmani
-                                .split(/(\s+)/)
-                                .map((part, pIdx) => {
-                                  if (!part.trim()) return part;
-                                  if (WAQF_TOKEN_RE.test(part.trim())) {
+                          <span
+                            className={
+                              memorizationMode &&
+                              hideTextForSelfTest &&
+                              !revealedAyahIds.includes(ayah.id)
+                                ? "opacity-0 select-none"
+                                : undefined
+                            }
+                          >
+                            {studyToolsEnabled && !tajweedEnabled ? (
+                              (() => {
+                                let wIdx = 0;
+                                return ayah.textUthmani
+                                  .split(/(\s+)/)
+                                  .map((part, pIdx) => {
+                                    if (!part.trim()) return part;
+                                    if (WAQF_TOKEN_RE.test(part.trim())) {
+                                      return (
+                                        <span key={`w-${ayah.id}-${pIdx}`}>
+                                          {part}
+                                        </span>
+                                      );
+                                    }
+                                    wIdx++;
+                                    const currWordIdx = wIdx;
+                                    const isMatchedWord =
+                                      highlightedWordRef !== null &&
+                                      highlightedWordRef.verseKey ===
+                                        ayah.verseKey &&
+                                      highlightedWordRef.wordNumber ===
+                                        currWordIdx;
                                     return (
-                                      <span key={`w-${ayah.id}-${pIdx}`}>
-                                        {part}
-                                      </span>
-                                    );
-                                  }
-                                  wIdx++;
-                                  const currWordIdx = wIdx;
-                                  const isMatchedWord =
-                                    highlightedWordRef !== null &&
-                                    highlightedWordRef.verseKey ===
-                                      ayah.verseKey &&
-                                    highlightedWordRef.wordNumber ===
-                                      currWordIdx;
-                                  return (
-                                    <span
-                                      key={`w-${ayah.id}-${pIdx}`}
-                                      data-mushaf-word={`${ayah.verseKey}:${currWordIdx}`}
-                                      onPointerDown={() =>
-                                        startWordLongPress({
-                                          surahNumber: ayah.surahNumber,
-                                          ayahNumber: ayah.ayahNumber,
-                                          wordIndex: currWordIdx,
-                                          wordText: part,
-                                        })
-                                      }
-                                      onPointerUp={clearLongPressTimer}
-                                      onPointerLeave={clearLongPressTimer}
-                                      onPointerCancel={clearLongPressTimer}
-                                      onContextMenu={(e) => {
-                                        if (onLongPressWord) {
-                                          e.preventDefault();
-                                          onLongPressWord({
+                                      <span
+                                        key={`w-${ayah.id}-${pIdx}`}
+                                        data-mushaf-word={`${ayah.verseKey}:${currWordIdx}`}
+                                        onPointerDown={() =>
+                                          startWordLongPress({
                                             surahNumber: ayah.surahNumber,
                                             ayahNumber: ayah.ayahNumber,
                                             wordIndex: currWordIdx,
                                             wordText: part,
-                                          });
+                                          })
                                         }
-                                      }}
-                                      className={`rounded px-0.5 transition-colors ${
-                                        isMatchedWord
-                                          ? "bg-[var(--gold)]/35 ring-1 ring-[var(--accent-gold)]"
-                                          : "hover:bg-[var(--bg-secondary)]/50"
-                                      }`}
-                                    >
-                                      {part}
-                                    </span>
-                                  );
-                                });
-                            })()
-                          ) : (
-                            <TajweedText
-                              markup={ayah.textUthmaniTajweed}
-                              plainText={ayah.textUthmani}
-                              enabled={tajweedEnabled}
-                            />
-                          )}
-                        </span>{" "}
-                        <span className="inline-flex min-w-7 items-center justify-center rounded-full border border-[var(--border-gold)] bg-[var(--bg-secondary)] px-2 py-0.5 font-sans text-xs font-bold text-[var(--accent-gold)]">
-                          {formatDigits(ayah.ayahNumber, numeralStyle)}
-                        </span>
-                      </p>
+                                        onPointerUp={clearLongPressTimer}
+                                        onPointerLeave={clearLongPressTimer}
+                                        onPointerCancel={clearLongPressTimer}
+                                        onContextMenu={(e) => {
+                                          if (onLongPressWord) {
+                                            e.preventDefault();
+                                            onLongPressWord({
+                                              surahNumber: ayah.surahNumber,
+                                              ayahNumber: ayah.ayahNumber,
+                                              wordIndex: currWordIdx,
+                                              wordText: part,
+                                            });
+                                          }
+                                        }}
+                                        className={`rounded px-0.5 transition-colors ${
+                                          isMatchedWord
+                                            ? "bg-[var(--gold)]/35 ring-1 ring-[var(--accent-gold)]"
+                                            : "hover:bg-[var(--bg-secondary)]/50"
+                                        }`}
+                                      >
+                                        {part}
+                                      </span>
+                                    );
+                                  });
+                              })()
+                            ) : (
+                              <TajweedText
+                                markup={ayah.textUthmaniTajweed}
+                                plainText={ayah.textUthmani}
+                                enabled={tajweedEnabled}
+                              />
+                            )}
+                          </span>{" "}
+                          <span className="inline-flex min-w-7 items-center justify-center rounded-full border border-[var(--border-gold)] bg-[var(--bg-secondary)] px-2 py-0.5 font-sans text-xs font-bold text-[var(--accent-gold)]">
+                            {formatDigits(ayah.ayahNumber, numeralStyle)}
+                          </span>
+                        </p>
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
 
-              {isPrimaryPage &&
-                readingMode === "continuous" &&
-                continuousLastPage < totalPages &&
-                onLoadNextContinuousPage && (
-                  <div className="pt-2 text-center">
-                    <button
-                      type="button"
-                      disabled={isLoadingMorePages}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onLoadNextContinuousPage();
-                      }}
-                      className="min-h-[44px] rounded-xl border border-[var(--border-gold)] bg-[var(--bg-secondary)] px-5 py-2 text-xs font-semibold text-[var(--accent-gold)] disabled:opacity-50"
-                    >
-                      {isLoadingMorePages
-                        ? "جارٍ تحميل الصفحة التالية..."
-                        : `متابعة قراءة الصفحة ${formatDigits(continuousLastPage + 1, numeralStyle)}`}
-                    </button>
-                  </div>
-                )}
-            </div>
+                {isPrimaryPage &&
+                  readingMode === "continuous" &&
+                  continuousLastPage < totalPages &&
+                  onLoadNextContinuousPage && (
+                    <div className="pt-2 text-center">
+                      <button
+                        type="button"
+                        disabled={isLoadingMorePages}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onLoadNextContinuousPage();
+                        }}
+                        className="min-h-[44px] rounded-xl border border-[var(--border-gold)] bg-[var(--bg-secondary)] px-5 py-2 text-xs font-semibold text-[var(--accent-gold)] disabled:opacity-50"
+                      >
+                        {isLoadingMorePages
+                          ? "جارٍ تحميل الصفحة التالية..."
+                          : `متابعة قراءة الصفحة ${formatDigits(continuousLastPage + 1, numeralStyle)}`}
+                      </button>
+                    </div>
+                  )}
+              </div>
+            )}
           </>
         )}
       </div>
 
       {/* Bottom Running Footer */}
-      <div className="mt-4 flex items-center justify-between border-t border-[var(--border-subtle)] pt-2.5 text-xs text-[var(--text-muted)]">
+      <div className="mt-2.5 flex items-center justify-between border-t border-[var(--border-subtle)] pt-2 text-xs text-[var(--text-muted)]">
         <span>الحزب {formatDigits(pageHizb, numeralStyle)}</span>
         <span className="font-semibold text-[var(--accent-gold)]">
           — {formatDigits(pageNumber, numeralStyle)} —
