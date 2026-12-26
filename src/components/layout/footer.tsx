@@ -286,7 +286,8 @@ export async function Footer({ siteConfig, envReady = true }: FooterProps) {
             © {currentYear} {siteConfig.platformNameAr} — {t("rights")}
           </p>
           <p className="font-mono text-[11px] text-[var(--text-secondary)]">
-            Quran.com API v4 · AlQuran Cloud · EveryAyah · KFGQPC
+            Quranpedia · Tanzil (CC BY 3.0) · KFGQPC · EveryAyah · Quranic
+            Corpus (GPL) · Quranic Treebank (MIT)
           </p>
         </div>
       </div>

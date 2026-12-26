@@ -73,8 +73,8 @@ test.describe("Prompt 2.5 — Design, Motion, Accessibility & Performance Gates"
     );
     await expect(previewAyah).toBeVisible();
     const previewText = (await previewAyah.textContent()) ?? "";
-    expect(previewText).toContain("بِسْمِ");
-    expect(previewText).toContain("ٱلرَّحِيمِ");
+    expect(previewText).toContain("بِسۡمِ");
+    expect(previewText).toContain("ٱلرَّحِيمِ".normalize("NFC"));
 
     // Verify Quran text wrapper uses .quran-text
     const hasQuranFontClass = await page

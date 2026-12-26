@@ -1,11 +1,12 @@
 import { createHash } from "node:crypto";
 
 /**
- * Documented Quranic Normalization Specification (v1):
+ * Documented Quranic Normalization Specification (v2):
  *
  * Purpose:
  * 1) Deterministic SHA-256 checksums for `data/quran-manifest.json` (`normalizeUthmaniForChecksum`).
- * 2) Cross-source comparison between Quran.com API v4 and AlQuran Cloud (`normalizeForCrossSourceComparison`).
+ * 2) Cross-source comparison between cleared Uthmani editions (`normalizeForCrossSourceComparison`
+ *    and `normalizeWordsForTanzilCheck`).
  *
  * Notice the distinction:
  * - `normalizeUthmaniForChecksum` preserves Uthmani orthography and tashkeel intact
@@ -71,6 +72,36 @@ export function normalizeForCrossSourceComparison(
   }
 
   return normalized.replace(/\s+/g, " ").trim();
+}
+
+/**
+ * Word-level normalization specifically for cross-checking Quranpedia (`mushafs-1`)
+ * against Tanzil Project Uthmani (`CC BY 3.0`) across all 6,236 ayahs:
+ * strips standalone rub-el-hizb (۞), normalizes Uthmani hamza-seat notations
+ * (ئ vs يٕ, ؤ vs ؤ, standalone hamza vs carrier), and scopes exact Uthmani spacing
+ * variants (e.g. `لوما` vs `لو ما` at 15:7).
+ */
+export function normalizeWordsForTanzilCheck(
+  text: string,
+  verseKey: string
+): string[] {
+  let base = text
+    .replace(/\u06DE/g, "") // Rub el-hizb ۞
+    .replace(/[\u08D3-\u08FF]/g, "") // Extended-A KFGQPC open tanween & Quranic marks
+    .replace(/ي\u0655|\u0626/g, "ي")
+    .replace(/\u0624/g, "و")
+    .replace(/[\u0621\u0654\u0655]/g, "");
+
+  base = normalizeForCrossSourceComparison(base, verseKey)
+    .replace(/[\u0621]/g, "")
+    .replace(/\u0649/g, "\u064A") // Unify dotless Alif Maqsura (ى) vs Ya (ي) in final Rasm
+    .replace(/\s+/g, " ")
+    .trim();
+
+  if (verseKey === "15:7") {
+    base = base.replace(/(^|\s)لو ما(?=\s|$)/g, "$1لوما");
+  }
+  return base.split(" ").filter(Boolean);
 }
 
 export function sha256Hex(value: string): string {

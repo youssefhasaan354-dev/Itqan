@@ -25,12 +25,12 @@ test.describe("Phase 3c-1 Public Mushaf Reader", () => {
     await expect(
       page
         .locator(
-          'article :text-is("ٱلْعَـٰلَمِينَ"):visible, article :text("ٱلْعَـٰلَمِينَ"):visible'
+          'article :text-is("ٱلۡعَٰلَمِينَ"):visible, article :text("ٱلۡعَٰلَمِينَ"):visible'
         )
         .first()
     ).toBeVisible();
     await expect(
-      page.locator('article :text("ٱلْمَغْضُوبِ"):visible').first()
+      page.locator('article :text("ٱلۡمَغۡضُوبِ"):visible').first()
     ).toBeVisible();
 
     // 3) Page 2 (Al-Baqarah 2:1 .. 2:5)
@@ -42,7 +42,7 @@ test.describe("Phase 3c-1 Public Mushaf Reader", () => {
       page.locator('article :text("الٓمٓ"):visible').first()
     ).toBeVisible();
     await expect(
-      page.locator('article :text("ٱلْمُفْلِحُونَ"):visible').first()
+      page.locator('article :text("ٱلۡمُفۡلِحُونَ"):visible').first()
     ).toBeVisible();
 
     // 4) Page 255 (ends Surah Al-Ra'd 13:43 -> Surah Ibrahim 14:1..14:5)
@@ -51,13 +51,16 @@ test.describe("Phase 3c-1 Public Mushaf Reader", () => {
       page.locator('article :text("وَيَقُولُ"):visible').first()
     ).toBeVisible();
     await expect(
-      page.locator('article h2:has-text("سورة ابراهيم"):visible').first()
+      page
+        .locator("article h2")
+        .filter({ hasText: /سورة [إا]براهيم/ })
+        .first()
     ).toBeVisible();
     await expect(
       page.locator('article :text("الٓر"):visible').first()
     ).toBeVisible();
     await expect(
-      page.locator('article :text("شَكُورٍ"):visible').first()
+      page.locator('article :text("شَكُورࣲ"):visible').first()
     ).toBeVisible();
 
     // 5) Page 604 (Al-Ikhlas 112:1 through Al-Nas 114:6)
@@ -72,7 +75,9 @@ test.describe("Phase 3c-1 Public Mushaf Reader", () => {
       page.locator('article h2:has-text("سورة الناس"):visible').first()
     ).toBeVisible();
     await expect(
-      page.locator('article :text("وَٱلنَّاسِ"):visible').first()
+      page
+        .locator(`article :text("${"وَٱلنَّاسِ".normalize("NFC")}"):visible`)
+        .first()
     ).toBeVisible();
 
     // 6) Toggle Tajweed color mode -> shows legend cleanly without raw markup

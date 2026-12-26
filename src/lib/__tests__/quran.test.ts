@@ -7,6 +7,7 @@ import {
 import {
   normalizeForCrossSourceComparison,
   normalizeUthmaniForChecksum,
+  normalizeWordsForTanzilCheck,
   sha256Hex,
   stripPrependedBasmalah,
 } from "@/lib/quran/normalization";
@@ -52,6 +53,15 @@ describe("Quran normalization and checksums", () => {
 
     expect(normalizeForCrossSourceComparison("يَـٰصَـٰحِبَىِ", "12:39")).toBe(
       normalizeForCrossSourceComparison("يٰصىحبى", "12:39")
+    );
+  });
+
+  it("matches Quranpedia mushafs-1 against Tanzil word-by-word tokens", () => {
+    expect(normalizeWordsForTanzilCheck("لَّوۡمَا تَأۡتِينَا", "15:7")).toEqual(
+      normalizeWordsForTanzilCheck("لَّوْ مَا تَأْتِينَا", "15:7")
+    );
+    expect(normalizeWordsForTanzilCheck("فَٱدَّٰرَٰءۡتُمۡ فِيهَاۖ", "2:72")).toEqual(
+      normalizeWordsForTanzilCheck("فَٱدَّٰرَْٰٔتُمْ فِيهَا", "2:72")
     );
   });
 
