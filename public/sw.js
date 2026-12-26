@@ -152,20 +152,24 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) {
-    // Allow read-only caching only for public edition .woff2 font binaries
+    // Allow read-only offline caching for public edition & KFGQPC V2 .woff2 font binaries
     if (
       url.pathname.includes("/storage/v1/object/public/mushaf-fonts/") &&
       url.pathname.endsWith(".woff2")
     ) {
       event.respondWith(
         caches.open(ASSET_CACHE).then(async (cache) => {
-          const cached = await cache.match(request);
+          const cached = await cache.match(request, { ignoreVary: true });
           if (cached) return cached;
-          const net = await fetch(request);
-          if (isResponseCacheSafe(net, request)) {
-            await cache.put(request, net.clone());
+          try {
+            const net = await fetch(request);
+            if (isResponseCacheSafe(net, request)) {
+              await cache.put(request, net.clone());
+            }
+            return net;
+          } catch {
+            return Response.error();
           }
-          return net;
         })
       );
     }

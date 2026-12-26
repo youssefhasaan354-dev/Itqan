@@ -25,7 +25,7 @@ test.describe("Phase 1 Foundation Smoke", () => {
     expect(deadLinks).toBe(0);
 
     // Theme toggle works and persists across reload
-    const toggle = page.locator("header button").first();
+    const toggle = page.locator("header button:visible").first();
     await toggle.click();
     await toggle.click();
 

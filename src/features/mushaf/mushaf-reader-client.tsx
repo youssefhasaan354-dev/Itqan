@@ -209,9 +209,10 @@ export function MushafReaderClient({
   const [tajweedEnabled, setTajweedEnabled] = useState(false);
   const [showLegend, setShowLegend] = useState(false);
   const [fontIdx, setFontIdx] = useState(1);
-  const [autoFlowFallback, setAutoFlowFallback] = useState(false);
+  const [turnDirection, setTurnDirection] = useState<"next" | "prev" | null>(
+    null
+  );
   const madaniFrameRef = useRef<HTMLDivElement | null>(null);
-  const [viewportTick, setViewportTick] = useState(0);
   const [selectedAyahId, setSelectedAyahId] = useState<number | null>(() => {
     if (highlightVerseKey) {
       const found = ayahs.find((a) => a.verseKey === highlightVerseKey);
@@ -337,6 +338,15 @@ export function MushafReaderClient({
   }, []);
 
   useEffect(() => {
+    try {
+      const savedDir = sessionStorage.getItem("athar-mushaf-turn-dir");
+      if (savedDir === "next" || savedDir === "prev") {
+        setTurnDirection(savedDir);
+        sessionStorage.removeItem("athar-mushaf-turn-dir");
+      }
+    } catch {
+      // Ignore storage access errors
+    }
     setPageInput(String(page));
     setSliderPreviewPage(null);
     setExtraContinuousAyahs([]);
@@ -582,6 +592,16 @@ export function MushafReaderClient({
     wordNumber?: number
   ) => {
     const safe = Math.max(1, Math.min(totalPages, targetPage));
+    const dir: "next" | "prev" | null =
+      safe > page ? "next" : safe < page ? "prev" : null;
+    if (dir) {
+      setTurnDirection(dir);
+      try {
+        sessionStorage.setItem("athar-mushaf-turn-dir", dir);
+      } catch {
+        // Ignore storage errors
+      }
+    }
     const rSlug = riwayaSlugOverride ?? activeRiwayaSlug;
     const eSlug = editionSlugOverride ?? activeEdition.slug;
     const qs = new URLSearchParams({ page: String(safe) });
@@ -691,62 +711,6 @@ export function MushafReaderClient({
       active = false;
     };
   }, [isAuthenticated]);
-
-  useEffect(() => {
-    const onResize = () => setViewportTick((n) => n + 1);
-    window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
-  }, []);
-
-  useLayoutEffect(() => {
-    setAutoFlowFallback(false);
-  }, [page, fontIdx, tajweedEnabled, viewportTick]);
-
-  useLayoutEffect(() => {
-    if (tajweedEnabled || madaniLines.length === 0 || autoFlowFallback) return;
-    const container = madaniFrameRef.current;
-    if (!container || container.offsetParent === null) return;
-
-    const frameRect = container.getBoundingClientRect();
-    let hasOverflow = container.scrollWidth > container.clientWidth + 2;
-    if (!hasOverflow) {
-      const lineEls = Array.from(
-        container.querySelectorAll<HTMLElement>("[data-mushaf-line]")
-      );
-      for (const el of lineEls) {
-        const elRect = el.getBoundingClientRect();
-        if (
-          el.scrollWidth > el.clientWidth + 2 ||
-          elRect.width > frameRect.width + 2
-        ) {
-          hasOverflow = true;
-          break;
-        }
-        if (el.dataset.mushafSlotKind === "words") {
-          const children = Array.from(el.children) as HTMLElement[];
-          if (children.length > 1) {
-            const topValues = children.map(
-              (c) => c.getBoundingClientRect().top
-            );
-            if (Math.max(...topValues) - Math.min(...topValues) > 18) {
-              hasOverflow = true;
-              break;
-            }
-          }
-        }
-      }
-    }
-    if (hasOverflow) {
-      setAutoFlowFallback(true);
-    }
-  }, [
-    autoFlowFallback,
-    fontIdx,
-    madaniLines.length,
-    page,
-    tajweedEnabled,
-    viewportTick,
-  ]);
 
   const currentJuz = ayahs[0]?.juz ?? 1;
   const currentSurahNum = ayahs[0]?.surahNumber ?? 1;
@@ -867,7 +831,7 @@ export function MushafReaderClient({
   return (
     <div
       dir="rtl"
-      className={`mx-auto space-y-5 px-3 py-5 pb-[max(4.5rem,env(safe-area-inset-bottom))] sm:px-6 lg:px-8 ${
+      className={`mx-auto space-y-5 px-3 py-5 pb-[calc(6.5rem+env(safe-area-inset-bottom))] sm:px-6 lg:px-8 lg:pb-8 ${
         isSpreadActiveOnDesktop ? "max-w-[1400px]" : "max-w-6xl"
       }`}
     >
@@ -1855,13 +1819,12 @@ export function MushafReaderClient({
           }
         >
           {orderedSpreadPages.map((entry) => {
-            const perPageFontReady =
-              pageFontBaseUrl && loadedPageFonts.includes(entry.pageNumber);
-            const surfaceFontStyle = perPageFontReady
-              ? {
-                  fontFamily: `'${getPageFontFamilyName(activeEdition.slug, entry.pageNumber)}', 'UthmanicHafs', serif`,
-                }
-              : customFontStyle;
+            const perPageFontReady = Boolean(
+              pageFontBaseUrl && loadedPageFonts.includes(entry.pageNumber)
+            );
+            const perPageFontFamily = perPageFontReady
+              ? getPageFontFamilyName(activeEdition.slug, entry.pageNumber)
+              : null;
 
             return (
               <div
@@ -1879,7 +1842,6 @@ export function MushafReaderClient({
                   isSpreadView={isSpreadActiveOnDesktop}
                   readingMode={readingMode}
                   tajweedEnabled={tajweedEnabled}
-                  autoFlowFallback={autoFlowFallback}
                   offlineFallbackActive={
                     entry.isPrimaryPage && offlineFallbackAyahs !== null
                   }
@@ -1887,8 +1849,10 @@ export function MushafReaderClient({
                     entry.isPrimaryPage ? madaniFrameRef : undefined
                   }
                   fontStep={fontStep}
-                  customFontStyle={surfaceFontStyle}
+                  perPageFontFamily={perPageFontFamily}
+                  customFontStyle={customFontStyle}
                   readerArticleThemeClass={readerArticleThemeClass}
+                  turnDirection={entry.isPrimaryPage ? turnDirection : null}
                   numeralStyle={numeralStyle}
                   bismillahText={bismillahText}
                   surahsMap={surahsMap}
@@ -1923,13 +1887,21 @@ export function MushafReaderClient({
                   onCenterTapToggleImmersive={() => setIsImmersive((v) => !v)}
                   onLoadNextContinuousPage={() => void loadNextContinuousPage()}
                   onTouchSwipePrevOrNext={(dx, dy, dt) => {
-                    if (Math.abs(dx) > 65 && Math.abs(dy) < 55 && dt < 650) {
+                    if (
+                      Math.abs(dx) >= 45 &&
+                      Math.abs(dy) < Math.abs(dx) * 0.9 &&
+                      dt < 900
+                    ) {
                       if (dx > 0 && page < totalPages) {
                         navigateToPage(page + 1);
-                      } else if (dx < 0 && page > 1) {
+                        return true;
+                      }
+                      if (dx < 0 && page > 1) {
                         navigateToPage(page - 1);
+                        return true;
                       }
                     }
+                    return false;
                   }}
                 />
               </div>
@@ -2300,11 +2272,11 @@ export function MushafReaderClient({
         </aside>
       </div>
 
-      {/* Sticky -> Non-overlapping Bottom Navigation Bar with Slider Preview & Index Button */}
+      {/* Fixed Bottom Navigation Bar on Phones (inline on desktop) */}
       {!isImmersive && (
         <nav
           aria-label="شريط التنقل السفلي بين صفحات المصحف"
-          className="rounded-2xl border border-[var(--border-gold)] bg-[var(--bg-elevated)] p-2.5 shadow-sm"
+          className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--border-gold)] bg-[var(--bg-elevated)]/95 p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-4px_20px_rgba(0,32,87,0.1)] backdrop-blur-md lg:static lg:rounded-2xl lg:border lg:p-2.5 lg:shadow-sm"
         >
           {sliderPreviewMeta && (
             <div
@@ -2323,18 +2295,18 @@ export function MushafReaderClient({
             </div>
           )}
 
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center justify-between gap-1.5 sm:gap-2">
             <button
               type="button"
               disabled={page <= 1 || isNavPending}
               onClick={() => navigateToPage(page - 1)}
-              className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 text-xs font-semibold disabled:opacity-40"
+              className="inline-flex min-h-[44px] shrink-0 items-center gap-0.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 text-xs font-semibold disabled:opacity-40 sm:gap-1 sm:px-3"
             >
               <ChevronRight className="h-4 w-4" aria-hidden="true" />
               <span>السابقة</span>
             </button>
 
-            <div className="flex min-w-[160px] flex-1 items-center gap-2">
+            <div className="flex min-w-[70px] flex-1 items-center gap-2">
               <input
                 type="range"
                 min={1}
@@ -2355,7 +2327,7 @@ export function MushafReaderClient({
                   setSliderPreviewPage(null);
                   navigateToPage(val);
                 }}
-                className="h-2 flex-1 cursor-pointer accent-[var(--accent-primary)]"
+                className="h-2 w-full cursor-pointer accent-[var(--accent-primary)]"
               />
             </div>
 
@@ -2365,20 +2337,21 @@ export function MushafReaderClient({
                 setIndexDrawerTab("surahs");
                 setIndexDrawerOpen(true);
               }}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--border-gold)]"
+              aria-label="فتح الفهرس"
+              className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--border-gold)] sm:px-3"
             >
               <List
                 className="h-4 w-4 text-[var(--accent-gold)]"
                 aria-hidden="true"
               />
-              <span>الفهرس</span>
+              <span className="hidden sm:inline">الفهرس</span>
             </button>
 
             <button
               type="button"
               disabled={page >= totalPages || isNavPending}
               onClick={() => navigateToPage(page + 1)}
-              className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 text-xs font-semibold disabled:opacity-40"
+              className="inline-flex min-h-[44px] shrink-0 items-center gap-0.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 text-xs font-semibold disabled:opacity-40 sm:gap-1 sm:px-3"
             >
               <span>التالية</span>
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />

@@ -1041,6 +1041,19 @@ describe("Supabase RLS Security Suite", () => {
         .select("id");
       expect(ayahUpd ?? [], `${actor.name} update ayahs`).toHaveLength(0);
 
+      const { error: layoutIns } = await actor.client
+        .from("mushaf_layout_lines")
+        .insert({
+          edition_slug: "hafs-default",
+          page_number: 604,
+          line_number: 25,
+          line_type: "ayah",
+        });
+      expect(
+        layoutIns,
+        `${actor.name} insert mushaf_layout_lines`
+      ).not.toBeNull();
+
       const { error: recIns } = await actor.client.from("reciters").insert({
         slug: `${runTag}-${actor.name}`,
         name_ar: "قارئ اختبار",

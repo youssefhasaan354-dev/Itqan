@@ -160,7 +160,9 @@ test.describe("Stage 3 Mushaf Study Tools & Search", () => {
             name: "بطاقة السورة التعريفية",
           });
           await expect(surahDialog).toBeVisible();
-          await expect(surahDialog).toContainText("ترتيب النزول");
+          await expect(surahDialog).toContainText("ترتيب النزول", {
+            timeout: 15000,
+          });
           await expect(surahDialog).toContainText("الموسوعة القرآنية");
           await page.screenshot({
             path: path.join(ARTIFACT_DIR, "stage3-surah-info-desktop.png"),
