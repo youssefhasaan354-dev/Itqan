@@ -161,6 +161,18 @@ async function main() {
       .eq("uploaded_by", u.id)
       .ilike("storage_path", "rls_%");
 
+    await supabase
+      .from("recitation_submissions")
+      .delete()
+      .or(`student_id.eq.${u.id},teacher_id.eq.${u.id}`);
+
+    await supabase
+      .from("hifz_assignments")
+      .delete()
+      .or(`student_id.eq.${u.id},teacher_id.eq.${u.id}`);
+
+    await supabase.from("guardian_consents").delete().eq("student_id", u.id);
+
     const { error: delErr } = await supabase.auth.admin.deleteUser(u.id);
     if (delErr) {
       console.error(`Failed deleting test user ${u.email}: ${delErr.message}`);

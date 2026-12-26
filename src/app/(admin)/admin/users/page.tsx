@@ -1,6 +1,7 @@
 import {
   UsersRolesClient,
   type AdminDeletionRequestRow,
+  type AdminGuardianConsentRow,
   type AdminPermissionRow,
   type AdminRoleRow,
   type AdminUserRow,
@@ -19,11 +20,12 @@ export default async function AdminUsersPage() {
     permsRes,
     rolePermsRes,
     deletionRes,
+    consentsRes,
   ] = await Promise.all([
     admin
       .from("profiles")
       .select(
-        "id, full_name, role_id, is_teacher, teacher_title_ar, is_suspended, created_at"
+        "id, full_name, role_id, is_teacher, teacher_title_ar, is_suspended, birth_year, created_at"
       )
       .is("deleted_at", null)
       .order("created_at", { ascending: false }),
@@ -40,6 +42,11 @@ export default async function AdminUsersPage() {
     admin.from("role_permissions").select("role_id, permission_id"),
     admin
       .from("account_deletion_requests")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(100),
+    admin
+      .from("guardian_consents")
       .select("*")
       .order("created_at", { ascending: false })
       .limit(100),
@@ -89,6 +96,9 @@ export default async function AdminUsersPage() {
   const nameMap = new Map(
     (profilesRes.data ?? []).map((p) => [p.id, p.full_name])
   );
+  const birthYearMap = new Map(
+    (profilesRes.data ?? []).map((p) => [p.id, p.birth_year ?? null])
+  );
   const deletionRequests: AdminDeletionRequestRow[] = (
     deletionRes.data ?? []
   ).map((req) => ({
@@ -103,12 +113,30 @@ export default async function AdminUsersPage() {
     reviewedAt: req.reviewed_at,
   }));
 
+  const guardianConsents: AdminGuardianConsentRow[] = (
+    consentsRes.data ?? []
+  ).map((c) => ({
+    id: c.id,
+    studentId: c.student_id,
+    studentName: nameMap.get(c.student_id) ?? "طالب",
+    studentBirthYear: birthYearMap.get(c.student_id) ?? null,
+    guardianName: c.guardian_name,
+    guardianRelation: c.guardian_relation,
+    guardianContact: c.guardian_contact,
+    consentTextVersion: c.consent_text_version,
+    status: c.status,
+    adminNotes: c.admin_notes ?? "",
+    recordedAt: c.recorded_at,
+    approvedAt: c.approved_at,
+  }));
+
   return (
     <UsersRolesClient
       users={users}
       roles={roles}
       permissions={permissions}
       deletionRequests={deletionRequests}
+      guardianConsents={guardianConsents}
       currentRealUserId={ctx.realUser.userId}
       isSuperAdmin={ctx.realUser.roleSlug === "super_admin"}
       canWriteUsers={hasPermission(ctx.effectiveUser, "users.write")}

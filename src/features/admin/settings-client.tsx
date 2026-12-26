@@ -800,6 +800,72 @@ export function SettingsClient({
         </div>
       </section>
 
+      {/* Child Safety & Audio Recitation Retention Policy */}
+      <section className="space-y-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-6">
+        <div>
+          <h2 className="font-display text-lg font-bold text-[var(--accent-gold)]">
+            حماية القاصرين وسياسة الاحتفاظ بالتلاوات الصوتية
+          </h2>
+          <p className="mt-1 text-xs text-[var(--text-muted)]">
+            يُحظر تسجيل التلاوات الصوتية في الإنتاج افتراضياً حتى تأكيد المراجعة
+            القانونية، ويخضع القاصرون (أقل من ١٨ سنة) لموافقة ولي الأمر المعتمدة
+            إدارياً.
+          </p>
+        </div>
+
+        <label className="flex items-center gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-sm font-semibold">
+          <input
+            type="checkbox"
+            {...form.register("recitationRecordingLegalApproved")}
+          />
+          <span>
+            تأكيد اعتماد المراجعة القانونية لتشغيل تسجيل ورفع التلاوات الصوتية
+            (يبقى معطّلاً حتى موافقة المالك)
+          </span>
+        </label>
+
+        <div className="grid gap-4 md:grid-cols-2">
+          <div>
+            <label
+              htmlFor="recitationRetentionDaysReviewed"
+              className="mb-1 block text-xs font-medium"
+            >
+              مدة الاحتفاظ بالملف الصوتي بعد المراجعة (بالأيام)
+            </label>
+            <input
+              id="recitationRetentionDaysReviewed"
+              type="number"
+              min={1}
+              max={3650}
+              dir="ltr"
+              {...form.register("recitationRetentionDaysReviewed", {
+                valueAsNumber: true,
+              })}
+              className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3.5 py-2 text-sm"
+            />
+          </div>
+          <div>
+            <label
+              htmlFor="recitationRetentionDaysUnreviewed"
+              className="mb-1 block text-xs font-medium"
+            >
+              مدة الاحتفاظ بالملف الصوتي غير المراجَع (بالأيام)
+            </label>
+            <input
+              id="recitationRetentionDaysUnreviewed"
+              type="number"
+              min={1}
+              max={3650}
+              dir="ltr"
+              {...form.register("recitationRetentionDaysUnreviewed", {
+                valueAsNumber: true,
+              })}
+              className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3.5 py-2 text-sm"
+            />
+          </div>
+        </div>
+      </section>
+
       <div className="flex justify-end">
         <button
           type="submit"

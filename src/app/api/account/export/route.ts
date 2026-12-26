@@ -82,11 +82,14 @@ export async function GET() {
     searchHistoryRes,
     dailyStatsRes,
     deletionRequestsRes,
+    guardianConsentsRes,
+    hifzAssignmentsRes,
+    recitationSubmissionsRes,
   ] = await Promise.all([
     supabase
       .from("profiles")
       .select(
-        "id, full_name, bio_ar, daily_goal_minutes, streak_count, last_active_date, preferred_locale, preferred_reciter_id, hide_name_on_certificates, created_at, updated_at"
+        "id, full_name, bio_ar, birth_year, daily_goal_minutes, streak_count, last_active_date, preferred_locale, preferred_reciter_id, hide_name_on_certificates, created_at, updated_at"
       )
       .eq("id", user.id)
       .maybeSingle(),
@@ -150,6 +153,26 @@ export async function GET() {
       .from("account_deletion_requests")
       .select("id, reason, status, retention_acknowledged, created_at")
       .eq("user_id", user.id),
+    supabase
+      .from("guardian_consents")
+      .select(
+        "id, guardian_name, guardian_relation, consent_text_version, status, recorded_at, approved_at, withdrawn_at"
+      )
+      .eq("student_id", user.id),
+    supabase
+      .from("hifz_assignments")
+      .select(
+        "id, assignment_type, from_surah, from_ayah, to_surah, to_ayah, due_date, next_review_date, status, teacher_notes, created_at"
+      )
+      .eq("student_id", user.id)
+      .is("deleted_at", null),
+    supabase
+      .from("recitation_submissions")
+      .select(
+        "id, assignment_id, surah_number, from_ayah, to_ayah, grade, rating, teacher_feedback, status, reviewed_at, audio_deleted_at, created_at"
+      )
+      .eq("student_id", user.id)
+      .is("deleted_at", null),
   ]);
 
   await writeAuditLog({
@@ -178,6 +201,9 @@ export async function GET() {
     searchHistory: searchHistoryRes.data ?? [],
     dailyStats: dailyStatsRes.data ?? [],
     deletionRequests: deletionRequestsRes.data ?? [],
+    guardianConsents: guardianConsentsRes.data ?? [],
+    hifzAssignments: hifzAssignmentsRes.data ?? [],
+    recitationSubmissions: recitationSubmissionsRes.data ?? [],
   };
 
   return new NextResponse(JSON.stringify(payload, null, 2), {

@@ -100,6 +100,7 @@ export type Database = {
           preferred_locale: string;
           preferred_reciter_id: string | null;
           hide_name_on_certificates: boolean;
+          birth_year: number | null;
           created_at: string;
           updated_at: string;
           deleted_at: string | null;
@@ -119,6 +120,7 @@ export type Database = {
           last_active_date?: string | null;
           preferred_locale?: string;
           preferred_reciter_id?: string | null;
+          birth_year?: number | null;
         };
         Update: {
           full_name?: string;
@@ -135,6 +137,7 @@ export type Database = {
           preferred_locale?: string;
           preferred_reciter_id?: string | null;
           hide_name_on_certificates?: boolean;
+          birth_year?: number | null;
           deleted_at?: string | null;
         };
         Relationships: [];
@@ -173,6 +176,9 @@ export type Database = {
           pwa_kill_switch: boolean;
           pwa_manifest_name: string;
           pwa_manifest_short_name: string;
+          recitation_recording_legal_approved: boolean;
+          recitation_retention_days_reviewed: number;
+          recitation_retention_days_unreviewed: number;
           updated_by: string | null;
           updated_at: string;
         };
@@ -209,6 +215,9 @@ export type Database = {
           pwa_kill_switch?: boolean;
           pwa_manifest_name?: string;
           pwa_manifest_short_name?: string;
+          recitation_recording_legal_approved?: boolean;
+          recitation_retention_days_reviewed?: number;
+          recitation_retention_days_unreviewed?: number;
           updated_by?: string | null;
         };
         Update: {
@@ -243,6 +252,9 @@ export type Database = {
           pwa_kill_switch?: boolean;
           pwa_manifest_name?: string;
           pwa_manifest_short_name?: string;
+          recitation_recording_legal_approved?: boolean;
+          recitation_retention_days_reviewed?: number;
+          recitation_retention_days_unreviewed?: number;
           updated_by?: string | null;
           updated_at?: string;
         };
@@ -2332,6 +2344,175 @@ export type Database = {
         };
         Relationships: [];
       };
+      guardian_consents: {
+        Row: {
+          id: string;
+          student_id: string;
+          guardian_name: string;
+          guardian_relation: string;
+          guardian_contact: string;
+          consent_text_version: string;
+          consent_text_snapshot: string;
+          recorded_by_user_id: string;
+          recorded_at: string;
+          status: "pending" | "approved" | "rejected" | "withdrawn";
+          approved_by: string | null;
+          approved_at: string | null;
+          admin_notes: string | null;
+          withdrawn_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          student_id: string;
+          guardian_name: string;
+          guardian_relation: string;
+          guardian_contact: string;
+          consent_text_version: string;
+          consent_text_snapshot: string;
+          recorded_by_user_id: string;
+          recorded_at?: string;
+          status?: "pending" | "approved" | "rejected" | "withdrawn";
+          approved_by?: string | null;
+          approved_at?: string | null;
+          admin_notes?: string | null;
+          withdrawn_at?: string | null;
+        };
+        Update: {
+          guardian_name?: string;
+          guardian_relation?: string;
+          guardian_contact?: string;
+          consent_text_version?: string;
+          consent_text_snapshot?: string;
+          status?: "pending" | "approved" | "rejected" | "withdrawn";
+          approved_by?: string | null;
+          approved_at?: string | null;
+          admin_notes?: string | null;
+          withdrawn_at?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      hifz_assignments: {
+        Row: {
+          id: string;
+          student_id: string;
+          teacher_id: string;
+          course_id: string | null;
+          assignment_type: "hifz" | "murajaah";
+          from_surah: number;
+          from_ayah: number;
+          to_surah: number;
+          to_ayah: number;
+          due_date: string | null;
+          next_review_date: string | null;
+          status: "assigned" | "submitted" | "approved" | "needs_revision";
+          teacher_notes: string | null;
+          consecutive_excellent: number;
+          completed_at: string | null;
+          created_at: string;
+          updated_at: string;
+          deleted_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          student_id: string;
+          teacher_id: string;
+          course_id?: string | null;
+          assignment_type?: "hifz" | "murajaah";
+          from_surah: number;
+          from_ayah: number;
+          to_surah: number;
+          to_ayah: number;
+          due_date?: string | null;
+          next_review_date?: string | null;
+          status?: "assigned" | "submitted" | "approved" | "needs_revision";
+          teacher_notes?: string | null;
+          consecutive_excellent?: number;
+          completed_at?: string | null;
+          deleted_at?: string | null;
+        };
+        Update: {
+          course_id?: string | null;
+          assignment_type?: "hifz" | "murajaah";
+          from_surah?: number;
+          from_ayah?: number;
+          to_surah?: number;
+          to_ayah?: number;
+          due_date?: string | null;
+          next_review_date?: string | null;
+          status?: "assigned" | "submitted" | "approved" | "needs_revision";
+          teacher_notes?: string | null;
+          consecutive_excellent?: number;
+          completed_at?: string | null;
+          deleted_at?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      recitation_submissions: {
+        Row: {
+          id: string;
+          assignment_id: string | null;
+          student_id: string;
+          teacher_id: string;
+          surah_number: number;
+          from_ayah: number;
+          to_ayah: number;
+          audio_media_id: string | null;
+          student_notes: string | null;
+          teacher_feedback: string | null;
+          rating: number | null;
+          grade: "excellent" | "very_good" | "needs_review" | "repeat" | null;
+          duration_seconds: number;
+          size_bytes: number;
+          mime_type: string | null;
+          audio_deleted_at: string | null;
+          teacher_feedback_notes: Json;
+          status: "pending" | "reviewed" | "approved" | "retry";
+          reviewed_at: string | null;
+          created_at: string;
+          updated_at: string;
+          deleted_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          assignment_id?: string | null;
+          student_id: string;
+          teacher_id: string;
+          surah_number: number;
+          from_ayah: number;
+          to_ayah: number;
+          audio_media_id?: string | null;
+          student_notes?: string | null;
+          teacher_feedback?: string | null;
+          rating?: number | null;
+          grade?: "excellent" | "very_good" | "needs_review" | "repeat" | null;
+          duration_seconds?: number;
+          size_bytes?: number;
+          mime_type?: string | null;
+          audio_deleted_at?: string | null;
+          teacher_feedback_notes?: Json;
+          status?: "pending" | "reviewed" | "approved" | "retry";
+          reviewed_at?: string | null;
+          deleted_at?: string | null;
+        };
+        Update: {
+          audio_media_id?: string | null;
+          student_notes?: string | null;
+          teacher_feedback?: string | null;
+          rating?: number | null;
+          grade?: "excellent" | "very_good" | "needs_review" | "repeat" | null;
+          audio_deleted_at?: string | null;
+          teacher_feedback_notes?: Json;
+          status?: "pending" | "reviewed" | "approved" | "retry";
+          reviewed_at?: string | null;
+          deleted_at?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       public_site_settings_view: {
@@ -2366,6 +2547,9 @@ export type Database = {
           pwa_kill_switch: boolean;
           pwa_manifest_name: string;
           pwa_manifest_short_name: string;
+          recitation_recording_legal_approved: boolean;
+          recitation_retention_days_reviewed: number;
+          recitation_retention_days_unreviewed: number;
         };
         Relationships: [];
       };

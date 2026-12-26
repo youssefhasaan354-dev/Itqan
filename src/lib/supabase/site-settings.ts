@@ -115,6 +115,18 @@ async function fetchSiteConfigUncached(): Promise<SiteConfig> {
     pwaKillSwitch: data.pwa_kill_switch === true,
     pwaManifestName: (data.pwa_manifest_name ?? "").trim(),
     pwaManifestShortName: (data.pwa_manifest_short_name ?? "").trim(),
+    recitationRecordingLegalApproved:
+      data.recitation_recording_legal_approved === true,
+    recitationRetentionDaysReviewed:
+      typeof data.recitation_retention_days_reviewed === "number" &&
+      data.recitation_retention_days_reviewed >= 1
+        ? data.recitation_retention_days_reviewed
+        : 90,
+    recitationRetentionDaysUnreviewed:
+      typeof data.recitation_retention_days_unreviewed === "number" &&
+      data.recitation_retention_days_unreviewed >= 1
+        ? data.recitation_retention_days_unreviewed
+        : 180,
   };
 }
 

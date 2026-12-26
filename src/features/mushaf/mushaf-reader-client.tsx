@@ -16,6 +16,8 @@ import {
   ChevronLeft,
   ChevronRight,
   Copy,
+  Eye,
+  EyeOff,
   HardDrive,
   Info,
   MessageSquarePlus,
@@ -189,6 +191,20 @@ export function MushafReaderClient({
     ayahId: number;
     nonce: number;
   } | null>(null);
+  const [memorizationMode, setMemorizationMode] = useState(false);
+  const [hideTextForSelfTest, setHideTextForSelfTest] = useState(false);
+  const [revealedAyahIds, setRevealedAyahIds] = useState<number[]>([]);
+  const [memFromAyahId, setMemFromAyahId] = useState<number>(ayahs[0]?.id ?? 1);
+  const [memToAyahId, setMemToAyahId] = useState<number>(
+    ayahs[ayahs.length - 1]?.id ?? 1
+  );
+  const [memRepeatCount, setMemRepeatCount] = useState<number>(3);
+  const [memRangeRequest, setMemRangeRequest] = useState<{
+    fromAyahId: number;
+    toAyahId: number;
+    repeatCount: number;
+    nonce: number;
+  } | null>(null);
   const [readingMode, setReadingMode] = useState<"page" | "continuous">(
     initialReadingMode
   );
@@ -242,6 +258,9 @@ export function MushafReaderClient({
     setExtraContinuousAyahs([]);
     setContinuousLastPage(page);
     setOfflineFallbackAyahs(null);
+    setRevealedAyahIds([]);
+    setMemFromAyahId(ayahs[0]?.id ?? 1);
+    setMemToAyahId(ayahs[ayahs.length - 1]?.id ?? 1);
     if (highlightVerseKey) {
       const matched = ayahs.find((a) => a.verseKey === highlightVerseKey);
       if (matched) setSelectedAyahId(matched.id);
@@ -714,6 +733,24 @@ export function MushafReaderClient({
 
             <button
               type="button"
+              onClick={() => {
+                setMemorizationMode((v) => !v);
+                setHideTextForSelfTest(false);
+                setRevealedAyahIds([]);
+              }}
+              aria-pressed={memorizationMode}
+              className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold ${
+                memorizationMode
+                  ? "border-[var(--border-gold)] bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]"
+                  : "border-[var(--border-subtle)] bg-[var(--bg-primary)] text-[var(--text-primary)]"
+              }`}
+            >
+              <Repeat className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>وضع الحفظ</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => setShowLegend((v) => !v)}
               aria-expanded={showLegend}
               aria-label="دليل ألوان التجويد"
@@ -1118,6 +1155,148 @@ export function MushafReaderClient({
       {/* Optional Tajweed Color Legend */}
       {(showLegend || tajweedEnabled) && <TajweedLegendPanel />}
 
+      {/* Memorization Self-Test & Repeat Panel */}
+      {memorizationMode && ayahs.length > 0 && (
+        <section
+          aria-label="وضع الحفظ والاختبار الذاتي"
+          className="space-y-3 rounded-2xl border border-[var(--border-gold)] bg-[var(--bg-elevated)] p-4"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="font-display text-sm font-bold text-[var(--text-primary)]">
+                وضع الحفظ والتسميع الذاتي
+              </h2>
+              <p className="text-[11px] text-[var(--text-muted)]">
+                كرّر نطاق الآيات المحدد، وأخفِ النص لاختبار حفظك مع إظهاره آية آية
+                عند الحاجة.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                aria-pressed={hideTextForSelfTest}
+                onClick={() => {
+                  setHideTextForSelfTest((v) => !v);
+                  setRevealedAyahIds([]);
+                }}
+                className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold ${
+                  hideTextForSelfTest
+                    ? "border-[var(--border-gold)] bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]"
+                    : "border-[var(--border-subtle)] bg-[var(--bg-primary)] text-[var(--text-primary)]"
+                }`}
+              >
+                {hideTextForSelfTest ? (
+                  <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                ) : (
+                  <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+                <span>
+                  {hideTextForSelfTest
+                    ? "إلغاء إخفاء النص"
+                    : "إخفاء النص للاختبار الذاتي"}
+                </span>
+              </button>
+
+              {hideTextForSelfTest && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const nextHidden = ayahs.find(
+                        (a) => !revealedAyahIds.includes(a.id)
+                      );
+                      if (nextHidden) {
+                        setRevealedAyahIds((prev) => [...prev, nextHidden.id]);
+                      }
+                    }}
+                    className="rounded-xl border border-[var(--border-gold)] bg-[var(--bg-secondary)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-gold)]"
+                  >
+                    إظهار الآية التالية
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setRevealedAyahIds([])}
+                    className="rounded-xl border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-medium text-[var(--text-muted)]"
+                  >
+                    إخفاء الكل
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <label className="flex items-center gap-1.5">
+              <span className="text-[var(--text-muted)]">من آية:</span>
+              <select
+                value={memFromAyahId}
+                onChange={(e) => {
+                  const v = Number(e.target.value);
+                  setMemFromAyahId(v);
+                  if (v > memToAyahId) setMemToAyahId(v);
+                }}
+                className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-1.5"
+              >
+                {ayahs.map((a) => (
+                  <option key={`mem-f-${a.id}`} value={a.id}>
+                    {a.surahNameAr} ({formatDigits(a.ayahNumber, numeralStyle)})
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="flex items-center gap-1.5">
+              <span className="text-[var(--text-muted)]">إلى آية:</span>
+              <select
+                value={memToAyahId}
+                onChange={(e) => {
+                  const v = Number(e.target.value);
+                  setMemToAyahId(v);
+                  if (v < memFromAyahId) setMemFromAyahId(v);
+                }}
+                className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-1.5"
+              >
+                {ayahs.map((a) => (
+                  <option key={`mem-t-${a.id}`} value={a.id}>
+                    {a.surahNameAr} ({formatDigits(a.ayahNumber, numeralStyle)})
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="flex items-center gap-1.5">
+              <span className="text-[var(--text-muted)]">التكرار:</span>
+              <select
+                value={memRepeatCount}
+                onChange={(e) => setMemRepeatCount(Number(e.target.value))}
+                className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-1.5"
+              >
+                {[1, 3, 5, 7, 10].map((n) => (
+                  <option key={`rep-${n}`} value={n}>
+                    {formatDigits(n, numeralStyle)} مرات
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <button
+              type="button"
+              onClick={() =>
+                setMemRangeRequest({
+                  fromAyahId: Math.min(memFromAyahId, memToAyahId),
+                  toAyahId: Math.max(memFromAyahId, memToAyahId),
+                  repeatCount: memRepeatCount,
+                  nonce: Date.now(),
+                })
+              }
+              className="rounded-xl bg-[var(--accent-primary)] px-4 py-1.5 font-semibold text-[var(--accent-primary-fg)]"
+            >
+              تشغيل وتكرار النطاق
+            </button>
+          </div>
+        </section>
+      )}
+
       {/* Search Results Drawer */}
       {searchResults !== null && (
         <section className="space-y-3 rounded-2xl border border-[var(--border-gold)] bg-[var(--bg-elevated)] p-4">
@@ -1238,6 +1417,7 @@ export function MushafReaderClient({
         }}
         playTriggerRequest={playTrigger}
         repeatTriggerRequest={repeatTrigger}
+        memorizationRangeRequest={memRangeRequest}
       />
 
       {/* Main Content: Mushaf Frame + Selected Ayah Tools */}
@@ -1356,12 +1536,29 @@ export function MushafReaderClient({
                               item.token.wordIndex <
                                 activeWordHighlight.wordEndIdx;
 
+                            const isWordMasked =
+                              memorizationMode &&
+                              hideTextForSelfTest &&
+                              !revealedAyahIds.includes(item.ayahId);
+
                             if (item.token.charTypeName === "end") {
                               return (
                                 <button
                                   key={`${item.verseKey}-end-${idx}`}
                                   type="button"
-                                  onClick={() => setSelectedAyahId(item.ayahId)}
+                                  onClick={() => {
+                                    setSelectedAyahId(item.ayahId);
+                                    if (
+                                      memorizationMode &&
+                                      hideTextForSelfTest
+                                    ) {
+                                      setRevealedAyahIds((prev) =>
+                                        prev.includes(item.ayahId)
+                                          ? prev
+                                          : [...prev, item.ayahId]
+                                      );
+                                    }
+                                  }}
                                   aria-label={`آية ${item.ayahNumber}`}
                                   className={`mx-0.5 inline-flex h-7 min-w-7 items-center justify-center rounded-full border px-1.5 font-sans text-xs font-bold transition-colors ${
                                     isAyahActive || isAyahSelected
@@ -1377,15 +1574,26 @@ export function MushafReaderClient({
                             return (
                               <span
                                 key={`${item.verseKey}-w-${item.token.position}-${idx}`}
-                                onClick={() => setSelectedAyahId(item.ayahId)}
-                                className={`cursor-pointer rounded-md px-0.5 transition-colors ${
-                                  isWordHighlighted
-                                    ? "bg-[var(--gold)]/35 text-[var(--text-primary)] ring-1 ring-[var(--accent-gold)]"
-                                    : isAyahActive
-                                      ? "bg-[var(--status-success-bg)] text-[var(--text-primary)]"
-                                      : isAyahSelected
-                                        ? "bg-[var(--bg-secondary)]/80"
-                                        : "hover:bg-[var(--bg-secondary)]/60"
+                                onClick={() => {
+                                  setSelectedAyahId(item.ayahId);
+                                  if (memorizationMode && hideTextForSelfTest) {
+                                    setRevealedAyahIds((prev) =>
+                                      prev.includes(item.ayahId)
+                                        ? prev
+                                        : [...prev, item.ayahId]
+                                    );
+                                  }
+                                }}
+                                className={`cursor-pointer rounded-md px-0.5 transition-all ${
+                                  isWordMasked
+                                    ? "bg-[var(--border-subtle)]/35 opacity-0 select-none"
+                                    : isWordHighlighted
+                                      ? "bg-[var(--gold)]/35 text-[var(--text-primary)] ring-1 ring-[var(--accent-gold)]"
+                                      : isAyahActive
+                                        ? "bg-[var(--status-success-bg)] text-[var(--text-primary)]"
+                                        : isAyahSelected
+                                          ? "bg-[var(--bg-secondary)]/80"
+                                          : "hover:bg-[var(--bg-secondary)]/60"
                                 }`}
                               >
                                 {item.token.textUthmani}
@@ -1455,7 +1663,14 @@ export function MushafReaderClient({
                       )}
 
                       <div
-                        onClick={() => setSelectedAyahId(ayah.id)}
+                        onClick={() => {
+                          setSelectedAyahId(ayah.id);
+                          if (memorizationMode && hideTextForSelfTest) {
+                            setRevealedAyahIds((prev) =>
+                              prev.includes(ayah.id) ? prev : [...prev, ayah.id]
+                            );
+                          }
+                        }}
                         className={`cursor-pointer rounded-2xl border px-3.5 py-2.5 transition-colors ${
                           isAyahActive
                             ? "border-[var(--accent-gold)] bg-[var(--status-success-bg)]"
@@ -1468,11 +1683,21 @@ export function MushafReaderClient({
                           style={customFontStyle}
                           className={`quran-text leading-[2.25] text-[var(--text-primary)] ${fontStep.flowClass}`}
                         >
-                          <TajweedText
-                            markup={ayah.textUthmaniTajweed}
-                            plainText={ayah.textUthmani}
-                            enabled={tajweedEnabled}
-                          />{" "}
+                          <span
+                            className={
+                              memorizationMode &&
+                              hideTextForSelfTest &&
+                              !revealedAyahIds.includes(ayah.id)
+                                ? "opacity-0 select-none"
+                                : undefined
+                            }
+                          >
+                            <TajweedText
+                              markup={ayah.textUthmaniTajweed}
+                              plainText={ayah.textUthmani}
+                              enabled={tajweedEnabled}
+                            />
+                          </span>{" "}
                           <span className="inline-flex min-w-7 items-center justify-center rounded-full border border-[var(--border-gold)] bg-[var(--bg-secondary)] px-2 py-0.5 font-sans text-xs font-bold text-[var(--accent-gold)]">
                             {formatDigits(ayah.ayahNumber, numeralStyle)}
                           </span>

@@ -48,6 +48,9 @@ export interface SiteConfig {
   pwaKillSwitch: boolean;
   pwaManifestName: string;
   pwaManifestShortName: string;
+  recitationRecordingLegalApproved: boolean;
+  recitationRetentionDaysReviewed: number;
+  recitationRetentionDaysUnreviewed: number;
 }
 
 /**
@@ -84,6 +87,9 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
   pwaKillSwitch: false,
   pwaManifestName: "",
   pwaManifestShortName: "",
+  recitationRecordingLegalApproved: false,
+  recitationRetentionDaysReviewed: 90,
+  recitationRetentionDaysUnreviewed: 180,
 };
 
 export function isVisibilityEnabled(

@@ -6,8 +6,19 @@ export const metadata: Metadata = {
 };
 import { redirect } from "next/navigation";
 import { BookOpen, Users, Video } from "lucide-react";
+import { isVisibilityEnabled } from "@/config/site";
+import type { HifzTimestampNote } from "@/features/hifz/hifz-client";
+import {
+  TeacherHifzSection,
+  type TeacherAssignmentRow,
+  type TeacherPendingRecitationItem,
+  type TeacherStudentOption,
+} from "@/features/hifz/teacher-hifz-section";
 import { getAuthSessionContext } from "@/lib/auth/session";
+import type { RecitationGrade } from "@/lib/hifz/spaced-review";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { getSiteConfig } from "@/lib/supabase/site-settings";
 
 export const dynamic = "force-dynamic";
 
@@ -24,11 +35,25 @@ export default async function TeacherWorkspacePage() {
     redirect("/dashboard");
   }
 
-  const supabase = await createSupabaseServerClient();
+  const [supabase, siteConfig] = await Promise.all([
+    createSupabaseServerClient(),
+    getSiteConfig(),
+  ]);
   const teacherId = ctx.effectiveUser.userId;
+  const hifzTrackerEnabled = isVisibilityEnabled(
+    siteConfig,
+    "module_hifz_tracker"
+  );
 
   // Uses RLS-scoped user client: teachers see ONLY their own courses, sessions, and enrolled students.
-  const [coursesRes, sessionsRes, studentsRes] = supabase
+  const [
+    coursesRes,
+    sessionsRes,
+    studentsRes,
+    hifzAssignmentsRes,
+    recitationsRes,
+    surahsRes,
+  ] = supabase
     ? await Promise.all([
         supabase
           .from("courses")
@@ -44,12 +69,147 @@ export default async function TeacherWorkspacePage() {
           .order("starts_at", { ascending: false })
           .limit(50),
         supabase.rpc("get_teacher_enrolled_students"),
+        hifzTrackerEnabled
+          ? supabase
+              .from("hifz_assignments")
+              .select("*")
+              .eq("teacher_id", teacherId)
+              .is("deleted_at", null)
+              .order("created_at", { ascending: false })
+              .limit(100)
+          : Promise.resolve({ data: [] }),
+        hifzTrackerEnabled
+          ? supabase
+              .from("recitation_submissions")
+              .select("*")
+              .eq("teacher_id", teacherId)
+              .is("deleted_at", null)
+              .order("created_at", { ascending: true })
+              .limit(100)
+          : Promise.resolve({ data: [] }),
+        hifzTrackerEnabled
+          ? supabase
+              .from("surahs")
+              .select("number, name_ar")
+              .order("number", { ascending: true })
+          : Promise.resolve({ data: [] }),
       ])
-    : [{ data: [] }, { data: [] }, { data: [] }];
+    : [
+        { data: [] },
+        { data: [] },
+        { data: [] },
+        { data: [] },
+        { data: [] },
+        { data: [] },
+      ];
 
   const courses = coursesRes.data ?? [];
   const sessions = sessionsRes.data ?? [];
   const students = studentsRes.data ?? [];
+  const surahNameMap = new Map(
+    (surahsRes.data ?? []).map((s) => [s.number, s.name_ar])
+  );
+  const studentOptionsMap = new Map<string, TeacherStudentOption>();
+  for (const st of students) {
+    if (st.student_id && st.student_name) {
+      studentOptionsMap.set(st.student_id, {
+        id: st.student_id,
+        fullName: st.student_name,
+      });
+    }
+  }
+  const missingStudentIds = Array.from(
+    new Set([
+      ...(hifzAssignmentsRes.data ?? []).map((a) => a.student_id),
+      ...(recitationsRes.data ?? []).map((r) => r.student_id),
+    ])
+  ).filter((sid) => !studentOptionsMap.has(sid));
+  if (missingStudentIds.length > 0 && hifzTrackerEnabled) {
+    const admin = createSupabaseAdminClient();
+    const { data: extraProfiles } = await admin
+      .from("profiles")
+      .select("id, full_name")
+      .in("id", missingStudentIds)
+      .is("deleted_at", null);
+    for (const p of extraProfiles ?? []) {
+      studentOptionsMap.set(p.id, { id: p.id, fullName: p.full_name });
+    }
+  }
+  const assignmentStreakMap = new Map<string, number>();
+  const teacherAssignments: TeacherAssignmentRow[] = (
+    hifzAssignmentsRes.data ?? []
+  ).map((a) => {
+    assignmentStreakMap.set(a.id, a.consecutive_excellent ?? 0);
+    return {
+      id: a.id,
+      studentId: a.student_id,
+      studentName: studentOptionsMap.get(a.student_id)?.fullName ?? "طالب مكلّف",
+      teacherName: ctx.effectiveUser.fullName,
+      assignmentType: a.assignment_type,
+      fromSurah: a.from_surah,
+      fromSurahNameAr: surahNameMap.get(a.from_surah) ?? `سورة ${a.from_surah}`,
+      fromAyah: a.from_ayah,
+      toSurah: a.to_surah,
+      toSurahNameAr: surahNameMap.get(a.to_surah) ?? `سورة ${a.to_surah}`,
+      toAyah: a.to_ayah,
+      dueDate: a.due_date,
+      nextReviewDate: a.next_review_date,
+      status: a.status,
+      teacherNotes: a.teacher_notes ?? "",
+      consecutiveExcellent: a.consecutive_excellent ?? 0,
+      createdAt: a.created_at,
+    };
+  });
+
+  const teacherSubmissions: TeacherPendingRecitationItem[] = (
+    recitationsRes.data ?? []
+  ).map((r) => {
+    const rawNotes = Array.isArray(r.teacher_feedback_notes)
+      ? r.teacher_feedback_notes
+      : [];
+    const parsedNotes: HifzTimestampNote[] = [];
+    for (const item of rawNotes) {
+      if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+      const n = item as Record<string, unknown>;
+      parsedNotes.push({
+        id: typeof n.id === "string" ? n.id : "",
+        type: n.type === "voice" ? "voice" : "text",
+        timestampSec: typeof n.timestampSec === "number" ? n.timestampSec : 0,
+        ayahNumber: typeof n.ayahNumber === "number" ? n.ayahNumber : null,
+        text: typeof n.text === "string" ? n.text : "",
+        voiceMediaId:
+          typeof n.voiceMediaId === "string" ? n.voiceMediaId : null,
+        createdAt: typeof n.createdAt === "string" ? n.createdAt : r.created_at,
+      });
+    }
+
+    return {
+      id: r.id,
+      assignmentId: r.assignment_id,
+      studentId: r.student_id,
+      studentName: studentOptionsMap.get(r.student_id)?.fullName ?? "طالب مسلّم",
+      teacherName: ctx.effectiveUser.fullName,
+      surahNumber: r.surah_number,
+      surahNameAr: surahNameMap.get(r.surah_number) ?? `سورة ${r.surah_number}`,
+      fromAyah: r.from_ayah,
+      toAyah: r.to_ayah,
+      hasAudio: Boolean(r.audio_media_id) && !r.audio_deleted_at,
+      audioDeletedAt: r.audio_deleted_at,
+      durationSeconds: r.duration_seconds ?? 0,
+      sizeBytes: r.size_bytes ?? 0,
+      mimeType: r.mime_type ?? null,
+      studentNotes: r.student_notes ?? "",
+      teacherFeedback: r.teacher_feedback ?? "",
+      teacherNotes: parsedNotes,
+      grade: (r.grade as RecitationGrade | null) ?? null,
+      status: r.status,
+      reviewedAt: r.reviewed_at,
+      createdAt: r.created_at,
+      consecutiveExcellent: r.assignment_id
+        ? (assignmentStreakMap.get(r.assignment_id) ?? 0)
+        : 0,
+    };
+  });
 
   return (
     <div className="mx-auto max-w-6xl space-y-8 px-4 py-10 sm:px-6 lg:px-8">
@@ -167,6 +327,14 @@ export default async function TeacherWorkspacePage() {
           )}
         </section>
       </div>
+
+      {hifzTrackerEnabled && (
+        <TeacherHifzSection
+          students={Array.from(studentOptionsMap.values())}
+          assignments={teacherAssignments}
+          submissions={teacherSubmissions}
+        />
+      )}
     </div>
   );
 }
