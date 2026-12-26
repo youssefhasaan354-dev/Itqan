@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Sparkles } from "lucide-react";
 import {
   motion,
   useInView,
@@ -13,7 +13,12 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useMotionSettings } from "@/components/providers/motion-provider";
 import type { NumeralStyle } from "@/config/site";
 import { formatDigits } from "@/lib/numerals";
-import { SACRED_EASE, SACRED_TRANSITION } from "@/lib/motion";
+import {
+  fadeUpVariant,
+  SACRED_EASE,
+  SACRED_TRANSITION,
+  staggerContainerVariant,
+} from "@/lib/motion";
 
 /**
  * GPU-composited reveal container (`transform` + `opacity` only).
@@ -228,5 +233,161 @@ export function SacredAccordion({
         );
       })}
     </div>
+  );
+}
+
+/**
+ * Staggered card grid container (transform + opacity only).
+ */
+export function StaggeredGrid({
+  children,
+  className = "",
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  const { effectiveMotion } = useMotionSettings();
+  if (effectiveMotion === "off") {
+    return <div className={className}>{children}</div>;
+  }
+  return (
+    <motion.div
+      variants={staggerContainerVariant}
+      initial="hidden"
+      whileInView="visible"
+      viewport={{ once: true, amount: "some" }}
+      className={className}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+export function StaggeredItem({
+  children,
+  className = "",
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  const { effectiveMotion } = useMotionSettings();
+  if (effectiveMotion === "off") {
+    return <div className={className}>{children}</div>;
+  }
+  return (
+    <motion.div variants={fadeUpVariant} className={className}>
+      {children}
+    </motion.div>
+  );
+}
+
+/**
+ * Smooth SVG progress ring animated via GPU stroke-dashoffset / opacity.
+ */
+export function AnimatedProgressRing({
+  percentage,
+  size = 64,
+  strokeWidth = 6,
+  label,
+}: {
+  percentage: number;
+  size?: number;
+  strokeWidth?: number;
+  label: string;
+}) {
+  const { effectiveMotion } = useMotionSettings();
+  const clamped = Math.max(0, Math.min(100, percentage));
+  const radius = (size - strokeWidth) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const targetOffset = circumference - (clamped / 100) * circumference;
+
+  return (
+    <div
+      className="relative inline-flex items-center justify-center"
+      style={{ width: size, height: size }}
+    >
+      <svg width={size} height={size} className="-rotate-90" aria-hidden="true">
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          fill="none"
+          stroke="var(--border-subtle)"
+          strokeWidth={strokeWidth}
+        />
+        <motion.circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          fill="none"
+          stroke="var(--accent-primary)"
+          strokeWidth={strokeWidth}
+          strokeDasharray={circumference}
+          initial={
+            effectiveMotion === "off"
+              ? { strokeDashoffset: targetOffset }
+              : { strokeDashoffset: circumference }
+          }
+          animate={{ strokeDashoffset: targetOffset }}
+          transition={{ duration: 0.65, ease: SACRED_EASE }}
+          strokeLinecap="round"
+        />
+      </svg>
+      <span className="absolute text-[11px] font-bold text-[var(--text-primary)]">
+        {label}
+      </span>
+    </div>
+  );
+}
+
+/**
+ * Opacity-only shimmer skeleton respecting reduce-motion.
+ */
+export function SacredSkeleton({
+  className = "h-12 w-full",
+}: {
+  className?: string;
+}) {
+  const { effectiveMotion } = useMotionSettings();
+  return (
+    <div
+      aria-hidden="true"
+      className={`rounded-xl bg-[var(--bg-muted)]/70 ${
+        effectiveMotion === "off" ? "" : "animate-pulse"
+      } ${className}`}
+    />
+  );
+}
+
+/**
+ * Calm gold celebration notice (transform + opacity only) for wird / lesson / khatma milestones.
+ */
+export function SacredCelebrationNotice({
+  titleAr,
+  subtitleAr,
+}: {
+  titleAr: string;
+  subtitleAr?: string;
+}) {
+  const { effectiveMotion } = useMotionSettings();
+  return (
+    <motion.div
+      role="status"
+      initial={effectiveMotion === "off" ? false : { opacity: 0, scale: 0.97 }}
+      animate={{ opacity: 1, scale: 1 }}
+      transition={SACRED_TRANSITION}
+      className="flex items-start gap-3 rounded-2xl border border-[var(--border-gold)] bg-[var(--bg-secondary)] px-4 py-3 text-xs shadow-xs"
+    >
+      <Sparkles
+        className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-gold)]"
+        aria-hidden="true"
+      />
+      <div>
+        <p className="font-bold text-[var(--text-primary)]">{titleAr}</p>
+        {subtitleAr && (
+          <p className="mt-0.5 text-[var(--text-muted)]">{subtitleAr}</p>
+        )}
+      </div>
+    </motion.div>
   );
 }

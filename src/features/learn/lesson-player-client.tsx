@@ -14,6 +14,7 @@ import {
   PlayCircle,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { SacredCelebrationNotice } from "@/components/motion/sacred-motion";
 import { LessonAyahBlock } from "@/components/quran/lesson-ayah-block";
 import { saveLessonProgressAction } from "@/features/learn/learn-actions";
 import {
@@ -299,6 +300,17 @@ export function LessonPlayerClient({
             </button>
           )}
         </div>
+
+        {completed && (
+          <SacredCelebrationNotice
+            titleAr="أحسنت! أتممت هذا الدرس بنجاح"
+            subtitleAr={
+              nextLessonId
+                ? "يمكنك الانتقال للدرس التالي أو مراجعة التمارين والملاحظات."
+                : "أتممت عرض الدرس؛ واصل المراجعة والإتمام للحصول على الشهادة."
+            }
+          />
+        )}
 
         {certificateCode && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--status-success-border)] bg-[var(--status-success-bg)] p-4 text-xs text-[var(--status-success-text)]">

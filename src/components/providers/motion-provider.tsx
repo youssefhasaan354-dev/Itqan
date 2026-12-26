@@ -23,12 +23,18 @@ interface MotionContextValue {
   adminMotionLevel: MotionLevel;
   effectiveMotion: MotionLevel;
   isReaderOrAdmin: boolean;
+  userReducedMotion: boolean;
+  toggleUserReducedMotion: () => void;
 }
+
+const USER_REDUCED_MOTION_KEY = "athar-reduce-motion-v1";
 
 const MotionContext = createContext<MotionContextValue>({
   adminMotionLevel: "full",
   effectiveMotion: "reduced",
   isReaderOrAdmin: false,
+  userReducedMotion: false,
+  toggleUserReducedMotion: () => {},
 });
 
 export function useMotionSettings() {
@@ -123,8 +129,18 @@ export function MotionProvider({
   const [osReduced, setOsReduced] = useState(false);
   const [lowPower, setLowPower] = useState(false);
   const [isTouch, setIsTouch] = useState(false);
+  const [userReducedMotion, setUserReducedMotion] = useState(false);
 
   useEffect(() => {
+    try {
+      const saved = localStorage.getItem(USER_REDUCED_MOTION_KEY);
+      if (saved === "1") {
+        setUserReducedMotion(true);
+      }
+    } catch {
+      // Ignore storage access restrictions cleanly
+    }
+
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     let batteryLow = false;
 
@@ -167,13 +183,27 @@ export function MotionProvider({
 
   const effectiveMotion = useMemo(
     () =>
-      resolveEffectiveMotion({
-        adminMotionLevel: motionLevel,
-        osReducedMotion: osReduced,
-        lowPowerDevice: lowPower,
-      }),
-    [motionLevel, osReduced, lowPower]
+      userReducedMotion
+        ? ("off" as MotionLevel)
+        : resolveEffectiveMotion({
+            adminMotionLevel: motionLevel,
+            osReducedMotion: osReduced,
+            lowPowerDevice: lowPower,
+          }),
+    [motionLevel, osReduced, lowPower, userReducedMotion]
   );
+
+  const toggleUserReducedMotion = () => {
+    setUserReducedMotion((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(USER_REDUCED_MOTION_KEY, next ? "1" : "0");
+      } catch {
+        // Ignore storage errors cleanly
+      }
+      return next;
+    });
+  };
 
   // Mirror resolved motion level onto <html> so CSS utilities & tests stay consistent
   useEffect(() => {
@@ -249,8 +279,10 @@ export function MotionProvider({
       adminMotionLevel: motionLevel,
       effectiveMotion,
       isReaderOrAdmin,
+      userReducedMotion,
+      toggleUserReducedMotion,
     }),
-    [motionLevel, effectiveMotion, isReaderOrAdmin]
+    [motionLevel, effectiveMotion, isReaderOrAdmin, userReducedMotion]
   );
 
   return (

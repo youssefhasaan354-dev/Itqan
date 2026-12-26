@@ -823,3 +823,68 @@ export async function getHomeMushafPreview(): Promise<HomeMushafPreviewData | nu
     return null;
   }
 }
+
+export interface DailyHomeReflectionData {
+  verseKey: string;
+  surahNumber: number;
+  surahNameAr: string;
+  ayahNumber: number;
+  page: number;
+  textUthmani: string;
+}
+
+const DAILY_ROTATING_VERSE_KEYS = [
+  "2:186",
+  "2:286",
+  "3:190",
+  "13:28",
+  "16:97",
+  "20:114",
+  "29:69",
+  "38:29",
+  "39:53",
+  "54:17",
+  "73:4",
+  "94:5",
+] as const;
+
+/**
+ * Deterministic daily rotating ayah reflection pulled directly from Postgres `ayahs` & `surahs`.
+ */
+export async function getDailyHomeAyahReflection(): Promise<DailyHomeReflectionData | null> {
+  if (!isDatabaseEnvReady()) return null;
+  try {
+    const now = new Date();
+    const utcDay = Math.floor(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) /
+        86_400_000
+    );
+    const chosenKey =
+      DAILY_ROTATING_VERSE_KEYS[utcDay % DAILY_ROTATING_VERSE_KEYS.length]!;
+    const admin = createSupabaseAdminClient();
+    const { data: ayahRow } = await admin
+      .from("ayahs")
+      .select("surah_number, ayah_number, verse_key, page, text_uthmani")
+      .eq("verse_key", chosenKey)
+      .maybeSingle();
+
+    if (!ayahRow) return null;
+    const { data: surahRow } = await admin
+      .from("surahs")
+      .select("name_ar")
+      .eq("number", ayahRow.surah_number)
+      .maybeSingle();
+
+    return {
+      verseKey: ayahRow.verse_key,
+      surahNumber: ayahRow.surah_number,
+      surahNameAr: surahRow?.name_ar ?? `سورة ${ayahRow.surah_number}`,
+      ayahNumber: ayahRow.ayah_number,
+      page: ayahRow.page,
+      textUthmani: ayahRow.text_uthmani,
+    };
+  } catch (err) {
+    console.error("[mushaf] getDailyHomeAyahReflection error:", err);
+    return null;
+  }
+}

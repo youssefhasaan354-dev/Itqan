@@ -351,8 +351,8 @@ export function PwaInstallButton({ compact = false }: { compact?: boolean }) {
       aria-label="تثبيت التطبيق"
       className={
         compact
-          ? "inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--border-gold)] bg-[var(--bg-secondary)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:opacity-90"
-          : "inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-gold)] bg-[var(--bg-secondary)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-gold)] hover:opacity-90"
+          ? "inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[var(--border-gold)] bg-[var(--bg-secondary)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:opacity-90"
+          : "inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[var(--border-gold)] bg-[var(--bg-secondary)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-gold)] hover:opacity-90"
       }
     >
       <Download className="h-3.5 w-3.5" aria-hidden="true" />
