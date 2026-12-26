@@ -71,7 +71,7 @@ export const BUILTIN_HAFS_EDITION: PublishedEditionOption = {
   isDefault: true,
   displayOrder: 0,
   cacheVersion: 1,
-  verifiedBy: "فريق التحقق التلقائي + AlQuran Cloud",
+  verifiedBy: "فريق التحقق التلقائي (Quranpedia + Tanzil CC BY 3.0)",
   verifiedAt: null,
   manifestChecksum: null,
   isBuiltInDefault: true,

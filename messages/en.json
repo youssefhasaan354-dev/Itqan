@@ -85,15 +85,15 @@
     "terms": "Terms of Service",
     "contactTitle": "Contact",
     "linksTitle": "Quick Links",
-    "attributionSummary": "Uthmani and Tajweed texts are sourced from Quran.com API v4, cross-checked against AlQuran Cloud, with audio from EveryAyah and KFGQPC typography."
+    "attributionSummary": "Uthmani Quran text is sourced from Quranpedia dumps and word-by-word cross-checked against Tanzil Project (CC BY 3.0), rendered with KFGQPC typography, with Quranic Arabic Corpus (GNU GPL), Quranic Treebank (MIT), and audio streamed via EveryAyah & MP3Quran."
   },
   "quranSources": {
     "title": "Quranic Text & Audio Sources",
     "subtitle": "All Quranic verses are strictly served from verified database tables.",
-    "primaryTextTitle": "Uthmani & Tajweed Text",
-    "primaryTextBody": "Imported from Quran.com API v4 and cross-checked against AlQuran Cloud across all 114 surahs, 6,236 ayahs, 604 pages, and 30 juz.",
-    "audioTitle": "Recitations & Word Timing",
-    "audioBody": "Audio streams and segment timings are retrieved from Quran.com Audio API and EveryAyah with explicit attribution.",
+    "primaryTextTitle": "Uthmani Text & Cleared Study Datasets",
+    "primaryTextBody": "Imported from SHA-256 verified Quranpedia dumps and cross-checked word by word against Tanzil Project Uthmani text (CC BY 3.0) across all 114 surahs, 6,236 ayahs, 604 pages, and 30 juz.",
+    "audioTitle": "Audio Recitations",
+    "audioBody": "Recitation audio streams are served from EveryAyah and MP3Quran with explicit attribution.",
     "fontTitle": "Quranic Typography",
     "fontBody": "Rendered exclusively with a self-hosted Uthmani Mushaf font to ensure accurate diacritics and waqf symbols."
   },

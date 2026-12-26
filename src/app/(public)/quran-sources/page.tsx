@@ -83,22 +83,43 @@ export default async function QuranSourcesPage() {
           <ul className="mt-4 list-disc space-y-1 ps-5 text-xs text-[var(--text-muted)]">
             <li>
               <a
-                href="https://quran.com"
+                href="https://quranpedia.net"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="underline-offset-4 hover:underline"
               >
-                Quran.com API v4 (Uthmani &amp; Tajweed Editions)
+                Quranpedia.net (الموسوعة القرآنية — نص حفص وبيانات الدراسة
+                التراثية)
               </a>
             </li>
             <li>
               <a
-                href="https://alquran.cloud"
+                href="https://tanzil.net"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="underline-offset-4 hover:underline"
               >
-                AlQuran Cloud (Cross-check Verification Edition)
+                Tanzil Project — CC BY 3.0 (مرجع التحقق المتقاطع كلمة بكلمة)
+              </a>
+            </li>
+            <li>
+              <a
+                href="https://corpus.quran.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline-offset-4 hover:underline"
+              >
+                Quranic Arabic Corpus — GNU GPL (الصرف والجذور دون تعديل)
+              </a>
+            </li>
+            <li>
+              <a
+                href="https://github.com/NoorBayan/Quranic"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline-offset-4 hover:underline"
+              >
+                The Quranic Treebank — MIT (شجرة الإعراب النحوي)
               </a>
             </li>
           </ul>
@@ -124,12 +145,12 @@ export default async function QuranSourcesPage() {
             </li>
             <li>
               <a
-                href="https://api.quran.com"
+                href="https://mp3quran.net"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="underline-offset-4 hover:underline"
               >
-                Quran.com Audio &amp; Word Timing Segments
+                MP3Quran.net
               </a>
             </li>
           </ul>
@@ -149,19 +170,20 @@ export default async function QuranSourcesPage() {
             الطبعة المرجعية لتخطيط الصفحات (`layout_source`)
           </h2>
           <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
-            يعتمد تخطيط الصفحات ذو الـ ١٥ سطراً لقراءة حفص عن عاصم على بيانات{" "}
+            يعتمد النص العثماني وتوزيع الصفحات الـ ٦٠٤ لقراءة حفص عن عاصم على
+            ملف البيانات الرسمي للموسوعة القرآنية{" "}
             <span className="font-mono text-xs">
-              Quran.com API v4 (mushaf=2)
+              Quranpedia (mushafs-1.json.gz)
             </span>{" "}
-            المطابقة لطبعة{" "}
-            <strong>
-              مصحف المدينة النبوية (مجمع الملك فهد لطباعة المصحف الشريف، إصدار
-              ١٤٢١هـ / ٢٠٠٠م، ٦٠٤ صفحات)
-            </strong>
-            ، والمحقَّقة آلياً أمام مصدر{" "}
+            المُتحقَّق من بصمته (SHA-256) والمُطابق كلمةً بكلمة أمام نص{" "}
             <span className="font-mono text-xs">
-              AlQuran Cloud (quran-uthmani)
+              Tanzil Project (CC BY 3.0)
             </span>
+            ، مع خط{" "}
+            <strong>
+              مجمع الملك فهد لطباعة المصحف الشريف (`KFGQPC Uthmanic Script
+              HAFS`)
+            </strong>
             .
           </p>
           <p className="mt-2 text-xs leading-relaxed text-[var(--text-muted)]">

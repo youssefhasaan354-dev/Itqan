@@ -30,6 +30,9 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 
+# Stage 1 raw source downloads (never commit)
+data/downloads/
+
 # Supabase local temp
 supabase/.branches
 supabase/.temp

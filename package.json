@@ -19,6 +19,8 @@
     "test:e2e": "playwright test",
     "test:smoke:deployed": "playwright test tests/e2e/post-deploy-smoke.spec.ts --project=chromium",
     "check:secrets": "tsx scripts/check-secrets.ts",
+    "sources:fetch": "tsx scripts/download-cleared-sources.ts",
+    "sources:sync-changes": "tsx scripts/sync-quranpedia-changes.ts",
     "bootstrap:admin": "tsx scripts/bootstrap-super-admin.ts",
     "import-quran": "tsx scripts/import-quran.ts",
     "sync-recitations": "tsx scripts/sync-recitations.ts",
