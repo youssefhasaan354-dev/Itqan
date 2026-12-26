@@ -34,11 +34,18 @@ export default async function StudentProfilePage() {
   const userId = ctx.effectiveUser.userId;
   const admin = createSupabaseAdminClient();
 
-  const [profileRes, recitersRes, deletionRes] = await Promise.all([
+  const [
+    profileRes,
+    recitersRes,
+    deletionRes,
+    guardianConsentRes,
+    recordingsRes,
+    surahsRes,
+  ] = await Promise.all([
     admin
       .from("profiles")
       .select(
-        "full_name, avatar_media_id, daily_goal_minutes, preferred_reciter_id, hide_name_on_certificates"
+        "full_name, avatar_media_id, birth_year, daily_goal_minutes, preferred_reciter_id, hide_name_on_certificates"
       )
       .eq("id", userId)
       .maybeSingle(),
@@ -55,7 +62,28 @@ export default async function StudentProfilePage() {
       .eq("user_id", userId)
       .eq("status", "pending")
       .maybeSingle(),
+    admin
+      .from("guardian_consents")
+      .select("id, guardian_name, status, consent_text_version")
+      .eq("student_id", userId)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    admin
+      .from("recitation_submissions")
+      .select(
+        "id, surah_number, from_ayah, to_ayah, audio_media_id, audio_deleted_at, grade, created_at"
+      )
+      .eq("student_id", userId)
+      .is("deleted_at", null)
+      .order("created_at", { ascending: false })
+      .limit(50),
+    admin.from("surahs").select("number, name_ar"),
   ]);
+
+  const surahMap = new Map(
+    (surahsRes.data ?? []).map((s) => [s.number, s.name_ar])
+  );
 
   let avatarSignedUrl: string | null = null;
   if (profileRes.data?.avatar_media_id) {
@@ -84,6 +112,7 @@ export default async function StudentProfilePage() {
         hideNameOnCertificates:
           profileRes.data?.hide_name_on_certificates === true,
         avatarSignedUrl,
+        birthYear: profileRes.data?.birth_year ?? null,
       }}
       reciters={(recitersRes.data ?? []).map((r) => ({
         id: r.id,
@@ -99,6 +128,24 @@ export default async function StudentProfilePage() {
             }
           : null
       }
+      guardianConsent={
+        guardianConsentRes.data
+          ? {
+              id: guardianConsentRes.data.id,
+              guardianName: guardianConsentRes.data.guardian_name,
+              status: guardianConsentRes.data.status,
+              version: guardianConsentRes.data.consent_text_version,
+            }
+          : null
+      }
+      recitationRecordings={(recordingsRes.data ?? []).map((r) => ({
+        id: r.id,
+        surahNameAr: surahMap.get(r.surah_number) ?? `سورة ${r.surah_number}`,
+        fromAyah: r.from_ayah,
+        toAyah: r.to_ayah,
+        hasAudio: Boolean(r.audio_media_id) && !r.audio_deleted_at,
+        createdAt: r.created_at,
+      }))}
     />
   );
 }

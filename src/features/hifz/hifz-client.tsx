@@ -25,8 +25,8 @@ import {
   withdrawGuardianConsentAction,
 } from "@/features/hifz/hifz-actions";
 import {
-  GUARDIAN_CONSENT_TEXT_AR,
-  GUARDIAN_CONSENT_TEXT_VERSION,
+  buildGuardianConsentText,
+  buildGuardianConsentVersion,
   MAX_RECITATION_AUDIO_BYTES,
   MAX_RECITATION_DURATION_SECONDS,
   type RecordingEligibilityReason,
@@ -106,7 +106,7 @@ export interface GuardianConsentView {
   guardianName: string;
   guardianRelation: string;
   consentTextVersion: string;
-  status: "pending" | "approved" | "rejected" | "withdrawn";
+  status: "pending" | "approved" | "rejected" | "withdrawn" | "superseded";
   adminNotes: string;
   recordedAt: string;
   approvedAt: string | null;
@@ -214,6 +214,20 @@ export function HifzClient({
       if (recordedPreviewUrl) URL.revokeObjectURL(recordedPreviewUrl);
     };
   }, [recordedPreviewUrl]);
+
+  const activeConsentText = useMemo(
+    () =>
+      buildGuardianConsentText(retentionDaysReviewed, retentionDaysUnreviewed),
+    [retentionDaysReviewed, retentionDaysUnreviewed]
+  );
+  const activeConsentVersion = useMemo(
+    () =>
+      buildGuardianConsentVersion(
+        retentionDaysReviewed,
+        retentionDaysUnreviewed
+      ),
+    [retentionDaysReviewed, retentionDaysUnreviewed]
+  );
 
   const todayKey = useMemo(() => new Date().toISOString().slice(0, 10), []);
   const dueReviewCount = useMemo(
@@ -567,9 +581,19 @@ export function HifzClient({
             <p className="text-[var(--text-secondary)]">
               سنة الميلاد المسجلة:{" "}
               <strong dir="ltr">{formatDigits(birthYear, numeralStyle)}</strong>{" "}
-              ({eligibility.isMinor ? "طالب دون ١٨ عاماً" : "طالب بالغ ١٨+ سنة"}
+              (
+              {eligibility.isMinor
+                ? "قاصر احتياطياً (١٨ عاماً فأقل بسنة الميلاد)"
+                : "بالغ ١٩+ سنة"}
               ).
             </p>
+
+            {eligibility.reason === "guardian_consent_retention_extended" && (
+              <p className="rounded-xl border border-amber-500/35 bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-300">
+                تم تمديد مدة الاحتفاظ بالتسجيلات الصوتية؛ يلزم إعادة تقديم
+                موافقة ولي الأمر على المدة الجديدة واعتمادها قبل التسجيل.
+              </p>
+            )}
 
             {eligibility.isMinor && (
               <div className="space-y-3 rounded-2xl border border-[var(--border-gold)] bg-[var(--bg-primary)] p-4">
@@ -579,12 +603,17 @@ export function HifzClient({
                       <p className="font-semibold text-[var(--text-primary)]">
                         حالة موافقة ولي الأمر:{" "}
                         {latestConsent.status === "approved"
-                          ? "معتمدة من الإدارة"
+                          ? eligibility.reason ===
+                            "guardian_consent_retention_extended"
+                            ? "موافقة سابقة (يلزم التجديد لتمديد مدة الاحتفاظ)"
+                            : "معتمدة من الإدارة"
                           : latestConsent.status === "pending"
                             ? "بانتظار اعتماد الإدارة"
                             : latestConsent.status === "rejected"
                               ? "مرفوضة"
-                              : "تم سحب الموافقة"}
+                              : latestConsent.status === "superseded"
+                                ? "محدّثة بموافقة جديدة"
+                                : "تم سحب الموافقة"}
                       </p>
                       <p className="text-[11px] text-[var(--text-muted)]">
                         ولي الأمر: {latestConsent.guardianName} (
@@ -625,7 +654,10 @@ export function HifzClient({
 
                 {(!latestConsent ||
                   latestConsent.status === "rejected" ||
-                  latestConsent.status === "withdrawn") && (
+                  latestConsent.status === "withdrawn" ||
+                  latestConsent.status === "superseded" ||
+                  eligibility.reason ===
+                    "guardian_consent_retention_extended") && (
                   <form
                     onSubmit={(e) => {
                       e.preventDefault();
@@ -654,12 +686,12 @@ export function HifzClient({
                     className="space-y-3"
                   >
                     <p className="font-semibold text-[var(--text-primary)]">
-                      نموذج موافقة ولي الأمر (للطلاب دون ١٨ عاماً)
+                      نموذج موافقة ولي الأمر (للطلاب ١٨ عاماً فأقل)
                     </p>
                     <blockquote className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3 leading-relaxed text-[var(--text-secondary)]">
-                      {GUARDIAN_CONSENT_TEXT_AR}
+                      {activeConsentText}
                       <span className="mt-1 block text-[10px] text-[var(--text-muted)]">
-                        إصدار النص: {GUARDIAN_CONSENT_TEXT_VERSION}
+                        إصدار النص: {activeConsentVersion}
                       </span>
                     </blockquote>
 

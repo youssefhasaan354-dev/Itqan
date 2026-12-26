@@ -187,6 +187,22 @@ test.describe("Prompt 3.0 Phase 2 — Hifz, Recitations, Spaced Review, Child Sa
           },
         ]);
 
+        // Link teacherId to Minor & Adult students via active teacher_student_assignments
+        await admin.from("teacher_student_assignments").insert([
+          {
+            teacher_id: teacherId,
+            student_id: minorId,
+            status: "active",
+            assigned_by: adminId,
+          },
+          {
+            teacher_id: teacherId,
+            student_id: adultId,
+            status: "active",
+            assigned_by: adminId,
+          },
+        ]);
+
         // Seed Hifz assignments for Minor & Adult students
         const [{ data: aMin }, { data: aAdu }] = await Promise.all([
           admin
@@ -608,6 +624,10 @@ test.describe("Prompt 3.0 Phase 2 — Hifz, Recitations, Spaced Review, Child Sa
           await admin.from("hifz_assignments").delete().eq("id", aId);
         }
         for (const uId of [minorId, adultId].filter(Boolean) as string[]) {
+          await admin
+            .from("teacher_student_assignments")
+            .delete()
+            .eq("student_id", uId);
           await admin.from("guardian_consents").delete().eq("student_id", uId);
           await admin.from("notifications").delete().eq("user_id", uId);
         }

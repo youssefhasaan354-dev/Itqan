@@ -87,7 +87,7 @@ describe("Prompt 3.0 Phase 2 — Spaced Review, Child Safety & Recitation Audio 
   });
 
   it("enforces child safety: legal flag, birth year, admin-approved guardian consent, and withdrawal", () => {
-    expect(GUARDIAN_CONSENT_TEXT_VERSION).toMatch(/^v1\./);
+    expect(GUARDIAN_CONSENT_TEXT_VERSION).toMatch(/^v2\./);
     expect(isMinorBirthYear(null)).toBeNull();
     expect(isMinorBirthYear(2012, 2026)).toBe(true);
     expect(isMinorBirthYear(2005, 2026)).toBe(false);

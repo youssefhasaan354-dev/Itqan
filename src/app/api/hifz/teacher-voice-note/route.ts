@@ -5,6 +5,7 @@ import { isVisibilityEnabled } from "@/config/site";
 import { writeAuditLog } from "@/lib/audit";
 import { getAuthSessionContext, hasPermission } from "@/lib/auth/session";
 import { validateRecitationAudioMeta } from "@/lib/hifz/child-safety";
+import { hasActiveTeacherStudentRelationship } from "@/lib/hifz/teacher-access";
 import { validateMediaHeaderBytes } from "@/lib/security/file-validation";
 import { consumeRateLimit } from "@/lib/security/rate-limit";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -110,11 +111,24 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  if (submission.teacher_id !== teacherId && !canWriteCourses) {
-    return NextResponse.json(
-      { error: "لا يمكنك إضافة ملاحظة لتسليم يخص معلماً آخر." },
-      { status: 403 }
+  if (!canWriteCourses) {
+    if (submission.teacher_id !== teacherId) {
+      return NextResponse.json(
+        { error: "لا يمكنك إضافة ملاحظة لتسليم يخص معلماً آخر." },
+        { status: 403 }
+      );
+    }
+    const stillRelated = await hasActiveTeacherStudentRelationship(
+      admin,
+      teacherId,
+      submission.student_id
     );
+    if (!stillRelated) {
+      return NextResponse.json(
+        { error: "انتهى إسناد أو تسجيل هذا الطالب معك." },
+        { status: 403 }
+      );
+    }
   }
 
   const rawBytes = new Uint8Array(await file.arrayBuffer());

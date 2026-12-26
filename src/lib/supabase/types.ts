@@ -2353,9 +2353,12 @@ export type Database = {
           guardian_contact: string;
           consent_text_version: string;
           consent_text_snapshot: string;
+          retention_days_reviewed_snapshot: number;
+          retention_days_unreviewed_snapshot: number;
           recorded_by_user_id: string;
           recorded_at: string;
-          status: "pending" | "approved" | "rejected" | "withdrawn";
+          status:
+            "pending" | "approved" | "rejected" | "withdrawn" | "superseded";
           approved_by: string | null;
           approved_at: string | null;
           admin_notes: string | null;
@@ -2371,9 +2374,12 @@ export type Database = {
           guardian_contact: string;
           consent_text_version: string;
           consent_text_snapshot: string;
+          retention_days_reviewed_snapshot?: number;
+          retention_days_unreviewed_snapshot?: number;
           recorded_by_user_id: string;
           recorded_at?: string;
-          status?: "pending" | "approved" | "rejected" | "withdrawn";
+          status?:
+            "pending" | "approved" | "rejected" | "withdrawn" | "superseded";
           approved_by?: string | null;
           approved_at?: string | null;
           admin_notes?: string | null;
@@ -2385,11 +2391,45 @@ export type Database = {
           guardian_contact?: string;
           consent_text_version?: string;
           consent_text_snapshot?: string;
-          status?: "pending" | "approved" | "rejected" | "withdrawn";
+          retention_days_reviewed_snapshot?: number;
+          retention_days_unreviewed_snapshot?: number;
+          status?:
+            "pending" | "approved" | "rejected" | "withdrawn" | "superseded";
           approved_by?: string | null;
           approved_at?: string | null;
           admin_notes?: string | null;
           withdrawn_at?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      teacher_student_assignments: {
+        Row: {
+          id: string;
+          teacher_id: string;
+          student_id: string;
+          status: "active" | "ended";
+          assigned_by: string | null;
+          assigned_at: string;
+          ended_at: string | null;
+          notes: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          teacher_id: string;
+          student_id: string;
+          status?: "active" | "ended";
+          assigned_by?: string | null;
+          assigned_at?: string;
+          ended_at?: string | null;
+          notes?: string | null;
+        };
+        Update: {
+          status?: "active" | "ended";
+          ended_at?: string | null;
+          notes?: string | null;
           updated_at?: string;
         };
         Relationships: [];

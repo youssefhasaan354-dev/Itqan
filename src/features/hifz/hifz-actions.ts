@@ -12,14 +12,17 @@ import {
   type AuthSessionContext,
 } from "@/lib/auth/session";
 import {
-  GUARDIAN_CONSENT_TEXT_AR,
-  GUARDIAN_CONSENT_TEXT_VERSION,
+  buildGuardianConsentText,
+  buildGuardianConsentVersion,
+  GUARDIAN_CONSENT_BASE_VERSION,
   isMinorBirthYear,
 } from "@/lib/hifz/child-safety";
+import { hasActiveTeacherStudentRelationship } from "@/lib/hifz/teacher-access";
 import {
   computeSpacedReviewSchedule,
   RECITATION_GRADE_META,
 } from "@/lib/hifz/spaced-review";
+import { removeStoragePathsVerified } from "@/lib/media/cleanup";
 import { consumeRateLimit } from "@/lib/security/rate-limit";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getSiteConfig } from "@/lib/supabase/site-settings";
@@ -31,6 +34,16 @@ import {
   guardianConsentRequestSchema,
   reviewRecitationSchema,
 } from "./hifz-schemas";
+
+async function requireSignedInAccount(): Promise<
+  { ok: true; ctx: AuthSessionContext } | { ok: false; error: string }
+> {
+  const ctx = await getAuthSessionContext();
+  if (!ctx || ctx.effectiveUser.isSuspended) {
+    return { ok: false, error: "يجب تسجيل الدخول بحساب نشط أولاً." };
+  }
+  return { ok: true, ctx };
+}
 
 async function requireHifzUser(): Promise<
   { ok: true; ctx: AuthSessionContext } | { ok: false; error: string }
@@ -149,22 +162,64 @@ export async function submitGuardianConsentAction(
     };
   }
 
-  const { data: existingActive } = await admin
-    .from("guardian_consents")
-    .select("id, status")
-    .eq("student_id", uid)
-    .in("status", ["pending", "approved"])
-    .maybeSingle();
+  const [siteConfig, activeConsentRes] = await Promise.all([
+    getSiteConfig(),
+    admin
+      .from("guardian_consents")
+      .select(
+        "id, status, consent_text_version, retention_days_reviewed_snapshot, retention_days_unreviewed_snapshot"
+      )
+      .eq("student_id", uid)
+      .in("status", ["pending", "approved"])
+      .maybeSingle(),
+  ]);
+
+  const existingActive = activeConsentRes.data;
+  const configuredReviewed = siteConfig.recitationRetentionDaysReviewed;
+  const configuredUnreviewed = siteConfig.recitationRetentionDaysUnreviewed;
 
   if (existingActive) {
-    return {
-      ok: false,
-      error:
-        existingActive.status === "approved"
-          ? "موافقة ولي الأمر معتمدة بالفعل لهذا الحساب."
-          : "يوجد طلب موافقة ولي أمر قيد مراجعة الإدارة بالفعل.",
-    };
+    const canSupersede =
+      existingActive.status === "approved" &&
+      (configuredReviewed >
+        (existingActive.retention_days_reviewed_snapshot ?? 0) ||
+        configuredUnreviewed >
+          (existingActive.retention_days_unreviewed_snapshot ?? 0) ||
+        !String(existingActive.consent_text_version ?? "").startsWith(
+          GUARDIAN_CONSENT_BASE_VERSION
+        ));
+
+    if (!canSupersede) {
+      return {
+        ok: false,
+        error:
+          existingActive.status === "approved"
+            ? "موافقة ولي الأمر معتمدة بالفعل لهذا الحساب."
+            : "يوجد طلب موافقة ولي أمر قيد مراجعة الإدارة بالفعل.",
+      };
+    }
+
+    const { error: supErr } = await admin
+      .from("guardian_consents")
+      .update({ status: "superseded" })
+      .eq("id", existingActive.id);
+
+    if (supErr) {
+      return {
+        ok: false,
+        error: "تعذر استبدال موافقة ولي الأمر السابقة بالموافقة المحدّثة.",
+      };
+    }
   }
+
+  const consentVersion = buildGuardianConsentVersion(
+    configuredReviewed,
+    configuredUnreviewed
+  );
+  const consentSnapshot = buildGuardianConsentText(
+    configuredReviewed,
+    configuredUnreviewed
+  );
 
   const { data: inserted, error } = await admin
     .from("guardian_consents")
@@ -173,8 +228,10 @@ export async function submitGuardianConsentAction(
       guardian_name: parsed.data.guardianName,
       guardian_relation: parsed.data.guardianRelation,
       guardian_contact: parsed.data.guardianContact,
-      consent_text_version: GUARDIAN_CONSENT_TEXT_VERSION,
-      consent_text_snapshot: GUARDIAN_CONSENT_TEXT_AR,
+      consent_text_version: consentVersion,
+      consent_text_snapshot: consentSnapshot,
+      retention_days_reviewed_snapshot: configuredReviewed,
+      retention_days_unreviewed_snapshot: configuredUnreviewed,
       recorded_by_user_id: uid,
       status: "pending",
     })
@@ -195,11 +252,14 @@ export async function submitGuardianConsentAction(
     entityId: inserted.id,
     afterData: {
       guardian_relation: parsed.data.guardianRelation,
-      consent_text_version: GUARDIAN_CONSENT_TEXT_VERSION,
+      consent_text_version: consentVersion,
+      retention_days_reviewed_snapshot: configuredReviewed,
+      retention_days_unreviewed_snapshot: configuredUnreviewed,
     },
   });
 
   revalidatePath("/hifz");
+  revalidatePath("/profile");
   revalidatePath("/admin/users");
   return {
     ok: true,
@@ -212,14 +272,15 @@ export async function submitGuardianConsentAction(
 export async function withdrawGuardianConsentAction(): Promise<
   ActionResult<{ deletedAudioCount: number }>
 > {
-  const guard = await requireHifzUser();
+  // Withdrawal MUST remain reachable even when module_hifz_tracker is disabled.
+  const guard = await requireSignedInAccount();
   if (!guard.ok) return { ok: false, error: guard.error };
 
   const uid = guard.ctx.effectiveUser.userId;
   const admin = createSupabaseAdminClient();
   const nowIso = new Date().toISOString();
 
-  const { data: activeConsent } = await admin
+  const { data: activeConsent, error: consentLookupErr } = await admin
     .from("guardian_consents")
     .select("id, status")
     .eq("student_id", uid)
@@ -228,6 +289,10 @@ export async function withdrawGuardianConsentAction(): Promise<
     .limit(1)
     .maybeSingle();
 
+  if (consentLookupErr) {
+    return { ok: false, error: "تعذر التحقق من سجل موافقة ولي الأمر." };
+  }
+
   if (!activeConsent) {
     return {
       ok: false,
@@ -235,32 +300,87 @@ export async function withdrawGuardianConsentAction(): Promise<
     };
   }
 
-  const { data: studentMedia } = await admin
+  const { data: studentMedia, error: mediaListErr } = await admin
     .from("media_assets")
     .select("id, storage_path")
     .eq("uploaded_by", uid)
     .eq("bucket", "recitations")
     .is("deleted_at", null);
 
+  if (mediaListErr) {
+    return {
+      ok: false,
+      error: "تعذر حصر التسجيلات الصوتية قبل سحب الموافقة.",
+    };
+  }
+
   const storagePaths = (studentMedia ?? [])
     .map((m) => m.storage_path)
     .filter((p): p is string => Boolean(p));
+
   if (storagePaths.length > 0) {
-    await admin.storage.from("recitations").remove(storagePaths);
-    await admin
+    const rmRes = await removeStoragePathsVerified(
+      admin,
+      "recitations",
+      storagePaths
+    );
+    if (!rmRes.ok) {
+      await writeAuditLog({
+        actorId: uid,
+        action: "guardian_consent_withdraw_storage_failed",
+        entityType: "guardian_consents",
+        entityId: activeConsent.id,
+        afterData: { error: rmRes.error, paths_count: storagePaths.length },
+      });
+      return {
+        ok: false,
+        error:
+          "تعذر حذف ملفات التسجيلات الصوتية من حاوية التخزين؛ لم يُسجَّل سحب الموافقة كحذف مكتمل وسنعيد المحاولة.",
+      };
+    }
+
+    const { error: mediaUpdErr } = await admin
       .from("media_assets")
       .update({ deleted_at: nowIso })
       .in(
         "id",
         (studentMedia ?? []).map((m) => m.id)
       );
+
+    if (mediaUpdErr) {
+      await writeAuditLog({
+        actorId: uid,
+        action: "guardian_consent_withdraw_db_failed",
+        entityType: "guardian_consents",
+        entityId: activeConsent.id,
+        afterData: { step: "media_assets", error: mediaUpdErr.message },
+      });
+      return {
+        ok: false,
+        error: "تعذر تحديث سجلات الوسائط بعد إزالة الملفات.",
+      };
+    }
   }
 
-  await admin
+  const { error: subUpdErr } = await admin
     .from("recitation_submissions")
     .update({ audio_media_id: null, audio_deleted_at: nowIso })
     .eq("student_id", uid)
     .is("audio_deleted_at", null);
+
+  if (subUpdErr) {
+    await writeAuditLog({
+      actorId: uid,
+      action: "guardian_consent_withdraw_db_failed",
+      entityType: "guardian_consents",
+      entityId: activeConsent.id,
+      afterData: { step: "recitation_submissions", error: subUpdErr.message },
+    });
+    return {
+      ok: false,
+      error: "تعذر تحديث حالة حذف الملفات الصوتية في سجل التلاوات.",
+    };
+  }
 
   const { error: withdrawErr } = await admin
     .from("guardian_consents")
@@ -271,7 +391,14 @@ export async function withdrawGuardianConsentAction(): Promise<
     .eq("id", activeConsent.id);
 
   if (withdrawErr) {
-    return { ok: false, error: "تعذر سحب موافقة ولي الأمر." };
+    await writeAuditLog({
+      actorId: uid,
+      action: "guardian_consent_withdraw_db_failed",
+      entityType: "guardian_consents",
+      entityId: activeConsent.id,
+      afterData: { step: "guardian_consents", error: withdrawErr.message },
+    });
+    return { ok: false, error: "تعذر تحديث حالة سحب موافقة ولي الأمر." };
   }
 
   await writeAuditLog({
@@ -289,6 +416,7 @@ export async function withdrawGuardianConsentAction(): Promise<
   });
 
   revalidatePath("/hifz");
+  revalidatePath("/profile");
   revalidatePath("/teacher");
   revalidatePath("/admin/users");
   return {
@@ -302,7 +430,8 @@ export async function withdrawGuardianConsentAction(): Promise<
 export async function deleteMyRecitationRecordingAction(
   submissionId: string
 ): Promise<ActionResult<null>> {
-  const guard = await requireHifzUser();
+  // Recording deletion MUST remain available even when module_hifz_tracker is disabled.
+  const guard = await requireSignedInAccount();
   if (!guard.ok) return { ok: false, error: guard.error };
 
   const parsedId = z.string().uuid().safeParse(submissionId);
@@ -325,19 +454,50 @@ export async function deleteMyRecitationRecordingAction(
 
   const nowIso = new Date().toISOString();
   if (sub.audio_media_id) {
-    const { data: asset } = await admin
+    const { data: asset, error: assetErr } = await admin
       .from("media_assets")
       .select("id, bucket, storage_path")
       .eq("id", sub.audio_media_id)
       .maybeSingle();
 
-    if (asset && asset.bucket === "recitations" && asset.storage_path) {
-      await admin.storage.from("recitations").remove([asset.storage_path]);
+    if (assetErr) {
+      return { ok: false, error: "تعذر قراءة بيانات الملف الصوتي لحذفه." };
     }
-    await admin
+
+    if (asset && asset.bucket === "recitations" && asset.storage_path) {
+      const rmRes = await removeStoragePathsVerified(admin, "recitations", [
+        asset.storage_path,
+      ]);
+      if (!rmRes.ok) {
+        await writeAuditLog({
+          actorId: uid,
+          action: "recitation_audio_delete_storage_failed",
+          entityType: "recitation_submissions",
+          entityId: sub.id,
+          afterData: { error: rmRes.error },
+        });
+        return {
+          ok: false,
+          error: "تعذر إزالة الملف الصوتي من حاوية التخزين؛ لم يُسجَّل كمحذوف.",
+        };
+      }
+    }
+
+    const { error: mediaUpdErr } = await admin
       .from("media_assets")
       .update({ deleted_at: nowIso })
       .eq("id", sub.audio_media_id);
+
+    if (mediaUpdErr) {
+      await writeAuditLog({
+        actorId: uid,
+        action: "recitation_audio_delete_db_failed",
+        entityType: "recitation_submissions",
+        entityId: sub.id,
+        afterData: { step: "media_assets", error: mediaUpdErr.message },
+      });
+      return { ok: false, error: "تعذر تحديث سجل الوسائط بعد حذف الملف." };
+    }
   }
 
   const { error } = await admin
@@ -349,7 +509,14 @@ export async function deleteMyRecitationRecordingAction(
     .eq("id", sub.id);
 
   if (error) {
-    return { ok: false, error: "تعذر حذف الملف الصوتي للتلاوة." };
+    await writeAuditLog({
+      actorId: uid,
+      action: "recitation_audio_delete_db_failed",
+      entityType: "recitation_submissions",
+      entityId: sub.id,
+      afterData: { step: "recitation_submissions", error: error.message },
+    });
+    return { ok: false, error: "تعذر تحديث سجل التلاوة بعد حذف الملف." };
   }
 
   await writeAuditLog({
@@ -364,6 +531,7 @@ export async function deleteMyRecitationRecordingAction(
   });
 
   revalidatePath("/hifz");
+  revalidatePath("/profile");
   revalidatePath("/teacher");
   return {
     ok: true,
@@ -462,6 +630,23 @@ export async function createHifzAssignmentAction(
     return { ok: false, error: "الطالب المختار غير موجود." };
   }
 
+  // Teachers (admins excepted) can only assign to students actively enrolled in their courses
+  // or explicitly assigned to them via teacher_student_assignments.
+  if (!canWriteCourses) {
+    const isAllowed = await hasActiveTeacherStudentRelationship(
+      admin,
+      teacherId,
+      d.studentId
+    );
+    if (!isAllowed) {
+      return {
+        ok: false,
+        error:
+          "لا يمكنك تكليف طالب غير مسجّل تسجيلاً نشطاً في دوراتك أو غير مسند إليك إدارياً.",
+      };
+    }
+  }
+
   if (d.courseId && !canWriteCourses) {
     const { data: course } = await admin
       .from("courses")
@@ -557,15 +742,28 @@ export async function updateHifzNextReviewAction(rawInput: {
 
   const { data: row } = await admin
     .from("hifz_assignments")
-    .select("id, teacher_id, next_review_date, deleted_at")
+    .select("id, student_id, teacher_id, next_review_date, deleted_at")
     .eq("id", parsed.data.assignmentId)
     .maybeSingle();
 
   if (!row || row.deleted_at) {
     return { ok: false, error: "الورد غير موجود." };
   }
-  if (row.teacher_id !== teacherId && !canWriteCourses) {
-    return { ok: false, error: "غير مصرّح لك بتعديل جدول مراجعة معلم آخر." };
+  if (!canWriteCourses) {
+    if (row.teacher_id !== teacherId) {
+      return {
+        ok: false,
+        error: "غير مصرّح لك بتعديل جدول مراجعة معلم آخر.",
+      };
+    }
+    const stillRelated = await hasActiveTeacherStudentRelationship(
+      admin,
+      teacherId,
+      row.student_id
+    );
+    if (!stillRelated) {
+      return { ok: false, error: "انتهى إسناد أو تسجيل هذا الطالب معك." };
+    }
   }
 
   const { error } = await admin
@@ -634,8 +832,21 @@ export async function reviewRecitationAction(
   if (!sub || sub.deleted_at) {
     return { ok: false, error: "تسليم التلاوة غير موجود." };
   }
-  if (sub.teacher_id !== teacherId && !canWriteCourses) {
-    return { ok: false, error: "لا يمكنك تقييم تلاوة تابعة لمعلم آخر." };
+  if (!canWriteCourses) {
+    if (sub.teacher_id !== teacherId) {
+      return { ok: false, error: "لا يمكنك تقييم تلاوة تابعة لمعلم آخر." };
+    }
+    const stillRelated = await hasActiveTeacherStudentRelationship(
+      admin,
+      teacherId,
+      sub.student_id
+    );
+    if (!stillRelated) {
+      return {
+        ok: false,
+        error: "انتهت علاقة الإشراف أو التسجيل مع هذا الطالب.",
+      };
+    }
   }
 
   let prevConsecutive = 0;
@@ -758,15 +969,28 @@ export async function addTimestampTextNoteAction(rawInput: unknown): Promise<
   const admin = createSupabaseAdminClient();
   const { data: sub } = await admin
     .from("recitation_submissions")
-    .select("id, teacher_id, teacher_feedback_notes, deleted_at")
+    .select("id, student_id, teacher_id, teacher_feedback_notes, deleted_at")
     .eq("id", parsed.data.submissionId)
     .maybeSingle();
 
   if (!sub || sub.deleted_at) {
     return { ok: false, error: "التسليم غير موجود." };
   }
-  if (sub.teacher_id !== teacherId && !canWriteCourses) {
-    return { ok: false, error: "لا يمكنك تعديل تسليم يخص معلماً آخر." };
+  if (!canWriteCourses) {
+    if (sub.teacher_id !== teacherId) {
+      return { ok: false, error: "لا يمكنك تعديل تسليم يخص معلماً آخر." };
+    }
+    const stillRelated = await hasActiveTeacherStudentRelationship(
+      admin,
+      teacherId,
+      sub.student_id
+    );
+    if (!stillRelated) {
+      return {
+        ok: false,
+        error: "انتهى إسناد أو تسجيل هذا الطالب معك.",
+      };
+    }
   }
 
   const existing = Array.isArray(sub.teacher_feedback_notes)
