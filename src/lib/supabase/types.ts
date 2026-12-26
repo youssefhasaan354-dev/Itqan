@@ -2802,6 +2802,76 @@ export type Database = {
         };
         Relationships: [];
       };
+      course_reviews: {
+        Row: {
+          id: string;
+          course_id: string;
+          user_id: string;
+          rating: number;
+          comment_ar: string;
+          status: "pending" | "approved" | "rejected";
+          moderated_by: string | null;
+          moderated_at: string | null;
+          moderation_note: string | null;
+          deleted_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          course_id: string;
+          user_id: string;
+          rating: number;
+          comment_ar: string;
+          status?: "pending" | "approved" | "rejected";
+          moderated_by?: string | null;
+          moderated_at?: string | null;
+          moderation_note?: string | null;
+          deleted_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          rating?: number;
+          comment_ar?: string;
+          status?: "pending" | "approved" | "rejected";
+          moderated_by?: string | null;
+          moderated_at?: string | null;
+          moderation_note?: string | null;
+          deleted_at?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      error_events: {
+        Row: {
+          id: string;
+          source: "server" | "client";
+          route_path: string;
+          error_digest: string | null;
+          error_name: string;
+          error_message: string;
+          severity: "warn" | "error" | "fatal";
+          metadata: Json;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          source: "server" | "client";
+          route_path: string;
+          error_digest?: string | null;
+          error_name: string;
+          error_message: string;
+          severity?: "warn" | "error" | "fatal";
+          metadata?: Json;
+          created_at?: string;
+        };
+        Update: {
+          severity?: "warn" | "error" | "fatal";
+          metadata?: Json;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       public_site_settings_view: {

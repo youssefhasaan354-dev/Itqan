@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { Award, ExternalLink, ShieldCheck } from "lucide-react";
+import { Award, Download, ExternalLink, ShieldCheck } from "lucide-react";
 import { ComingSoonScreen } from "@/components/shared/coming-soon-screen";
 import { EmptyState } from "@/components/shared/empty-state";
 import { CopyCodeButton } from "@/features/account/copy-code-button";
@@ -132,9 +132,16 @@ export default async function StudentCertificatesPage() {
               </div>
 
               <div className="flex flex-wrap gap-2 print:hidden">
+                <a
+                  href={`/api/certificates/${c.verification_code}/pdf`}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-[var(--accent-primary-fg)]"
+                >
+                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>تحميل PDF المعتمد</span>
+                </a>
                 <Link
                   href={`/certificates/${c.verification_code}`}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-[var(--accent-primary-fg)]"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-gold)] bg-[var(--bg-primary)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)]"
                 >
                   <span>صفحة التحقق والطباعة</span>
                   <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />

@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { ErrorState } from "@/components/shared/error-state";
 import { GeometricPattern } from "@/components/shared/geometric-pattern";
 
-export default function GlobalError({
+export default function RouteErrorBoundary({
   error,
   reset,
 }: {
@@ -12,7 +12,20 @@ export default function GlobalError({
   reset: () => void;
 }) {
   useEffect(() => {
+    const routePath =
+      typeof window !== "undefined" ? window.location.pathname : "/";
     console.error("Unhandled route error:", error.digest ?? error.message);
+    void fetch("/api/monitoring/error", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        routePath,
+        errorName: error.name || "RouteError",
+        errorMessage: error.message || "Unhandled route error",
+        digest: error.digest,
+        severity: "error",
+      }),
+    }).catch(() => undefined);
   }, [error]);
 
   return (

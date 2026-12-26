@@ -32,6 +32,7 @@ export type VisibilityKey =
   | "module_teacher_area"
   | "module_khatma_plans"
   | "module_study_tools"
+  | "module_course_reviews"
   | "online_payments_enabled"
   | "live_sessions_enabled";
 
@@ -71,6 +72,7 @@ export const LAUNCH_MODE_VISIBILITY_DEFAULTS: VisibilityRegistry = {
   module_teacher_area: false,
   module_khatma_plans: false,
   module_study_tools: false,
+  module_course_reviews: false,
   online_payments_enabled: false,
   live_sessions_enabled: false,
 };
@@ -319,6 +321,14 @@ export const VISIBILITY_DEFINITIONS: VisibilityItemDefinition[] = [
     labelAr: "أدوات دراسة الآيات والبحث المتقدم",
     descriptionAr:
       "إتاحة التفسير التراثي الموثق ومقارنة التفاسير والإعراب والصرف والغريب والقراءات وأسباب النزول والبحث بالجذر والتفسير.",
+  },
+  {
+    key: "module_course_reviews",
+    group: "modules",
+    groupLabelAr: "الوحدات المتقدمة",
+    labelAr: "تقييمات ومراجعات الدورات",
+    descriptionAr:
+      "إتاحة تقييمات الطلاب المسجلين فعلياً بعد اعتمادها من الإدارة في صفحات الدورات.",
   },
   {
     key: "online_payments_enabled",
