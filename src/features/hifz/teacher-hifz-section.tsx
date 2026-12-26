@@ -310,8 +310,14 @@ export function TeacherHifzSection({
           >
             <div className="grid gap-3 sm:grid-cols-4">
               <div>
-                <label className="mb-1 block font-medium">الطالب</label>
+                <label
+                  htmlFor="hifz-assign-student"
+                  className="mb-1 block font-medium"
+                >
+                  الطالب
+                </label>
                 <select
+                  id="hifz-assign-student"
                   value={studentId}
                   onChange={(e) => setStudentId(e.target.value)}
                   className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2"
@@ -324,8 +330,14 @@ export function TeacherHifzSection({
                 </select>
               </div>
               <div>
-                <label className="mb-1 block font-medium">نوع التكليف</label>
+                <label
+                  htmlFor="hifz-assign-type"
+                  className="mb-1 block font-medium"
+                >
+                  نوع التكليف
+                </label>
                 <select
+                  id="hifz-assign-type"
                   value={assignmentType}
                   onChange={(e) =>
                     setAssignmentType(e.target.value as "hifz" | "murajaah")
@@ -337,10 +349,14 @@ export function TeacherHifzSection({
                 </select>
               </div>
               <div>
-                <label className="mb-1 block font-medium">
+                <label
+                  htmlFor="hifz-assign-due-date"
+                  className="mb-1 block font-medium"
+                >
                   تاريخ الاستحقاق
                 </label>
                 <input
+                  id="hifz-assign-due-date"
                   type="date"
                   dir="ltr"
                   value={dueDate}
@@ -349,10 +365,14 @@ export function TeacherHifzSection({
                 />
               </div>
               <div>
-                <label className="mb-1 block font-medium">
+                <label
+                  htmlFor="hifz-assign-next-review"
+                  className="mb-1 block font-medium"
+                >
                   موعد المراجعة المجدول (اختياري)
                 </label>
                 <input
+                  id="hifz-assign-next-review"
                   type="date"
                   dir="ltr"
                   value={nextReviewDate}
@@ -372,10 +392,14 @@ export function TeacherHifzSection({
             </div>
 
             <div>
-              <label className="mb-1 block font-medium">
+              <label
+                htmlFor="hifz-assign-notes"
+                className="mb-1 block font-medium"
+              >
                 توجيهات المعلم للورد
               </label>
               <input
+                id="hifz-assign-notes"
                 type="text"
                 value={teacherNotes}
                 onChange={(e) => setTeacherNotes(e.target.value)}
@@ -431,6 +455,23 @@ export function TeacherHifzSection({
                       </h4>
                       <p className="text-xs text-[var(--text-muted)]">
                         أُرسلت: {new Date(sub.createdAt).toLocaleString("ar-EG")}{" "}
+                        • بانتظار المراجعة منذ{" "}
+                        {(() => {
+                          const mins = Math.max(
+                            0,
+                            Math.floor(
+                              (Date.now() - new Date(sub.createdAt).getTime()) /
+                                60000
+                            )
+                          );
+                          if (mins < 60) {
+                            return `${formatDigits(Math.max(1, mins))} دقيقة`;
+                          }
+                          const hrs = Math.floor(mins / 60);
+                          if (hrs < 24) return `${formatDigits(hrs)} ساعة`;
+                          const days = Math.floor(hrs / 24);
+                          return `${formatDigits(days)} يوم`;
+                        })()}{" "}
                         • المدة: {formatDigits(sub.durationSeconds)} ثانية
                       </p>
                       {sub.studentNotes && (
@@ -474,6 +515,7 @@ export function TeacherHifzSection({
                         min={0}
                         max={300}
                         dir="ltr"
+                        aria-label="الزمن بالثواني للملاحظة"
                         value={noteSecBySub[sub.id] ?? ""}
                         onChange={(e) =>
                           setNoteSecBySub((p) => ({
@@ -489,6 +531,7 @@ export function TeacherHifzSection({
                         min={sub.fromAyah}
                         max={sub.toAyah}
                         dir="ltr"
+                        aria-label="رقم الآية المرتبطة بالملاحظة"
                         value={noteAyahBySub[sub.id] ?? ""}
                         onChange={(e) =>
                           setNoteAyahBySub((p) => ({
@@ -501,6 +544,7 @@ export function TeacherHifzSection({
                       />
                       <input
                         type="text"
+                        aria-label="نص الملاحظة الزمنية"
                         value={noteTextBySub[sub.id] ?? ""}
                         onChange={(e) =>
                           setNoteTextBySub((p) => ({
@@ -585,10 +629,14 @@ export function TeacherHifzSection({
                   <div className="space-y-3 border-t border-[var(--border-subtle)] pt-3 text-xs">
                     <div className="grid gap-3 sm:grid-cols-2">
                       <div>
-                        <label className="mb-1 block font-medium">
+                        <label
+                          htmlFor={`sub-grade-${sub.id}`}
+                          className="mb-1 block font-medium"
+                        >
                           التقدير (يحسب جدول المراجعة المتباعدة تلقائياً)
                         </label>
                         <select
+                          id={`sub-grade-${sub.id}`}
                           value={selectedGrade}
                           onChange={(e) =>
                             setGradesBySub((p) => ({
@@ -610,11 +658,15 @@ export function TeacherHifzSection({
                       </div>
 
                       <div>
-                        <label className="mb-1 block font-medium">
+                        <label
+                          htmlFor={`sub-next-date-${sub.id}`}
+                          className="mb-1 block font-medium"
+                        >
                           تخصيص تاريخ المراجعة القادمة (اختياري — المحسوب:{" "}
                           <span dir="ltr">{computed.nextReviewDate}</span>)
                         </label>
                         <input
+                          id={`sub-next-date-${sub.id}`}
                           type="date"
                           dir="ltr"
                           value={overrideDateBySub[sub.id] ?? ""}
@@ -631,6 +683,7 @@ export function TeacherHifzSection({
 
                     <textarea
                       rows={2}
+                      aria-label="الملاحظات التربوية وتوجيهات الأداء"
                       value={feedbackBySub[sub.id] ?? ""}
                       onChange={(e) =>
                         setFeedbackBySub((p) => ({

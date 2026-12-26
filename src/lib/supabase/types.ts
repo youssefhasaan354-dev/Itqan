@@ -1674,6 +1674,7 @@ export type Database = {
           is_public_preview: boolean;
           status: "scheduled" | "live" | "completed" | "cancelled";
           is_demo: boolean;
+          teacher_session_notes: string | null;
           created_by: string | null;
           created_at: string;
           updated_at: string;
@@ -1695,6 +1696,7 @@ export type Database = {
           is_public_preview?: boolean;
           status?: "scheduled" | "live" | "completed" | "cancelled";
           is_demo?: boolean;
+          teacher_session_notes?: string | null;
           created_by?: string | null;
           created_at?: string;
           updated_at?: string;
@@ -1715,6 +1717,7 @@ export type Database = {
           is_public_preview?: boolean;
           status?: "scheduled" | "live" | "completed" | "cancelled";
           is_demo?: boolean;
+          teacher_session_notes?: string | null;
           updated_at?: string;
           deleted_at?: string | null;
         };
@@ -1727,6 +1730,10 @@ export type Database = {
           user_id: string;
           status: "confirmed" | "cancelled" | "attended";
           reminded_at: string | null;
+          attendance_status: "pending" | "present" | "absent" | "excused";
+          attendance_notes: string | null;
+          attendance_marked_by: string | null;
+          attendance_marked_at: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -1736,12 +1743,20 @@ export type Database = {
           user_id: string;
           status?: "confirmed" | "cancelled" | "attended";
           reminded_at?: string | null;
+          attendance_status?: "pending" | "present" | "absent" | "excused";
+          attendance_notes?: string | null;
+          attendance_marked_by?: string | null;
+          attendance_marked_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };
         Update: {
           status?: "confirmed" | "cancelled" | "attended";
           reminded_at?: string | null;
+          attendance_status?: "pending" | "present" | "absent" | "excused";
+          attendance_notes?: string | null;
+          attendance_marked_by?: string | null;
+          attendance_marked_at?: string | null;
           updated_at?: string;
         };
         Relationships: [];

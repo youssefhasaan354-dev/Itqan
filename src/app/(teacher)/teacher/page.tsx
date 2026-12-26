@@ -6,6 +6,7 @@ export const metadata: Metadata = {
 };
 import { redirect } from "next/navigation";
 import { BookOpen, Users, Video } from "lucide-react";
+import { TeacherShell } from "@/components/teacher/teacher-shell";
 import { isVisibilityEnabled } from "@/config/site";
 import type { HifzTimestampNote } from "@/features/hifz/hifz-client";
 import {
@@ -44,6 +45,10 @@ export default async function TeacherWorkspacePage() {
   const hifzTrackerEnabled = isVisibilityEnabled(
     siteConfig,
     "module_hifz_tracker"
+  );
+  const moduleTeacherAreaEnabled = isVisibilityEnabled(
+    siteConfig,
+    "module_teacher_area"
   );
 
   // Uses RLS-scoped user client: teachers see ONLY their own courses, sessions, and enrolled students.
@@ -217,24 +222,57 @@ export default async function TeacherWorkspacePage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-8 px-4 py-10 sm:px-6 lg:px-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="font-display text-2xl font-bold text-[var(--text-primary)]">
-            بوابة المعلم
-          </h1>
-          <p className="mt-1 text-sm text-[var(--text-muted)]">
-            أهلاً بك، {ctx.effectiveUser.fullName}. تعرض هذه المساحة دوراتك
-            وحلقاتك وطلابك المسجلين معك فقط.
-          </p>
-        </div>
+      <TeacherShell
+        teacherName={ctx.effectiveUser.fullName}
+        activeTab="overview"
+        moduleTeacherAreaEnabled={moduleTeacherAreaEnabled}
+        subtitle="تعرض هذه المساحة دوراتك وحلقاتك وطلابك المسجلين معك أو المسندين إليك فقط."
+      />
 
-        <Link
-          href="/"
-          className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-2 text-xs font-medium hover:border-[var(--border-gold)]"
-        >
-          العودة للموقع
-        </Link>
-      </div>
+      {moduleTeacherAreaEnabled && (
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Link
+            href="/teacher/students"
+            className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4 text-xs transition-colors hover:border-[var(--border-gold)]"
+          >
+            <p className="font-bold text-[var(--text-primary)]">ملخص طلابي</p>
+            <p className="mt-1 text-[var(--text-muted)]">
+              التقدم في الدورات، الاختبارات، الحفظ، والحضور.
+            </p>
+          </Link>
+          <Link
+            href="/teacher/recitations"
+            className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4 text-xs transition-colors hover:border-[var(--border-gold)]"
+          >
+            <p className="font-bold text-[var(--text-primary)]">
+              مراجعة التلاوات والأوراد
+            </p>
+            <p className="mt-1 text-[var(--text-muted)]">
+              طابور المراجعة مرتباً بالأقدم انتظاراً وتكليف الأوراد.
+            </p>
+          </Link>
+          <Link
+            href="/teacher/sessions"
+            className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4 text-xs transition-colors hover:border-[var(--border-gold)]"
+          >
+            <p className="font-bold text-[var(--text-primary)]">
+              الحلقات والحضور
+            </p>
+            <p className="mt-1 text-[var(--text-muted)]">
+              تسجيل حضور الطلاب وملاحظات كل حلقة.
+            </p>
+          </Link>
+          <Link
+            href="/teacher/courses"
+            className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4 text-xs transition-colors hover:border-[var(--border-gold)]"
+          >
+            <p className="font-bold text-[var(--text-primary)]">إدارة دوراتي</p>
+            <p className="mt-1 text-[var(--text-muted)]">
+              تفاصيل المحاور والدروس وإحصائيات الإتمام.
+            </p>
+          </Link>
+        </div>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-3">
         <section className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-5">
