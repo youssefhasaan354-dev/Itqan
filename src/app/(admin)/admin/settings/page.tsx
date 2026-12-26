@@ -91,6 +91,12 @@ export default async function AdminSettingsPage() {
         pwaKillSwitch: row?.pwa_kill_switch === true,
         pwaManifestName: row?.pwa_manifest_name ?? "",
         pwaManifestShortName: row?.pwa_manifest_short_name ?? "",
+        recitationRecordingLegalApproved:
+          row?.recitation_recording_legal_approved === true,
+        recitationRetentionDaysReviewed:
+          row?.recitation_retention_days_reviewed ?? 90,
+        recitationRetentionDaysUnreviewed:
+          row?.recitation_retention_days_unreviewed ?? 180,
       }}
       initialAssetUrls={{
         logoLight: buildUrl(publicView?.logo_light_path),

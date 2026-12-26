@@ -47,6 +47,9 @@ describe("Admin Zod schemas", () => {
       pwaKillSwitch: false,
       pwaManifestName: "",
       pwaManifestShortName: "",
+      recitationRecordingLegalApproved: false,
+      recitationRetentionDaysReviewed: 90,
+      recitationRetentionDaysUnreviewed: 180,
     });
 
     expect(parsed.success).toBe(true);
@@ -89,6 +92,9 @@ describe("Admin Zod schemas", () => {
       pwaKillSwitch: false,
       pwaManifestName: "",
       pwaManifestShortName: "",
+      recitationRecordingLegalApproved: false,
+      recitationRetentionDaysReviewed: 90,
+      recitationRetentionDaysUnreviewed: 180,
     });
     expect(invalidWa.success).toBe(false);
   });

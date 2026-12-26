@@ -53,15 +53,11 @@ export async function middleware(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   const matchesPrefix = (prefix: string) =>
     pathname === prefix || pathname.startsWith(`${prefix}/`);
-  const redirectProtectedPrefixes = [
-    "/dashboard",
-    "/teacher",
-    "/admin",
-    "/hifz",
-  ];
+  const redirectProtectedPrefixes = ["/dashboard", "/teacher", "/admin"];
   const isProtected = redirectProtectedPrefixes.some(matchesPrefix);
   const isPrivateStudentRoute =
     pathname === "/certificates" ||
+    matchesPrefix("/hifz") ||
     matchesPrefix("/profile") ||
     matchesPrefix("/notifications") ||
     matchesPrefix("/sessions") ||

@@ -13,6 +13,7 @@ import {
   updateRolePermissionsSchema,
   updateUserProfileAdminSchema,
 } from "@/features/admin/schemas";
+import { reviewGuardianConsentSchema } from "@/features/hifz/hifz-schemas";
 import { writeAuditLog } from "@/lib/audit";
 import {
   IMPERSONATION_COOKIE_NAME,
@@ -563,51 +564,156 @@ export async function reviewAccountDeletionAction(
   const nowIso = new Date().toISOString();
 
   if (decision === "approved") {
+    const uid = reqRow.user_id;
+
     // 1) Remove any private user-avatars objects and soft-delete their media_assets
-    const { data: avatarAssets } = await admin
+    const { data: avatarAssets, error: avatarListErr } = await admin
       .from("media_assets")
       .select("id, storage_path")
-      .eq("uploaded_by", reqRow.user_id)
+      .eq("uploaded_by", uid)
       .eq("bucket", "user-avatars")
       .is("deleted_at", null);
+    if (avatarListErr) {
+      return { ok: false, error: "تعذر قراءة ملفات الصور الشخصية لحذفها." };
+    }
 
     const avatarPaths = (avatarAssets ?? [])
       .map((a) => a.storage_path)
       .filter((p): p is string => Boolean(p));
     if (avatarPaths.length > 0) {
-      await admin.storage.from("user-avatars").remove(avatarPaths);
-      await admin
+      const { error: storageErr } = await admin.storage
+        .from("user-avatars")
+        .remove(avatarPaths);
+      if (storageErr) {
+        return {
+          ok: false,
+          error: "تعذر إزالة ملف الصورة الشخصية من حاوية التخزين.",
+        };
+      }
+
+      const { error: mediaErr } = await admin
         .from("media_assets")
         .update({ deleted_at: nowIso })
-        .eq("uploaded_by", reqRow.user_id)
+        .eq("uploaded_by", uid)
         .eq("bucket", "user-avatars");
+      if (mediaErr) {
+        return { ok: false, error: "تعذر تحديث سجل وسائط الصورة الشخصية." };
+      }
     }
 
-    // 2) Delete personal bookmarks, notes, notifications, and search history
-    await Promise.all([
-      admin.from("bookmarks").delete().eq("user_id", reqRow.user_id),
-      admin.from("notes").delete().eq("user_id", reqRow.user_id),
-      admin.from("notifications").delete().eq("user_id", reqRow.user_id),
-    ]);
+    // 1b) Remove any private recitations objects belonging to the student
+    const { data: recitationAssets, error: recListErr } = await admin
+      .from("media_assets")
+      .select("id, storage_path")
+      .eq("uploaded_by", uid)
+      .eq("bucket", "recitations")
+      .is("deleted_at", null);
+    if (recListErr) {
+      return { ok: false, error: "تعذر قراءة تسجيلات التلاوة لحذفها." };
+    }
 
-    // 3) Anonymize profile while retaining immutable financial orders & certificate ledger IDs
-    await admin
+    const recitationPaths = (recitationAssets ?? [])
+      .map((a) => a.storage_path)
+      .filter((p): p is string => Boolean(p));
+    if (recitationPaths.length > 0) {
+      const { error: recStorageErr } = await admin.storage
+        .from("recitations")
+        .remove(recitationPaths);
+      if (recStorageErr) {
+        return {
+          ok: false,
+          error: "تعذر حذف ملفات التلاوات الصوتية من حاوية التخزين.",
+        };
+      }
+      const { error: recMediaErr } = await admin
+        .from("media_assets")
+        .update({ deleted_at: nowIso })
+        .eq("uploaded_by", uid)
+        .eq("bucket", "recitations");
+      if (recMediaErr) {
+        return { ok: false, error: "تعذر تحديث سجل وسائط التلاوات." };
+      }
+    }
+
+    // 2) Delete personal learning/activity rows & search history cleanly (fail closed on any error)
+    const deleteResults = await Promise.all([
+      admin.from("bookmarks").delete().eq("user_id", uid),
+      admin.from("notes").delete().eq("user_id", uid),
+      admin.from("notifications").delete().eq("user_id", uid),
+      admin.from("user_search_history").delete().eq("user_id", uid),
+      admin.from("progress").delete().eq("user_id", uid),
+      admin.from("attempts").delete().eq("user_id", uid),
+      admin.from("learning_daily_stats").delete().eq("user_id", uid),
+      admin.from("bookings").delete().eq("user_id", uid),
+      admin.from("recitation_submissions").delete().eq("student_id", uid),
+      admin.from("hifz_assignments").delete().eq("student_id", uid),
+      admin.from("guardian_consents").delete().eq("student_id", uid),
+    ]);
+    if (deleteResults.some((r) => Boolean(r.error))) {
+      return {
+        ok: false,
+        error: "تعذر حذف بعض السجلات الشخصية للمستخدم؛ لم يُعتمد الطلب.",
+      };
+    }
+
+    // 3) Revoke active enrollments & hide public certificate name snapshot
+    const [enrollUpd, certUpd] = await Promise.all([
+      admin
+        .from("enrollments")
+        .update({
+          status: "revoked",
+          grant_reason: "إلغاء تلقائي عند حذف الحساب",
+          deleted_at: nowIso,
+        })
+        .eq("user_id", uid),
+      admin
+        .from("certificates")
+        .update({ hide_student_name: true })
+        .eq("user_id", uid),
+    ]);
+    if (enrollUpd.error || certUpd.error) {
+      return {
+        ok: false,
+        error: "تعذر إيقاف الاشتراكات أو إخفاء اسم الشهادات؛ لم يُعتمد الطلب.",
+      };
+    }
+
+    // 4) Anonymize profile while retaining immutable order/payment/certificate UUID linkage
+    const { error: profErr } = await admin
       .from("profiles")
       .update({
         full_name: "حساب محذوف",
         bio_ar: null,
         teacher_title_ar: null,
+        teacher_specialties: [],
         avatar_media_id: null,
+        preferred_reciter_id: null,
+        hide_name_on_certificates: true,
+        birth_year: null,
+        daily_goal_minutes: 15,
+        streak_count: 0,
+        last_active_date: null,
         is_teacher: false,
         is_suspended: true,
         deleted_at: nowIso,
       })
-      .eq("id", reqRow.user_id);
+      .eq("id", uid);
+    if (profErr) {
+      return { ok: false, error: "تعذر إخفاء بيانات الملف الشخصي." };
+    }
 
-    // 4) Ban auth user from logging in again
-    await admin.auth.admin.updateUserById(reqRow.user_id, {
+    // 5) Anonymize auth email + metadata and ban auth login permanently
+    const { error: authUpdErr } = await admin.auth.admin.updateUserById(uid, {
+      email: `deleted-${uid}@deleted.invalid`,
+      user_metadata: { full_name: "حساب محذوف" },
       ban_duration: "876000h",
     });
+    if (authUpdErr) {
+      return {
+        ok: false,
+        error: "تعذر تعطيل وتجهيل حساب المصادقة؛ لم يُعتمد الطلب.",
+      };
+    }
   }
 
   const { error: upErr } = await admin
@@ -650,5 +756,99 @@ export async function reviewAccountDeletionAction(
       decision === "approved"
         ? "تم اعتماد طلب الحذف وتعطيل الحساب وتجهيز إخفاء البيانات الشخصية."
         : "تم رفض طلب حذف الحساب وتوثيق السبب.",
+  };
+}
+
+export async function reviewGuardianConsentAction(
+  rawInput: unknown
+): Promise<ActionResult<null>> {
+  const auth = await assertActionPermission("users.write");
+  if (!auth.ok) return { ok: false, error: auth.error };
+
+  const parsed = reviewGuardianConsentSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error:
+        parsed.error.issues[0]?.message ??
+        "بيانات مراجعة موافقة ولي الأمر غير صالحة.",
+    };
+  }
+
+  const { consentId, decision, adminNotes } = parsed.data;
+  const admin = createSupabaseAdminClient();
+
+  const { data: consent } = await admin
+    .from("guardian_consents")
+    .select("*")
+    .eq("id", consentId)
+    .maybeSingle();
+
+  if (!consent) {
+    return { ok: false, error: "طلب موافقة ولي الأمر غير موجود." };
+  }
+  if (consent.status !== "pending") {
+    return { ok: false, error: "تمت مراجعة هذا الطلب مسبقاً." };
+  }
+
+  const nowIso = new Date().toISOString();
+  const { error } = await admin
+    .from("guardian_consents")
+    .update({
+      status: decision,
+      approved_by: auth.ctx.realUser.userId,
+      approved_at: nowIso,
+      admin_notes: adminNotes || null,
+    })
+    .eq("id", consentId)
+    .eq("status", "pending");
+
+  if (error) {
+    return { ok: false, error: "تعذر تحديث حالة موافقة ولي الأمر." };
+  }
+
+  await admin.from("notifications").insert({
+    user_id: consent.student_id,
+    category: "account",
+    title_ar:
+      decision === "approved"
+        ? "اعتماد موافقة ولي الأمر للتلاوات الصوتية"
+        : "ملاحظة حول طلب موافقة ولي الأمر",
+    body_ar:
+      decision === "approved"
+        ? "تم اعتماد موافقة ولي الأمر، ويمكنك الآن تسجيل ورفع التلاوات الصوتية متى فُعلت الوحدة."
+        : adminNotes
+          ? `تم رفض طلب الموافقة: ${adminNotes}`
+          : "لم يتم اعتماد طلب موافقة ولي الأمر؛ يمكنك التقديم ببيانات محدّثة.",
+    action_url: "/hifz",
+  });
+
+  await writeAuditLog({
+    actorId: auth.ctx.realUser.userId,
+    impersonatorId: auth.ctx.isImpersonating ? auth.ctx.realUser.userId : null,
+    action:
+      decision === "approved"
+        ? "guardian_consent_approved"
+        : "guardian_consent_rejected",
+    entityType: "guardian_consents",
+    entityId: consentId,
+    beforeData: consent,
+    afterData: {
+      status: decision,
+      approved_by: auth.ctx.realUser.userId,
+      approved_at: nowIso,
+      admin_notes: adminNotes || null,
+    },
+  });
+
+  revalidatePath("/admin/users");
+  revalidatePath("/hifz");
+  return {
+    ok: true,
+    data: null,
+    message:
+      decision === "approved"
+        ? "تم اعتماد موافقة ولي الأمر للطالب."
+        : "تم رفض طلب موافقة ولي الأمر.",
   };
 }

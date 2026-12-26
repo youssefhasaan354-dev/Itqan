@@ -41,6 +41,8 @@ export async function Navbar({
     envReady && isVisibilityEnabled(siteConfig, "page_contact");
   const showDashboard =
     envReady && isVisibilityEnabled(siteConfig, "page_student_dashboard");
+  const showHifz =
+    envReady && isVisibilityEnabled(siteConfig, "module_hifz_tracker");
   const showProfile =
     envReady && isVisibilityEnabled(siteConfig, "page_profile");
   const showNotifications =
@@ -57,6 +59,9 @@ export async function Navbar({
   if (showContact) navLinks.push({ href: "/contact", label: t("contact") });
   if (showSources) {
     navLinks.push({ href: "/quran-sources", label: t("quranSources") });
+  }
+  if (isAuthenticated && showHifz) {
+    navLinks.push({ href: "/hifz", label: t("hifz") });
   }
   if (canAccessAdmin) {
     navLinks.push({

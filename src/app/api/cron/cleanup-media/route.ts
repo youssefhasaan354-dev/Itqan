@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getServerEnv } from "@/config/env";
 import { isDatabaseEnvReady } from "@/config/public-env";
 import {
+  cleanupExpiredRecitationAudio,
   cleanupStaleMediaAssets,
   verifyCronAuthorization,
 } from "@/lib/media/cleanup";
@@ -25,9 +26,12 @@ async function handleCleanup(request: NextRequest) {
   }
 
   try {
-    const summary = await cleanupStaleMediaAssets();
+    const [summary, recitationAudioPurge] = await Promise.all([
+      cleanupStaleMediaAssets(),
+      cleanupExpiredRecitationAudio(),
+    ]);
     return NextResponse.json(
-      { ok: true, ...summary },
+      { ok: true, ...summary, recitationAudioPurge },
       { headers: { "Cache-Control": "no-store, max-age=0" } }
     );
   } catch (err) {

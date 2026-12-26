@@ -300,6 +300,10 @@ export default async function StudentDashboardPage() {
         siteConfig,
         "page_student_certificates"
       )}
+      hifzTrackerEnabled={isVisibilityEnabled(
+        siteConfig,
+        "module_hifz_tracker"
+      )}
     />
   );
 }

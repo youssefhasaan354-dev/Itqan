@@ -7,6 +7,7 @@ import {
   createRoleAction,
   deleteRoleAction,
   reviewAccountDeletionAction,
+  reviewGuardianConsentAction,
   startImpersonationAction,
   toggleSuspendUserAction,
   updateRolePermissionsAction,
@@ -54,11 +55,27 @@ export interface AdminDeletionRequestRow {
   reviewedAt: string | null;
 }
 
+export interface AdminGuardianConsentRow {
+  id: string;
+  studentId: string;
+  studentName: string;
+  studentBirthYear: number | null;
+  guardianName: string;
+  guardianRelation: string;
+  guardianContact: string;
+  consentTextVersion: string;
+  status: "pending" | "approved" | "rejected" | "withdrawn";
+  adminNotes: string;
+  recordedAt: string;
+  approvedAt: string | null;
+}
+
 interface UsersRolesClientProps {
   users: AdminUserRow[];
   roles: AdminRoleRow[];
   permissions: AdminPermissionRow[];
   deletionRequests: AdminDeletionRequestRow[];
+  guardianConsents: AdminGuardianConsentRow[];
   currentRealUserId: string;
   isSuperAdmin: boolean;
   canWriteUsers: boolean;
@@ -69,18 +86,21 @@ export function UsersRolesClient({
   roles,
   permissions,
   deletionRequests,
+  guardianConsents,
   currentRealUserId,
   isSuperAdmin,
   canWriteUsers,
 }: UsersRolesClientProps) {
   const t = useTranslations("admin.users");
-  const [activeTab, setActiveTab] = useState<"users" | "roles" | "deletions">(
-    "users"
-  );
+  const [activeTab, setActiveTab] = useState<
+    "users" | "roles" | "deletions" | "consents"
+  >("users");
   const [deletionList, setDeletionList] = useState(deletionRequests);
   const [deletionNotes, setDeletionNotes] = useState<Record<string, string>>(
     {}
   );
+  const [consentList, setConsentList] = useState(guardianConsents);
+  const [consentNotes, setConsentNotes] = useState<Record<string, string>>({});
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState<string>("all");
   const [statusFilter, setStatusFilter] = useState<
@@ -276,6 +296,18 @@ export function UsersRolesClient({
             {t("deletionsTab")} (
             {deletionList.filter((r) => r.status === "pending").length})
           </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("consents")}
+            className={`rounded-lg px-4 py-2 transition-colors ${
+              activeTab === "consents"
+                ? "bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]"
+                : "text-[var(--text-muted)]"
+            }`}
+          >
+            موافقات أولياء الأمور (
+            {consentList.filter((c) => c.status === "pending").length})
+          </button>
         </div>
       </div>
 
@@ -292,7 +324,127 @@ export function UsersRolesClient({
         </div>
       )}
 
-      {activeTab === "deletions" ? (
+      {activeTab === "consents" ? (
+        <div className="space-y-4">
+          {consentList.length === 0 ? (
+            <EmptyState
+              title="لا توجد طلبات موافقة ولي أمر حالياً"
+              description="تظهر هنا موافقات أولياء الأمور للطلاب دون ١٨ عاماً للمراجعة والاعتماد."
+            />
+          ) : (
+            consentList.map((item) => (
+              <div
+                key={item.id}
+                className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-5"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="font-display text-base font-bold text-[var(--text-primary)]">
+                      {item.studentName}
+                    </h3>
+                    <p className="text-xs text-[var(--text-muted)]">
+                      ولي الأمر: {item.guardianName} ({item.guardianRelation}) •
+                      للتواصل: <span dir="ltr">{item.guardianContact}</span> •
+                      سنة الميلاد: {item.studentBirthYear ?? "—"} • نسخة
+                      الإقرار: {item.consentTextVersion}
+                    </p>
+                  </div>
+                  <span className="rounded-full border border-[var(--border-subtle)] px-3 py-1 text-xs font-semibold">
+                    {item.status === "pending"
+                      ? "بانتظار الاعتماد"
+                      : item.status === "approved"
+                        ? "معتمد للتسجيل"
+                        : item.status === "rejected"
+                          ? "مرفوض"
+                          : "مسحوب من ولي الأمر"}
+                  </span>
+                </div>
+
+                {item.status === "pending" && canWriteUsers ? (
+                  <div className="space-y-2 border-t border-[var(--border-subtle)] pt-3">
+                    <input
+                      type="text"
+                      value={consentNotes[item.id] ?? ""}
+                      onChange={(e) =>
+                        setConsentNotes((prev) => ({
+                          ...prev,
+                          [item.id]: e.target.value,
+                        }))
+                      }
+                      placeholder="ملاحظة إدارية عند الاعتماد أو الرفض..."
+                      className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-xs"
+                    />
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        disabled={isPending}
+                        onClick={() =>
+                          startTransition(async () => {
+                            setFeedback(null);
+                            const res = await reviewGuardianConsentAction({
+                              consentId: item.id,
+                              decision: "approved",
+                              adminNotes: consentNotes[item.id] ?? "",
+                            });
+                            if (!res.ok) {
+                              setFeedback({ type: "error", text: res.error });
+                              return;
+                            }
+                            setConsentList((prev) =>
+                              prev.map((c) =>
+                                c.id === item.id
+                                  ? { ...c, status: "approved" }
+                                  : c
+                              )
+                            );
+                            setFeedback({ type: "success", text: res.message });
+                          })
+                        }
+                        className="rounded-xl bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] disabled:opacity-50"
+                      >
+                        اعتماد موافقة ولي الأمر
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isPending}
+                        onClick={() =>
+                          startTransition(async () => {
+                            setFeedback(null);
+                            const res = await reviewGuardianConsentAction({
+                              consentId: item.id,
+                              decision: "rejected",
+                              adminNotes: consentNotes[item.id] ?? "",
+                            });
+                            if (!res.ok) {
+                              setFeedback({ type: "error", text: res.error });
+                              return;
+                            }
+                            setConsentList((prev) =>
+                              prev.map((c) =>
+                                c.id === item.id
+                                  ? { ...c, status: "rejected" }
+                                  : c
+                              )
+                            );
+                            setFeedback({ type: "success", text: res.message });
+                          })
+                        }
+                        className="rounded-xl border border-red-500/40 px-4 py-2 text-xs font-medium text-red-700 disabled:opacity-50 dark:text-red-300"
+                      >
+                        رفض الطلب
+                      </button>
+                    </div>
+                  </div>
+                ) : item.adminNotes ? (
+                  <p className="text-xs text-[var(--text-muted)]">
+                    ملاحظة الإدارة: {item.adminNotes}
+                  </p>
+                ) : null}
+              </div>
+            ))
+          )}
+        </div>
+      ) : activeTab === "deletions" ? (
         <div className="space-y-4">
           {deletionList.length === 0 ? (
             <EmptyState

@@ -108,6 +108,7 @@ export function StudentDashboardClient({
   showProfileLink = false,
   showNotificationsLink = false,
   showCertificatesLink = false,
+  hifzTrackerEnabled = false,
 }: {
   fullName: string;
   streakCount: number;
@@ -122,6 +123,7 @@ export function StudentDashboardClient({
   showProfileLink?: boolean;
   showNotificationsLink?: boolean;
   showCertificatesLink?: boolean;
+  hifzTrackerEnabled?: boolean;
 }) {
   const [dailyGoal, setDailyGoal] = useState(initialDailyGoalMinutes);
   const [goalInput, setGoalInput] = useState(String(initialDailyGoalMinutes));
@@ -180,6 +182,14 @@ export function StudentDashboardClient({
               className="rounded-full border border-[var(--border-subtle)] px-4 py-2 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--border-gold)]"
             >
               الشهادات
+            </Link>
+          )}
+          {hifzTrackerEnabled && (
+            <Link
+              href="/hifz"
+              className="rounded-full border border-[var(--border-gold)] px-4 py-2 text-xs font-semibold text-[var(--accent-gold)] hover:bg-[var(--bg-secondary)]"
+            >
+              الحفظ والمراجعة
             </Link>
           )}
           {liveSessionsEnabled && (

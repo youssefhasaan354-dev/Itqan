@@ -50,6 +50,12 @@ interface MushafAudioBarProps {
   onNavigateSurahDelta?: (delta: -1 | 1) => void;
   playTriggerRequest?: { ayahId: number; nonce: number } | null;
   repeatTriggerRequest?: { ayahId: number; nonce: number } | null;
+  memorizationRangeRequest?: {
+    fromAyahId: number;
+    toAyahId: number;
+    repeatCount: number;
+    nonce: number;
+  } | null;
 }
 
 const SPEED_OPTIONS = [0.75, 1, 1.25, 1.5, 2] as const;
@@ -74,6 +80,7 @@ export function MushafAudioBar({
   onNavigateSurahDelta,
   playTriggerRequest,
   repeatTriggerRequest,
+  memorizationRangeRequest,
 }: MushafAudioBarProps) {
   const defaultReciter = useMemo(() => {
     if (initialReciterId && reciters.some((r) => r.id === initialReciterId)) {
@@ -294,6 +301,19 @@ export function MushafAudioBar({
     setRemainingRepeats(repeatCount === 0 ? 0 : repeatCount);
     void playAyahRef.current(playTriggerRequest.ayahId);
   }, [playTriggerRequest, repeatCount]);
+
+  useEffect(() => {
+    if (!memorizationRangeRequest) return;
+    setRepeatFromAyahId(memorizationRangeRequest.fromAyahId);
+    setRepeatToAyahId(memorizationRangeRequest.toAyahId);
+    setRepeatCount(memorizationRangeRequest.repeatCount);
+    setRemainingRepeats(
+      memorizationRangeRequest.repeatCount === 0
+        ? 0
+        : memorizationRangeRequest.repeatCount
+    );
+    void playAyahRef.current(memorizationRangeRequest.fromAyahId);
+  }, [memorizationRangeRequest]);
 
   useEffect(() => {
     if (audioRef.current) {

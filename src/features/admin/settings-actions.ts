@@ -32,7 +32,7 @@ export async function updateSiteSettingsAction(
   const { data: beforeRow } = await admin
     .from("site_settings")
     .select(
-      "platform_name_ar, platform_name_en, tagline_ar, color_preset, default_locale, numeral_style, contact_email, contact_phone, social_links, payment_provider, feature_toggles, maintenance_mode, logo_light_media_id, logo_dark_media_id, favicon_media_id, visibility_registry, whatsapp_number, whatsapp_message_template, default_video_open_mode, video_completion_threshold_pct, motion_level, pwa_enabled, pwa_offline_packs_enabled, pwa_audio_offline_enabled, pwa_install_prompt_enabled, pwa_kill_switch, pwa_manifest_name, pwa_manifest_short_name"
+      "platform_name_ar, platform_name_en, tagline_ar, color_preset, default_locale, numeral_style, contact_email, contact_phone, social_links, payment_provider, feature_toggles, maintenance_mode, logo_light_media_id, logo_dark_media_id, favicon_media_id, visibility_registry, whatsapp_number, whatsapp_message_template, default_video_open_mode, video_completion_threshold_pct, motion_level, pwa_enabled, pwa_offline_packs_enabled, pwa_audio_offline_enabled, pwa_install_prompt_enabled, pwa_kill_switch, pwa_manifest_name, pwa_manifest_short_name, recitation_recording_legal_approved, recitation_retention_days_reviewed, recitation_retention_days_unreviewed"
     )
     .eq("id", 1)
     .single();
@@ -80,6 +80,10 @@ export async function updateSiteSettingsAction(
     pwa_kill_switch: input.pwaKillSwitch,
     pwa_manifest_name: input.pwaManifestName,
     pwa_manifest_short_name: input.pwaManifestShortName,
+    recitation_recording_legal_approved: input.recitationRecordingLegalApproved,
+    recitation_retention_days_reviewed: input.recitationRetentionDaysReviewed,
+    recitation_retention_days_unreviewed:
+      input.recitationRetentionDaysUnreviewed,
     updated_by: auth.ctx.effectiveUser.userId,
     updated_at: new Date().toISOString(),
   };
@@ -111,6 +115,8 @@ export async function updateSiteSettingsAction(
   revalidatePath("/sitemap.xml");
   revalidatePath("/api/og");
   revalidatePath("/manifest.webmanifest");
+  revalidatePath("/hifz");
+  revalidatePath("/teacher");
   revalidatePath("/admin/settings");
 
   return {

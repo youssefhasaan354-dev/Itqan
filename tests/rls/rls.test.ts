@@ -283,9 +283,9 @@ beforeAll(async () => {
   if (ordErr || !ordB) throw ordErr;
   orderBId = ordB.id;
 
-  // Private storage assets (valid PDF + MP3 headers matching hardened bucket MIME limits)
+  // Private storage assets (valid PDF + WebM headers matching hardened bucket MIME limits)
   paidStoragePath = `${runTag}/paid-lesson.pdf`;
-  recitationStoragePath = `${studentB.id}/${runTag}-recit.mp3`;
+  recitationStoragePath = `${studentB.id}/${runTag}-recit.webm`;
 
   const { error: paidUpErr } = await adminService.storage
     .from("lesson-media")
@@ -299,9 +299,9 @@ beforeAll(async () => {
     .from("recitations")
     .upload(
       recitationStoragePath,
-      Buffer.from([0x49, 0x44, 0x33, 0x03, 0x00, 0x00, 0x00, 0x00]),
+      Buffer.from([0x1a, 0x45, 0xdf, 0xa3, 0x9f, 0x42]),
       {
-        contentType: "audio/mpeg",
+        contentType: "audio/webm",
         upsert: true,
       }
     );
@@ -3362,6 +3362,208 @@ describe("Supabase RLS Security Suite", () => {
       expect(expDelA.data?.every((d) => d.user_id === studentA.id)).toBe(true);
       // Student A can read own profile and NOT Student B's private preferences
       expect(expProfilesA.data?.some((p) => p.id === studentB.id)).toBe(false);
+
+      // 6) Prompt 3.0 Phase 1 Fix A: Direct student bookings writes blocked; book/cancel via row-locking SECURITY DEFINER RPCs
+      const { data: settingsBefore } = await adminService
+        .from("site_settings")
+        .select("visibility_registry")
+        .eq("id", 1)
+        .single();
+      const origVis =
+        (settingsBefore?.visibility_registry as Record<string, boolean>) ?? {};
+      let lockCourseId: string | null = null;
+      let lockSessionId: string | null = null;
+      let lockEnrollAId: string | null = null;
+      let lockEnrollBId: string | null = null;
+
+      try {
+        await adminService
+          .from("site_settings")
+          .update({
+            visibility_registry: { ...origVis, live_sessions_enabled: true },
+          })
+          .eq("id", 1);
+
+        const { data: trackRow } = await adminService
+          .from("tracks")
+          .select("id")
+          .limit(1)
+          .single();
+        const { data: createdCourse } = await adminService
+          .from("courses")
+          .insert({
+            track_id: trackRow!.id,
+            teacher_id: teacherA.id,
+            slug: `rls-book-lock-${runTag}`,
+            title_ar: "دورة اختبار قفل الحجز",
+            status: "published",
+            is_free: false,
+            price_cents: 5000,
+          })
+          .select("id")
+          .single();
+        lockCourseId = createdCourse!.id;
+
+        const nowMs = Date.now();
+        const { data: createdSession } = await adminService
+          .from("live_sessions")
+          .insert({
+            course_id: lockCourseId,
+            teacher_id: teacherA.id,
+            title_ar: `حلقة اختبار القفل ${runTag}`,
+            starts_at: new Date(nowMs - 5 * 60_000).toISOString(),
+            ends_at: new Date(nowMs + 55 * 60_000).toISOString(),
+            max_capacity: 1,
+            meeting_url: "https://meet.example.invalid/locked-room",
+            status: "live",
+          })
+          .select("id")
+          .single();
+        lockSessionId = createdSession!.id;
+
+        // Direct INSERT into bookings by unenrolled student MUST fail
+        const { error: directBookInsErr } = await studentA.client
+          .from("bookings")
+          .insert({
+            session_id: lockSessionId,
+            user_id: studentA.id,
+            status: "confirmed",
+          });
+        expect(directBookInsErr).not.toBeNull();
+
+        // Book RPC as unenrolled student MUST fail and meeting link MUST stay null
+        const { error: unenrolledRpcErr } = await studentA.client.rpc(
+          "book_live_session",
+          { p_session_id: lockSessionId }
+        );
+        expect(unenrolledRpcErr).not.toBeNull();
+        const { data: deniedLink } = await studentA.client.rpc(
+          "get_session_meeting_link",
+          { p_session_id: lockSessionId }
+        );
+        expect(deniedLink).toBeNull();
+
+        // Enroll both Student A and Student B; capacity is 1
+        const [enA, enB] = await Promise.all([
+          adminService
+            .from("enrollments")
+            .insert({
+              user_id: studentA.id,
+              course_id: lockCourseId,
+              source: "manual_grant",
+              status: "active",
+            })
+            .select("id")
+            .single(),
+          adminService
+            .from("enrollments")
+            .insert({
+              user_id: studentB.id,
+              course_id: lockCourseId,
+              source: "manual_grant",
+              status: "active",
+            })
+            .select("id")
+            .single(),
+        ]);
+        expect(enA.error).toBeNull();
+        expect(enB.error).toBeNull();
+        lockEnrollAId = enA.data?.id ?? null;
+        lockEnrollBId = enB.data?.id ?? null;
+
+        // Student A books via RPC -> succeeds and unlocks meeting link
+        const { error: bookAErr } = await studentA.client.rpc(
+          "book_live_session",
+          { p_session_id: lockSessionId }
+        );
+        expect(bookAErr).toBeNull();
+        const { data: allowedLink } = await studentA.client.rpc(
+          "get_session_meeting_link",
+          { p_session_id: lockSessionId }
+        );
+        expect(allowedLink).toBe("https://meet.example.invalid/locked-room");
+
+        // Capacity (1) reached -> Student B cannot book via RPC nor insert/update directly
+        const [{ error: capErr }, { error: bDirectUpd }] = await Promise.all([
+          studentB.client.rpc("book_live_session", {
+            p_session_id: lockSessionId,
+          }),
+          studentB.client.from("bookings").insert({
+            session_id: lockSessionId,
+            user_id: studentB.id,
+            status: "confirmed",
+          }),
+        ]);
+        expect(capErr).not.toBeNull();
+        expect(bDirectUpd).not.toBeNull();
+
+        // Student A cancels via RPC; cannot re-confirm via direct UPDATE
+        const { error: cancelAErr } = await studentA.client.rpc(
+          "cancel_live_session_booking",
+          { p_session_id: lockSessionId }
+        );
+        expect(cancelAErr).toBeNull();
+
+        const { data: directReconfirm } = await studentA.client
+          .from("bookings")
+          .update({ status: "confirmed" })
+          .eq("session_id", lockSessionId)
+          .eq("user_id", studentA.id)
+          .select("id");
+        expect(directReconfirm ?? []).toHaveLength(0);
+
+        // Now freed seat allows Student B via RPC
+        const { error: bookBErr } = await studentB.client.rpc(
+          "book_live_session",
+          { p_session_id: lockSessionId }
+        );
+        expect(bookBErr).toBeNull();
+
+        // Suspended student cannot book via RPC
+        await adminService
+          .from("profiles")
+          .update({ is_suspended: true })
+          .eq("id", studentA.id);
+        const { error: suspendedBookErr } = await studentA.client.rpc(
+          "book_live_session",
+          { p_session_id: lockSessionId }
+        );
+        expect(suspendedBookErr).not.toBeNull();
+        await adminService
+          .from("profiles")
+          .update({ is_suspended: false })
+          .eq("id", studentA.id);
+      } finally {
+        await adminService
+          .from("site_settings")
+          .update({ visibility_registry: origVis })
+          .eq("id", 1);
+        if (lockSessionId) {
+          await adminService
+            .from("bookings")
+            .delete()
+            .eq("session_id", lockSessionId);
+          await adminService
+            .from("live_sessions")
+            .delete()
+            .eq("id", lockSessionId);
+        }
+        if (lockEnrollAId) {
+          await adminService
+            .from("enrollments")
+            .delete()
+            .eq("id", lockEnrollAId);
+        }
+        if (lockEnrollBId) {
+          await adminService
+            .from("enrollments")
+            .delete()
+            .eq("id", lockEnrollBId);
+        }
+        if (lockCourseId) {
+          await adminService.from("courses").delete().eq("id", lockCourseId);
+        }
+      }
     } finally {
       await adminService.storage
         .from("user-avatars")
@@ -3396,6 +3598,240 @@ describe("Supabase RLS Security Suite", () => {
       }
       if (notifBId) {
         await adminService.from("notifications").delete().eq("id", notifBId);
+      }
+    }
+  });
+
+  it("Phase 2: blocks direct recitations storage/DB writes, protects birth_year & guardian_consents, and isolates student/teacher audio access", async () => {
+    const { data: settingsRow } = await adminService
+      .from("site_settings")
+      .select(
+        "recitation_recording_legal_approved, recitation_retention_days_reviewed, recitation_retention_days_unreviewed"
+      )
+      .eq("id", 1)
+      .single();
+    expect(settingsRow?.recitation_recording_legal_approved).toBe(false);
+    expect(settingsRow?.recitation_retention_days_reviewed).toBe(90);
+    expect(settingsRow?.recitation_retention_days_unreviewed).toBe(180);
+
+    let assignAId: string | null = null;
+    let subAId: string | null = null;
+    let mediaRecAId: string | null = null;
+    const recPathA = `${studentA.id}/rls-recit-${Date.now()}.webm`;
+    let consentAId: string | null = null;
+
+    try {
+      const webmBytes = new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, 0x9f, 0x42]);
+      const { error: directBucketErr } = await studentA.client.storage
+        .from("recitations")
+        .upload(recPathA, webmBytes, { contentType: "audio/webm" });
+      expect(directBucketErr).not.toBeNull();
+
+      const { data: assignRow, error: assignErr } = await adminService
+        .from("hifz_assignments")
+        .insert({
+          student_id: studentA.id,
+          teacher_id: teacherA.id,
+          assignment_type: "hifz",
+          from_surah: 112,
+          from_ayah: 1,
+          to_surah: 112,
+          to_ayah: 4,
+          status: "assigned",
+        })
+        .select("id")
+        .single();
+      expect(assignErr).toBeNull();
+      assignAId = assignRow!.id;
+
+      const { error: directSubInsertErr } = await studentA.client
+        .from("recitation_submissions")
+        .insert({
+          assignment_id: assignAId,
+          student_id: studentA.id,
+          teacher_id: teacherA.id,
+          surah_number: 112,
+          from_ayah: 1,
+          to_ayah: 4,
+          status: "pending",
+        });
+      expect(directSubInsertErr).not.toBeNull();
+
+      const { error: svcUpErr } = await adminService.storage
+        .from("recitations")
+        .upload(recPathA, webmBytes, { contentType: "audio/webm" });
+      expect(svcUpErr).toBeNull();
+
+      const { data: mRow } = await adminService
+        .from("media_assets")
+        .insert({
+          bucket: "recitations",
+          storage_path: recPathA,
+          file_name: "rls-test.webm",
+          mime_type: "audio/webm",
+          size_bytes: webmBytes.length,
+          status: "ready",
+          uploaded_by: studentA.id,
+        })
+        .select("id")
+        .single();
+      mediaRecAId = mRow!.id;
+
+      const { data: subRow, error: subInsErr } = await adminService
+        .from("recitation_submissions")
+        .insert({
+          assignment_id: assignAId,
+          student_id: studentA.id,
+          teacher_id: teacherA.id,
+          surah_number: 112,
+          from_ayah: 1,
+          to_ayah: 4,
+          audio_media_id: mediaRecAId,
+          duration_seconds: 12,
+          size_bytes: webmBytes.length,
+          mime_type: "audio/webm",
+          status: "pending",
+        })
+        .select("id")
+        .single();
+      expect(subInsErr).toBeNull();
+      subAId = subRow!.id;
+
+      const { data: bReadAssign } = await studentB.client
+        .from("hifz_assignments")
+        .select("id")
+        .eq("id", assignAId);
+      expect(bReadAssign ?? []).toHaveLength(0);
+
+      const { data: bReadSub } = await studentB.client
+        .from("recitation_submissions")
+        .select("id")
+        .eq("id", subAId);
+      expect(bReadSub ?? []).toHaveLength(0);
+
+      const { data: bDownloadRec } = await studentB.client.storage
+        .from("recitations")
+        .download(recPathA);
+      expect(bDownloadRec).toBeNull();
+
+      const { data: tBReadSub } = await teacherB.client
+        .from("recitation_submissions")
+        .select("id")
+        .eq("id", subAId);
+      expect(tBReadSub ?? []).toHaveLength(0);
+
+      const { data: tBUpdSub } = await teacherB.client
+        .from("recitation_submissions")
+        .update({ grade: "excellent", status: "approved" })
+        .eq("id", subAId)
+        .select("id");
+      expect(tBUpdSub ?? []).toHaveLength(0);
+
+      const { data: tBDownloadRec } = await teacherB.client.storage
+        .from("recitations")
+        .download(recPathA);
+      expect(tBDownloadRec).toBeNull();
+
+      const { data: tAReadSub } = await teacherA.client
+        .from("recitation_submissions")
+        .select("id")
+        .eq("id", subAId);
+      expect(tAReadSub).toHaveLength(1);
+
+      const { data: selfGradeData } = await studentA.client
+        .from("recitation_submissions")
+        .update({ grade: "excellent", status: "approved" })
+        .eq("id", subAId)
+        .select("id");
+      expect(selfGradeData ?? []).toHaveLength(0);
+
+      const { error: setByErr } = await studentA.client
+        .from("profiles")
+        .update({ birth_year: 2015 })
+        .eq("id", studentA.id);
+      expect(setByErr).toBeNull();
+
+      const { error: spoofByErr } = await studentA.client
+        .from("profiles")
+        .update({ birth_year: 1995 })
+        .eq("id", studentA.id);
+      expect(spoofByErr).not.toBeNull();
+
+      const { error: selfApproveConsentErr } = await studentA.client
+        .from("guardian_consents")
+        .insert({
+          student_id: studentA.id,
+          guardian_name: "ولي أمر متطفل",
+          guardian_relation: "الأب",
+          guardian_contact: "201000000000",
+          consent_text_version: "v1.0-ar-2026-12",
+          consent_text_snapshot: "test",
+          recorded_by_user_id: studentA.id,
+          status: "approved",
+          approved_by: studentA.id,
+          approved_at: new Date().toISOString(),
+        });
+      expect(selfApproveConsentErr).not.toBeNull();
+
+      const { data: insertedConsent, error: pendingConsentErr } =
+        await studentA.client
+          .from("guardian_consents")
+          .insert({
+            student_id: studentA.id,
+            guardian_name: "ولي أمر حقيقي",
+            guardian_relation: "الأب",
+            guardian_contact: "201000000001",
+            consent_text_version: "v1.0-ar-2026-12",
+            consent_text_snapshot: "consent text",
+            recorded_by_user_id: studentA.id,
+            status: "pending",
+          })
+          .select("id")
+          .single();
+      expect(pendingConsentErr).toBeNull();
+      consentAId = insertedConsent!.id;
+
+      const { data: selfUpdConsent } = await studentA.client
+        .from("guardian_consents")
+        .update({ status: "approved", approved_by: studentA.id })
+        .eq("id", consentAId)
+        .select("id");
+      expect(selfUpdConsent ?? []).toHaveLength(0);
+
+      const { data: bReadConsent } = await studentB.client
+        .from("guardian_consents")
+        .select("id")
+        .eq("id", consentAId);
+      expect(bReadConsent ?? []).toHaveLength(0);
+    } finally {
+      await adminService
+        .from("profiles")
+        .update({ birth_year: null })
+        .eq("id", studentA.id);
+      if (consentAId) {
+        await adminService
+          .from("guardian_consents")
+          .delete()
+          .eq("id", consentAId);
+      }
+      if (subAId) {
+        await adminService
+          .from("recitation_submissions")
+          .delete()
+          .eq("id", subAId);
+      }
+      if (assignAId) {
+        await adminService
+          .from("hifz_assignments")
+          .delete()
+          .eq("id", assignAId);
+      }
+      await adminService.storage
+        .from("recitations")
+        .remove([recPathA])
+        .catch(() => {});
+      if (mediaRecAId) {
+        await adminService.from("media_assets").delete().eq("id", mediaRecAId);
       }
     }
   });

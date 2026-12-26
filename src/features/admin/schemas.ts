@@ -101,6 +101,17 @@ export const updateSiteSettingsSchema = z.object({
     .string()
     .trim()
     .max(30, "الاسم المختصر للتطبيق طويل جداً"),
+  recitationRecordingLegalApproved: z.boolean(),
+  recitationRetentionDaysReviewed: z.coerce
+    .number()
+    .int()
+    .min(1, "مدة الاحتفاظ بالتسجيلات المراجَعة لا تقل عن يوم واحد")
+    .max(3650, "الحد الأقصى ١٠ سنوات"),
+  recitationRetentionDaysUnreviewed: z.coerce
+    .number()
+    .int()
+    .min(1, "مدة الاحتفاظ بالتسجيلات غير المراجَعة لا تقل عن يوم واحد")
+    .max(3650, "الحد الأقصى ١٠ سنوات"),
 });
 
 export type UpdateSiteSettingsInput = z.infer<typeof updateSiteSettingsSchema>;
