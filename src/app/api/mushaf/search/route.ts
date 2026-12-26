@@ -18,7 +18,12 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 const querySchema = z.object({
   q: z.string().trim().max(120).optional().default(""),
-  mode: z.enum(["partial", "word", "phrase"]).optional().default("partial"),
+  scope: z.enum(["quran", "tafsir"]).optional().default("quran"),
+  sourceId: z.string().trim().max(60).optional().default(""),
+  mode: z
+    .enum(["partial", "word", "phrase", "root"])
+    .optional()
+    .default("partial"),
   editionSlug: z.string().trim().max(90).optional().default("hafs-default"),
   fromSurah: z.coerce.number().int().min(1).max(114).optional(),
   toSurah: z.coerce.number().int().min(1).max(114).optional(),
@@ -60,6 +65,8 @@ export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const parsed = querySchema.safeParse({
     q: searchParams.get("q") ?? "",
+    scope: searchParams.get("scope") ?? "quran",
+    sourceId: searchParams.get("sourceId") ?? "",
     mode: searchParams.get("mode") ?? "partial",
     editionSlug: searchParams.get("editionSlug") ?? "hafs-default",
     fromSurah: searchParams.get("fromSurah") || undefined,
@@ -149,11 +156,13 @@ export async function GET(req: Request) {
     });
   }
 
-  // 1) Direct surah:ayah lookup (e.g. "2:255")
-  const colonMatch = /^(\d{1,3})\s*[:：]\s*(\d{1,3})$/.exec(raw);
+  // 1) Direct surah:ayah[:word] lookup (e.g. "2:255" or "2:255:3")
+  const colonMatch =
+    /^(\d{1,3})\s*[:：]\s*(\d{1,3})(?:\s*[:：]\s*(\d{1,3}))?$/.exec(raw);
   if (colonMatch) {
     const surahNum = Number(colonMatch[1]);
     const ayahNum = Number(colonMatch[2]);
+    const wordNum = colonMatch[3] ? Number(colonMatch[3]) : undefined;
     if (surahNum >= 1 && surahNum <= 114 && ayahNum >= 1 && ayahNum <= 286) {
       if (customEdition) {
         const { data: row } = await supabase
@@ -174,6 +183,7 @@ export async function GET(req: Request) {
                   surahMap.get(row.surah_number) ?? `سورة ${row.surah_number}`,
                 ayahNumber: row.ayah_number,
                 verseKey: row.verse_key,
+                wordNumber: wordNum,
                 page: row.page,
                 textUthmani: row.text_script,
                 highlights: [{ text: row.text_script, matched: false }],
@@ -204,6 +214,7 @@ export async function GET(req: Request) {
                 surahMap.get(row.surah_number) ?? `سورة ${row.surah_number}`,
               ayahNumber: row.ayah_number,
               verseKey: row.verse_key,
+              wordNumber: wordNum,
               page: row.page,
               textUthmani: row.text_uthmani,
               highlights: [{ text: row.text_uthmani, matched: false }],
@@ -219,7 +230,7 @@ export async function GET(req: Request) {
     }
   }
 
-  // 2) Indexed DB-side trigram + normalization search
+  // 2) Normalized query checks
   const normalizedQuery = normalizeArabicQuranForSearch(raw);
   if (normalizedQuery.length < 2) {
     return NextResponse.json({
@@ -232,6 +243,147 @@ export async function GET(req: Request) {
 
   const fromS = parsed.data.fromSurah ?? 1;
   const toS = Math.max(fromS, parsed.data.toSurah ?? 114);
+
+  // 2A) Separate Tafsir / Study search (never mixed with Quran verse results)
+  if (parsed.data.scope === "tafsir") {
+    if (!isVisibilityEnabled(siteConfig, "module_study_tools")) {
+      return NextResponse.json(
+        { error: "البحث في التفسير غير مفعّل حالياً." },
+        { status: 404 }
+      );
+    }
+
+    const activeSource = parsed.data.sourceId || "jalalayn";
+    const { data: sourceRow } = await supabase
+      .from("tafsir_sources")
+      .select("id, title_ar")
+      .eq("id", activeSource)
+      .eq("is_published", true)
+      .maybeSingle();
+
+    if (!sourceRow) {
+      return NextResponse.json({ results: [], totalCount: 0, page, pageSize });
+    }
+
+    const { data: studyHits } = await supabase
+      .from("ayah_study_entries")
+      .select("id, surah_number, ayah_number, verse_key, body_text")
+      .eq("source_id", sourceRow.id)
+      .gte("surah_number", fromS)
+      .lte("surah_number", toS)
+      .ilike("search_text", `%${normalizedQuery}%`)
+      .order("surah_number", { ascending: true })
+      .order("ayah_number", { ascending: true })
+      .limit(120);
+
+    const hits = studyHits ?? [];
+    const start = (page - 1) * pageSize;
+    const slice = hits.slice(start, start + pageSize);
+
+    const vKeys = Array.from(new Set(slice.map((h) => h.verse_key)));
+    const { data: ayahPages } =
+      vKeys.length > 0
+        ? await supabase
+            .from("ayahs")
+            .select("verse_key, page, text_uthmani")
+            .in("verse_key", vKeys)
+        : { data: [] };
+    const ayahLookup = new Map((ayahPages ?? []).map((a) => [a.verse_key, a]));
+
+    return NextResponse.json({
+      scope: "tafsir",
+      results: slice.map((entry) => {
+        const ayahMeta = ayahLookup.get(entry.verse_key);
+        const excerpt =
+          entry.body_text.length > 240
+            ? `${entry.body_text.slice(0, 240)}...`
+            : entry.body_text;
+        return {
+          id: entry.id,
+          surahNumber: entry.surah_number,
+          surahNameAr:
+            surahMap.get(entry.surah_number) ?? `سورة ${entry.surah_number}`,
+          ayahNumber: entry.ayah_number,
+          verseKey: entry.verse_key,
+          page: ayahMeta?.page ?? 1,
+          textUthmani: ayahMeta?.text_uthmani ?? "",
+          sourceTitleAr: sourceRow.title_ar,
+          excerpt,
+        };
+      }),
+      totalCount: hits.length,
+      page,
+      pageSize,
+    });
+  }
+
+  // 2B) Root Search in Quranic Arabic Corpus morphology (returns exact surah:ayah:word matches)
+  if (mode === "root") {
+    if (!isVisibilityEnabled(siteConfig, "module_study_tools")) {
+      return NextResponse.json(
+        { error: "البحث بالجذر غير مفعّل حالياً." },
+        { status: 404 }
+      );
+    }
+
+    const compactRoot = normalizedQuery.replace(/\s+/g, "");
+    const { data: rootHits } = await supabase
+      .from("ayah_morphology_words")
+      .select(
+        "id, surah_number, ayah_number, verse_key, db_word_index, word_text, root_ar"
+      )
+      .gte("surah_number", fromS)
+      .lte("surah_number", toS)
+      .eq("root_normalized", compactRoot)
+      .order("surah_number", { ascending: true })
+      .order("ayah_number", { ascending: true })
+      .order("db_word_index", { ascending: true })
+      .limit(200);
+
+    const hits = rootHits ?? [];
+    const start = (page - 1) * pageSize;
+    const slice = hits.slice(start, start + pageSize);
+    const vKeys = Array.from(new Set(slice.map((h) => h.verse_key)));
+
+    const { data: ayahPages } =
+      vKeys.length > 0
+        ? await supabase
+            .from("ayahs")
+            .select("id, verse_key, page, text_uthmani")
+            .in("verse_key", vKeys)
+        : { data: [] };
+    const ayahLookup = new Map((ayahPages ?? []).map((a) => [a.verse_key, a]));
+
+    return NextResponse.json({
+      scope: "quran",
+      mode: "root",
+      results: slice.map((hit) => {
+        const ayahMeta = ayahLookup.get(hit.verse_key);
+        const display = ayahMeta?.text_uthmani ?? hit.word_text;
+        return {
+          id: ayahMeta?.id ?? hit.id,
+          surahNumber: hit.surah_number,
+          surahNameAr:
+            surahMap.get(hit.surah_number) ?? `سورة ${hit.surah_number}`,
+          ayahNumber: hit.ayah_number,
+          verseKey: hit.verse_key,
+          wordNumber: hit.db_word_index,
+          matchedWordText: hit.word_text,
+          rootAr: hit.root_ar,
+          page: ayahMeta?.page ?? 1,
+          textUthmani: display,
+          highlights: splitAyahHighlightSegments(
+            display,
+            hit.word_text,
+            "word"
+          ),
+        };
+      }),
+      totalCount: hits.length,
+      page,
+      pageSize,
+    });
+  }
 
   if (customEdition) {
     let qBuilder = supabase
@@ -312,16 +464,33 @@ export async function GET(req: Request) {
   const slice = matched.slice(start, start + pageSize);
 
   return NextResponse.json({
-    results: slice.map((a) => ({
-      id: a.id,
-      surahNumber: a.surah_number,
-      surahNameAr: surahMap.get(a.surah_number) ?? `سورة ${a.surah_number}`,
-      ayahNumber: a.ayah_number,
-      verseKey: a.verse_key,
-      page: a.page,
-      textUthmani: a.text_uthmani,
-      highlights: splitAyahHighlightSegments(a.text_uthmani, raw, mode),
-    })),
+    scope: "quran",
+    results: slice.map((a) => {
+      const highlights = splitAyahHighlightSegments(a.text_uthmani, raw, mode);
+      let wordCounter = 0;
+      let firstMatchedWordNumber: number | undefined;
+      for (const h of highlights) {
+        if (!h.text.trim()) continue;
+        if (/^[\u06D6-\u06ED\u06DD\u06E9\u06DE]+$/.test(h.text.trim())) {
+          continue;
+        }
+        wordCounter++;
+        if (h.matched && firstMatchedWordNumber === undefined) {
+          firstMatchedWordNumber = wordCounter;
+        }
+      }
+      return {
+        id: a.id,
+        surahNumber: a.surah_number,
+        surahNameAr: surahMap.get(a.surah_number) ?? `سورة ${a.surah_number}`,
+        ayahNumber: a.ayah_number,
+        verseKey: a.verse_key,
+        wordNumber: firstMatchedWordNumber,
+        page: a.page,
+        textUthmani: a.text_uthmani,
+        highlights,
+      };
+    }),
     totalCount: matched.length,
     page,
     pageSize,

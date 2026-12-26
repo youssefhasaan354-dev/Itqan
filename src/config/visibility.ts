@@ -31,6 +31,7 @@ export type VisibilityKey =
   | "module_hifz_tracker"
   | "module_teacher_area"
   | "module_khatma_plans"
+  | "module_study_tools"
   | "online_payments_enabled"
   | "live_sessions_enabled";
 
@@ -69,6 +70,7 @@ export const LAUNCH_MODE_VISIBILITY_DEFAULTS: VisibilityRegistry = {
   module_hifz_tracker: false,
   module_teacher_area: false,
   module_khatma_plans: false,
+  module_study_tools: false,
   online_payments_enabled: false,
   live_sessions_enabled: false,
 };
@@ -309,6 +311,14 @@ export const VISIBILITY_DEFINITIONS: VisibilityItemDefinition[] = [
     labelAr: "خطط الختمة وتقدم المصحف",
     descriptionAr:
       "إتاحة إنشاء خطط الختمة وتتبع الصفحات اليومية في قارئ المصحف الشريف.",
+  },
+  {
+    key: "module_study_tools",
+    group: "modules",
+    groupLabelAr: "الوحدات المتقدمة",
+    labelAr: "أدوات دراسة الآيات والبحث المتقدم",
+    descriptionAr:
+      "إتاحة التفسير التراثي الموثق ومقارنة التفاسير والإعراب والصرف والغريب والقراءات وأسباب النزول والبحث بالجذر والتفسير.",
   },
   {
     key: "online_payments_enabled",
