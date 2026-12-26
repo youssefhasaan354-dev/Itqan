@@ -4195,15 +4195,14 @@ describe("Supabase RLS Security Suite", () => {
       expect(sBDelete ?? []).toHaveLength(0);
 
       // 4. Bookmarks color check: rejects invalid color, accepts emerald, isolates owner update
+      // Use target_type='mushaf_page' so the test works on an empty CI DB without seeded surahs.
       const { error: badColorErr } = await studentA.client
         .from("bookmarks")
         .insert({
           user_id: studentA.id,
-          target_type: "ayah",
-          surah_number: 1,
-          ayah_number: 1,
+          target_type: "mushaf_page",
           mushaf_page: 1,
-          label_ar: "الفاتحة (1)",
+          label_ar: "الصفحة 1",
           color: "neon" as unknown as "gold",
         });
       expect(badColorErr).not.toBeNull();
@@ -4212,11 +4211,9 @@ describe("Supabase RLS Security Suite", () => {
         .from("bookmarks")
         .insert({
           user_id: studentA.id,
-          target_type: "ayah",
-          surah_number: 1,
-          ayah_number: 1,
+          target_type: "mushaf_page",
           mushaf_page: 1,
-          label_ar: "الفاتحة (1)",
+          label_ar: "الصفحة 1",
           color: "emerald",
         })
         .select("id, color")
@@ -4425,6 +4422,7 @@ describe("Supabase RLS Security Suite", () => {
 
   it("Stage 6: enforces enrolled-only course_reviews (blocks unenrolled & self-approval) and restricts error_events to audit admins", async () => {
     const anonClient = makeClient();
+    let trackIdCreated: string | null = null;
     let courseId: string | null = null;
     let enrollmentId: string | null = null;
     let reviewId: string | null = null;
@@ -4432,11 +4430,24 @@ describe("Supabase RLS Security Suite", () => {
 
     try {
       // Create a published course + enroll ONLY studentA (leave studentB unenrolled)
-      const { data: trackRow } = await adminService
+      let { data: trackRow } = await adminService
         .from("tracks")
         .select("id")
         .limit(1)
-        .single();
+        .maybeSingle();
+      if (!trackRow) {
+        const { data: createdTrack } = await adminService
+          .from("tracks")
+          .insert({
+            slug: `stage6-track-${Date.now()}`,
+            title_ar: "مسار اختبار Stage 6",
+            status: "published",
+          })
+          .select("id")
+          .single();
+        trackRow = createdTrack;
+        trackIdCreated = createdTrack?.id ?? null;
+      }
       const { data: crs, error: cErr } = await adminService
         .from("courses")
         .insert({
@@ -4602,6 +4613,9 @@ describe("Supabase RLS Security Suite", () => {
       }
       if (courseId) {
         await adminService.from("courses").delete().eq("id", courseId);
+      }
+      if (trackIdCreated) {
+        await adminService.from("tracks").delete().eq("id", trackIdCreated);
       }
     }
   });
