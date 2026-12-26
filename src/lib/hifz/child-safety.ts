@@ -1,7 +1,36 @@
-export const GUARDIAN_CONSENT_TEXT_VERSION = "v1.0-ar-2026-12";
+import { formatDigits } from "@/lib/numerals";
 
-export const GUARDIAN_CONSENT_TEXT_AR =
-  "أقرّ بصفتي ولي الأمر الشرعي للطالب القاصر بموافقتي الصريحة على تسجيل صوت الطالب في تلاوة القرآن الكريم ورفعه على منصة أثر القرآن لأغراض التصحيح والمتابعة التربوية حصراً من قِبل المعلم المكلّف والإدارة، مع بقاء التسجيلات في حاوية خاصة غير متاحة للعامة، وحذف التسجيل تلقائياً بعد المدة المحددة في سياسة الاحتفاظ (٩٠ يوماً بعد المراجعة أو ١٨٠ يوماً إذا لم يُراجع)، وحقي الكامل في سحب هذه الموافقة في أي وقت لحذف جميع التسجيلات فوراً.";
+export const GUARDIAN_CONSENT_BASE_VERSION = "v2.0-ar-2026-12";
+
+export function buildGuardianConsentVersion(
+  reviewedDays: number,
+  unreviewedDays: number
+): string {
+  const safeReviewed = Math.max(1, Math.floor(reviewedDays));
+  const safeUnreviewed = Math.max(1, Math.floor(unreviewedDays));
+  return `${GUARDIAN_CONSENT_BASE_VERSION}:r${safeReviewed}:u${safeUnreviewed}`;
+}
+
+export function buildGuardianConsentText(
+  reviewedDays: number,
+  unreviewedDays: number
+): string {
+  const reviewedLabel = formatDigits(
+    Math.max(1, Math.floor(reviewedDays)),
+    "arabic_indic"
+  );
+  const unreviewedLabel = formatDigits(
+    Math.max(1, Math.floor(unreviewedDays)),
+    "arabic_indic"
+  );
+  return `أقرّ بصفتي ولي الأمر الشرعي للطالب القاصر بموافقتي الصريحة على تسجيل صوت الطالب في تلاوة القرآن الكريم ورفعه على منصة أثر القرآن لأغراض التصحيح والمتابعة التربوية حصراً من قِبل المعلم المكلّف والإدارة، مع بقاء التسجيلات في حاوية خاصة غير متاحة للعامة، وحذف التسجيل تلقائياً بعد (${reviewedLabel} يوماً بعد المراجعة أو ${unreviewedLabel} يوماً إذا لم يُراجع)، وحقي الكامل في سحب هذه الموافقة في أي وقت لحذف جميع التسجيلات فوراً.`;
+}
+
+export const GUARDIAN_CONSENT_TEXT_VERSION = buildGuardianConsentVersion(
+  90,
+  180
+);
+export const GUARDIAN_CONSENT_TEXT_AR = buildGuardianConsentText(90, 180);
 
 export const MAX_RECITATION_AUDIO_BYTES = 10 * 1024 * 1024; // 10 MB
 export const MAX_RECITATION_DURATION_SECONDS = 300; // 5 minutes
@@ -21,7 +50,8 @@ export type RecordingEligibilityReason =
   | "guardian_consent_required"
   | "guardian_consent_pending"
   | "guardian_consent_rejected"
-  | "guardian_consent_withdrawn";
+  | "guardian_consent_withdrawn"
+  | "guardian_consent_retention_extended";
 
 export function isMinorBirthYear(
   birthYear: number | null | undefined,
@@ -30,14 +60,21 @@ export function isMinorBirthYear(
   if (typeof birthYear !== "number" || !Number.isInteger(birthYear)) {
     return null;
   }
-  return currentYear - birthYear < 18;
+  // Using birth year only without month/day means a user at (currentYear - birthYear === 18) can still be 17.
+  return currentYear - birthYear <= 18;
 }
 
 export function evaluateRecitationRecordingEligibility(params: {
   legalApproved: boolean;
   birthYear: number | null | undefined;
-  consentStatus: "pending" | "approved" | "rejected" | "withdrawn" | null;
+  consentStatus:
+    "pending" | "approved" | "rejected" | "withdrawn" | "superseded" | null;
   currentYear?: number;
+  configuredRetentionReviewed?: number;
+  configuredRetentionUnreviewed?: number;
+  consentRetentionReviewedSnapshot?: number | null;
+  consentRetentionUnreviewedSnapshot?: number | null;
+  consentVersion?: string | null;
 }): {
   allowed: boolean;
   reason: RecordingEligibilityReason;
@@ -55,6 +92,26 @@ export function evaluateRecitationRecordingEligibility(params: {
     return { allowed: true, reason: "eligible", isMinor: false };
   }
   if (params.consentStatus === "approved") {
+    const confRev = params.configuredRetentionReviewed;
+    const confUnrev = params.configuredRetentionUnreviewed;
+    const snapRev = params.consentRetentionReviewedSnapshot;
+    const snapUnrev = params.consentRetentionUnreviewedSnapshot;
+    const hasLongerReviewed =
+      typeof confRev === "number" && (snapRev == null || confRev > snapRev);
+    const hasLongerUnreviewed =
+      typeof confUnrev === "number" &&
+      (snapUnrev == null || confUnrev > snapUnrev);
+    const isOutdatedBaseVersion =
+      typeof params.consentVersion === "string" &&
+      !params.consentVersion.startsWith(GUARDIAN_CONSENT_BASE_VERSION);
+
+    if (hasLongerReviewed || hasLongerUnreviewed || isOutdatedBaseVersion) {
+      return {
+        allowed: false,
+        reason: "guardian_consent_retention_extended",
+        isMinor: true,
+      };
+    }
     return { allowed: true, reason: "eligible", isMinor: true };
   }
   if (params.consentStatus === "pending") {

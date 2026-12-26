@@ -16,6 +16,10 @@ import {
   requestAccountDeletionAction,
   updateProfileAction,
 } from "@/features/account/account-actions";
+import {
+  deleteMyRecitationRecordingAction,
+  withdrawGuardianConsentAction,
+} from "@/features/hifz/hifz-actions";
 
 interface ProfileClientProps {
   initialProfile: {
@@ -25,6 +29,7 @@ interface ProfileClientProps {
     preferredReciterId: string | null;
     hideNameOnCertificates: boolean;
     avatarSignedUrl: string | null;
+    birthYear?: number | null;
   };
   reciters: Array<{ id: string; nameAr: string; styleAr: string }>;
   pendingDeletionRequest: {
@@ -32,12 +37,28 @@ interface ProfileClientProps {
     reason: string;
     createdAt: string;
   } | null;
+  guardianConsent?: {
+    id: string;
+    guardianName: string;
+    status: string;
+    version: string;
+  } | null;
+  recitationRecordings?: Array<{
+    id: string;
+    surahNameAr: string;
+    fromAyah: number;
+    toAyah: number;
+    hasAudio: boolean;
+    createdAt: string;
+  }>;
 }
 
 export function ProfileClient({
   initialProfile,
   reciters,
   pendingDeletionRequest,
+  guardianConsent = null,
+  recitationRecordings = [],
 }: ProfileClientProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -374,6 +395,98 @@ export function ProfileClient({
           <span>تصدير بياناتي (JSON)</span>
         </a>
       </section>
+
+      {/* Guardian Consent & Recitation Privacy Controls (Always Reachable Even When Hifz Is Disabled) */}
+      {(guardianConsent || recitationRecordings.some((r) => r.hasAudio)) && (
+        <section className="space-y-4 rounded-3xl border border-[var(--border-gold)] bg-[var(--bg-elevated)] p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="space-y-1">
+              <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
+                خصوصية التلاوات الصوتية وموافقة ولي الأمر
+              </h2>
+              <p className="text-xs text-[var(--text-muted)]">
+                يمكنك في أي وقت سحب موافقة ولي الأمر أو حذف تسجيلاتك الصوتية
+                بصرف النظر عن حالة تفعيل وحدة الحفظ.
+              </p>
+              {guardianConsent && (
+                <p className="text-xs text-[var(--text-secondary)]">
+                  ولي الأمر: {guardianConsent.guardianName} • الحالة:{" "}
+                  {guardianConsent.status === "approved"
+                    ? "معتمدة"
+                    : guardianConsent.status === "pending"
+                      ? "بانتظار الاعتماد"
+                      : guardianConsent.status === "withdrawn"
+                        ? "مسحوبة"
+                        : guardianConsent.status}{" "}
+                  • الإصدار: {guardianConsent.version}
+                </p>
+              )}
+            </div>
+
+            {guardianConsent &&
+              (guardianConsent.status === "approved" ||
+                guardianConsent.status === "pending") && (
+                <button
+                  type="button"
+                  disabled={isPending}
+                  onClick={() =>
+                    startTransition(async () => {
+                      setFeedback(null);
+                      const res = await withdrawGuardianConsentAction();
+                      setFeedback({
+                        type: res.ok ? "ok" : "err",
+                        text: res.ok ? res.message : res.error,
+                      });
+                      if (res.ok) router.refresh();
+                    })
+                  }
+                  className="rounded-xl border border-red-500/40 px-4 py-2 text-xs font-semibold text-red-700 hover:bg-red-500/10 disabled:opacity-50 dark:text-red-300"
+                >
+                  سحب موافقة ولي الأمر وحذف جميع التسجيلات
+                </button>
+              )}
+          </div>
+
+          {recitationRecordings.filter((r) => r.hasAudio).length > 0 && (
+            <ul className="space-y-2 text-xs">
+              {recitationRecordings
+                .filter((r) => r.hasAudio)
+                .map((rec) => (
+                  <li
+                    key={rec.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-3"
+                  >
+                    <span>
+                      سورة {rec.surahNameAr} (آية {rec.fromAyah}–{rec.toAyah}) •{" "}
+                      {new Date(rec.createdAt).toLocaleDateString("ar-EG")}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={isPending}
+                      onClick={() =>
+                        startTransition(async () => {
+                          setFeedback(null);
+                          const res = await deleteMyRecitationRecordingAction(
+                            rec.id
+                          );
+                          setFeedback({
+                            type: res.ok ? "ok" : "err",
+                            text: res.ok ? res.message : res.error,
+                          });
+                          if (res.ok) router.refresh();
+                        })
+                      }
+                      className="inline-flex items-center gap-1 rounded-lg border border-red-500/35 px-3 py-1 font-medium text-red-700 dark:text-red-300"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>حذف التسجيل الصوتي</span>
+                    </button>
+                  </li>
+                ))}
+            </ul>
+          )}
+        </section>
+      )}
 
       {/* Account Deletion Request with Transparent Retention Disclosure */}
       <section className="space-y-4 rounded-3xl border border-red-500/30 bg-[var(--bg-elevated)] p-6">

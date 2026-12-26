@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { isDatabaseEnvReady } from "@/config/public-env";
 import { isVisibilityEnabled } from "@/config/site";
 import { getAuthSessionContext, hasPermission } from "@/lib/auth/session";
+import { hasActiveTeacherStudentRelationship } from "@/lib/hifz/teacher-access";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getSiteConfig } from "@/lib/supabase/site-settings";
 
@@ -67,11 +68,27 @@ export async function GET(request: NextRequest) {
   const isAdminReader =
     hasPermission(ctx.effectiveUser, "courses.read") ||
     hasPermission(ctx.effectiveUser, "users.read");
-  if (sub.student_id !== uid && sub.teacher_id !== uid && !isAdminReader) {
-    return NextResponse.json(
-      { error: "غير مصرّح لك بالوصول إلى هذا التسجيل الصوتي." },
-      { status: 403 }
+  if (sub.student_id !== uid && !isAdminReader) {
+    if (sub.teacher_id !== uid) {
+      return NextResponse.json(
+        { error: "غير مصرّح لك بالوصول إلى هذا التسجيل الصوتي." },
+        { status: 403 }
+      );
+    }
+    const stillRelated = await hasActiveTeacherStudentRelationship(
+      admin,
+      uid,
+      sub.student_id
     );
+    if (!stillRelated) {
+      return NextResponse.json(
+        {
+          error:
+            "انتهى تسجيل أو إسناد الطالب معك؛ لم يعد الوصول لتلاواته متاحاً.",
+        },
+        { status: 403 }
+      );
+    }
   }
 
   let targetMediaId: string | null = sub.audio_media_id;

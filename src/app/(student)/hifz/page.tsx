@@ -83,7 +83,7 @@ export default async function StudentHifzPage() {
     admin
       .from("guardian_consents")
       .select(
-        "id, guardian_name, guardian_relation, consent_text_version, status, admin_notes, recorded_at, approved_at, withdrawn_at"
+        "id, guardian_name, guardian_relation, consent_text_version, retention_days_reviewed_snapshot, retention_days_unreviewed_snapshot, status, admin_notes, recorded_at, approved_at, withdrawn_at"
       )
       .eq("student_id", studentId)
       .order("created_at", { ascending: false })
@@ -241,7 +241,7 @@ export default async function StudentHifzPage() {
         guardianRelation: consentRes.data.guardian_relation,
         consentTextVersion: consentRes.data.consent_text_version,
         status: consentRes.data.status as
-          "pending" | "approved" | "rejected" | "withdrawn",
+          "pending" | "approved" | "rejected" | "withdrawn" | "superseded",
         adminNotes: consentRes.data.admin_notes ?? "",
         recordedAt: consentRes.data.recorded_at,
         approvedAt: consentRes.data.approved_at,
@@ -253,6 +253,13 @@ export default async function StudentHifzPage() {
     legalApproved: siteConfig.recitationRecordingLegalApproved,
     birthYear: profileRes.data?.birth_year ?? null,
     consentStatus: latestConsent?.status ?? null,
+    configuredRetentionReviewed: siteConfig.recitationRetentionDaysReviewed,
+    configuredRetentionUnreviewed: siteConfig.recitationRetentionDaysUnreviewed,
+    consentRetentionReviewedSnapshot:
+      consentRes.data?.retention_days_reviewed_snapshot ?? null,
+    consentRetentionUnreviewedSnapshot:
+      consentRes.data?.retention_days_unreviewed_snapshot ?? null,
+    consentVersion: consentRes.data?.consent_text_version ?? null,
   });
 
   return (

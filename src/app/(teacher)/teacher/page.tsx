@@ -16,6 +16,7 @@ import {
 } from "@/features/hifz/teacher-hifz-section";
 import { getAuthSessionContext } from "@/lib/auth/session";
 import type { RecitationGrade } from "@/lib/hifz/spaced-review";
+import { getTeacherAccessibleStudentIds } from "@/lib/hifz/teacher-access";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getSiteConfig } from "@/lib/supabase/site-settings";
@@ -109,23 +110,26 @@ export default async function TeacherWorkspacePage() {
   const surahNameMap = new Map(
     (surahsRes.data ?? []).map((s) => [s.number, s.name_ar])
   );
+  const admin = createSupabaseAdminClient();
+  const accessibleStudentIds = await getTeacherAccessibleStudentIds(
+    admin,
+    teacherId
+  );
+  const accessibleSet = new Set(accessibleStudentIds);
+
   const studentOptionsMap = new Map<string, TeacherStudentOption>();
   for (const st of students) {
-    if (st.student_id && st.student_name) {
+    if (st.student_id && st.student_name && accessibleSet.has(st.student_id)) {
       studentOptionsMap.set(st.student_id, {
         id: st.student_id,
         fullName: st.student_name,
       });
     }
   }
-  const missingStudentIds = Array.from(
-    new Set([
-      ...(hifzAssignmentsRes.data ?? []).map((a) => a.student_id),
-      ...(recitationsRes.data ?? []).map((r) => r.student_id),
-    ])
-  ).filter((sid) => !studentOptionsMap.has(sid));
+  const missingStudentIds = accessibleStudentIds.filter(
+    (sid) => !studentOptionsMap.has(sid)
+  );
   if (missingStudentIds.length > 0 && hifzTrackerEnabled) {
-    const admin = createSupabaseAdminClient();
     const { data: extraProfiles } = await admin
       .from("profiles")
       .select("id, full_name")

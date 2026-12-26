@@ -9,6 +9,7 @@ import {
   MAX_RECITATION_AUDIO_BYTES,
   validateRecitationAudioMeta,
 } from "@/lib/hifz/child-safety";
+import { hasActiveTeacherStudentRelationship } from "@/lib/hifz/teacher-access";
 import { validateMediaHeaderBytes } from "@/lib/security/file-validation";
 import { consumeRateLimit } from "@/lib/security/rate-limit";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -76,7 +77,9 @@ export async function POST(request: NextRequest) {
       .maybeSingle(),
     admin
       .from("guardian_consents")
-      .select("status")
+      .select(
+        "status, consent_text_version, retention_days_reviewed_snapshot, retention_days_unreviewed_snapshot"
+      )
       .eq("student_id", userId)
       .order("created_at", { ascending: false })
       .limit(1)
@@ -88,7 +91,19 @@ export async function POST(request: NextRequest) {
     birthYear: profileRes.data?.birth_year ?? null,
     consentStatus:
       (consentRes.data?.status as
-        "pending" | "approved" | "rejected" | "withdrawn" | undefined) ?? null,
+        | "pending"
+        | "approved"
+        | "rejected"
+        | "withdrawn"
+        | "superseded"
+        | undefined) ?? null,
+    configuredRetentionReviewed: siteConfig.recitationRetentionDaysReviewed,
+    configuredRetentionUnreviewed: siteConfig.recitationRetentionDaysUnreviewed,
+    consentRetentionReviewedSnapshot:
+      consentRes.data?.retention_days_reviewed_snapshot ?? null,
+    consentRetentionUnreviewedSnapshot:
+      consentRes.data?.retention_days_unreviewed_snapshot ?? null,
+    consentVersion: consentRes.data?.consent_text_version ?? null,
   });
 
   if (!eligibility.allowed) {
@@ -98,13 +113,15 @@ export async function POST(request: NextRequest) {
       missing_birth_year:
         "يرجى تسجيل سنة الميلاد أولاً للتحقق من متطلبات حماية القاصرين.",
       guardian_consent_required:
-        "الطلاب دون ١٨ عاماً يحتاجون موافقة ولي الأمر واعتمادها من الإدارة قبل التسجيل.",
+        "الطلاب (١٨ عاماً فأقل) يحتاجون موافقة ولي الأمر واعتمادها من الإدارة قبل التسجيل.",
       guardian_consent_pending:
         "طلب موافقة ولي الأمر قيد مراجعة الإدارة؛ يُرجى الانتظار حتى الاعتماد.",
       guardian_consent_rejected:
         "تم رفض طلب موافقة ولي الأمر السابق؛ يُرجى التواصل مع الإدارة أو تقديم طلب محدّث.",
       guardian_consent_withdrawn:
         "تم سحب موافقة ولي الأمر؛ لا يمكن تسجيل أو رفع تلاوات جديدة.",
+      guardian_consent_retention_extended:
+        "تم تحديث مدة الاحتفاظ بالتسجيلات لتصبح أطول؛ يلزم تجديد موافقة ولي الأمر قبل التسجيل.",
     };
     return NextResponse.json(
       { error: reasonMessages[eligibility.reason] ?? "غير مسموح بالتسجيل." },
@@ -154,6 +171,21 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       { error: "ورد الحفظ غير موجود أو غير مخصّص لحسابك." },
       { status: 404 }
+    );
+  }
+
+  const hasActiveRel = await hasActiveTeacherStudentRelationship(
+    admin,
+    assignment.teacher_id,
+    userId
+  );
+  if (!hasActiveRel) {
+    return NextResponse.json(
+      {
+        error:
+          "انتهت علاقة الإشراف أو التسجيل مع المعلم المعيّن لهذا الورد؛ تعذر إرسال التلاوة.",
+      },
+      { status: 403 }
     );
   }
 

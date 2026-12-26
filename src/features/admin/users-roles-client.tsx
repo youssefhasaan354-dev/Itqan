@@ -64,7 +64,7 @@ export interface AdminGuardianConsentRow {
   guardianRelation: string;
   guardianContact: string;
   consentTextVersion: string;
-  status: "pending" | "approved" | "rejected" | "withdrawn";
+  status: "pending" | "approved" | "rejected" | "withdrawn" | "superseded";
   adminNotes: string;
   recordedAt: string;
   approvedAt: string | null;

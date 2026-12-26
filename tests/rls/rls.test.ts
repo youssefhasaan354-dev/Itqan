@@ -3619,6 +3619,7 @@ describe("Supabase RLS Security Suite", () => {
     let mediaRecAId: string | null = null;
     const recPathA = `${studentA.id}/rls-recit-${Date.now()}.webm`;
     let consentAId: string | null = null;
+    let tsaId: string | null = null;
     let createdSurah112Fixture = false;
 
     try {
@@ -3757,11 +3758,93 @@ describe("Supabase RLS Security Suite", () => {
         .download(recPathA);
       expect(tBDownloadRec).toBeNull();
 
+      // Enrolled course teacher A can read Student A's submission
       const { data: tAReadSub } = await teacherA.client
         .from("recitation_submissions")
         .select("id")
         .eq("id", subAId);
       expect(tAReadSub).toHaveLength(1);
+
+      // Teacher B has NO active enrollment with Student A & cannot self-assign in teacher_student_assignments
+      const { error: selfAssignErr } = await teacherB.client
+        .from("teacher_student_assignments")
+        .insert({
+          teacher_id: teacherB.id,
+          student_id: studentA.id,
+          status: "active",
+        });
+      expect(selfAssignErr).not.toBeNull();
+
+      // Even if a submission references teacherB, without active enrollment or explicit link teacherB sees 0
+      const { data: subBLink } = await adminService
+        .from("recitation_submissions")
+        .insert({
+          assignment_id: assignAId,
+          student_id: studentA.id,
+          teacher_id: teacherB.id,
+          surah_number: 112,
+          from_ayah: 1,
+          to_ayah: 4,
+          audio_media_id: mediaRecAId,
+          duration_seconds: 10,
+          size_bytes: webmBytes.length,
+          mime_type: "audio/webm",
+          status: "pending",
+        })
+        .select("id")
+        .single();
+
+      try {
+        const { data: tBReadBeforeLink } = await teacherB.client
+          .from("recitation_submissions")
+          .select("id")
+          .eq("id", subBLink!.id);
+        expect(tBReadBeforeLink ?? []).toHaveLength(0);
+
+        // Admin grants explicit active teacher_student_assignments -> Teacher B gains access
+        const { data: tsaRow, error: tsaErr } = await adminService
+          .from("teacher_student_assignments")
+          .insert({
+            teacher_id: teacherB.id,
+            student_id: studentA.id,
+            status: "active",
+            assigned_by: adminUser.id,
+          })
+          .select("id")
+          .single();
+        expect(tsaErr).toBeNull();
+        tsaId = tsaRow!.id;
+
+        const { data: tBReadAfterLink } = await teacherB.client
+          .from("recitation_submissions")
+          .select("id")
+          .eq("id", subBLink!.id);
+        expect(tBReadAfterLink).toHaveLength(1);
+
+        // When explicit assignment ends -> Teacher B immediately loses read & storage access
+        await adminService
+          .from("teacher_student_assignments")
+          .update({ status: "ended", ended_at: new Date().toISOString() })
+          .eq("id", tsaId);
+
+        const { data: tBReadAfterEnd } = await teacherB.client
+          .from("recitation_submissions")
+          .select("id")
+          .eq("id", subBLink!.id);
+        expect(tBReadAfterEnd ?? []).toHaveLength(0);
+
+        const { data: tBDownloadAfterEnd } = await teacherB.client.storage
+          .from("recitations")
+          .download(recPathA);
+        expect(tBDownloadAfterEnd).toBeNull();
+      } finally {
+        if (subBLink?.id) {
+          await adminService
+            .from("recitation_submissions")
+            .delete()
+            .eq("id", subBLink.id);
+        }
+      }
 
       const { data: selfGradeData } = await studentA.client
         .from("recitation_submissions")
@@ -3857,6 +3940,12 @@ describe("Supabase RLS Security Suite", () => {
         .catch(() => {});
       if (mediaRecAId) {
         await adminService.from("media_assets").delete().eq("id", mediaRecAId);
+      }
+      if (tsaId) {
+        await adminService
+          .from("teacher_student_assignments")
+          .delete()
+          .eq("id", tsaId);
       }
       if (createdSurah112Fixture) {
         await adminService.from("surahs").delete().eq("number", 112);
