@@ -13,6 +13,7 @@ import {
 import { AyahMedallion } from "@/components/shared/ayah-medallion";
 import { EmptyState } from "@/components/shared/empty-state";
 import { GoldHairline } from "@/components/shared/gold-hairline";
+import { getPublicEnv } from "@/config/public-env";
 import { isVisibilityEnabled } from "@/config/site";
 import { HomeHero } from "@/features/home/home-hero";
 import { LiveMushafPreview } from "@/features/home/live-mushaf-preview";
@@ -481,6 +482,22 @@ export default async function HomePage() {
           </SacredReveal>
         </section>
       )}
+
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "EducationalOrganization",
+            name: siteConfig.platformNameAr,
+            alternateName: siteConfig.platformNameEn,
+            description: siteConfig.taglineAr,
+            url:
+              getPublicEnv().NEXT_PUBLIC_APP_URL?.replace(/\/+$/, "") ||
+              "http://localhost:3000",
+          }).replace(/</g, "\\u003c"),
+        }}
+      />
     </div>
   );
 }

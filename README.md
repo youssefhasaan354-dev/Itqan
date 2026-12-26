@@ -26,12 +26,30 @@
    ```bash
    pnpm install
    ```
-4. **ربط مشروع Supabase وتطبيق الترحيلات (`0001`..`0011`):**
+4. **ربط مشروع Supabase وتطبيق الترحيلات (`0001`..`0042`):**
+
    ```bash
    npx supabase link --project-ref <PROJECT_REF>
    npx supabase db push --remote
    ```
+
    _(أو للتطوير المحلي عبر Docker: `npx supabase start` ثم `npx supabase db reset`)_
+
+   <details>
+   <summary>القائمة الكاملة للترحيلات (`0001` ← `0042`)</summary>
+
+   - `0001_extensions_and_enums.sql` … `0012_audit_log_decouple_fk.sql` (الأساس، RBAC، الجداول القرآنية، التجارة، التصلب الأمني `0010`، فصل مفتاح التدقيق `0012`)
+   - `0013_content_status_archived.sql` … `0017_commerce_comm_analytics_and_meeting_url.sql` (حالات المحتوى، الوسائط، الاختبارات، المدونة/CMS، الحلقات، التحليلات)
+   - `0018_phase3a_enum_extensions.sql` … `0024_content_safety_review_flags.sql` (آلة حالات الدفع، محرك التعلم والشهادات، الهوية «أثر القرآن»، أمان المحتوى)
+   - `0025_multi_riwaya_enums_and_permissions.sql` … `0032_prompt29_mushaf_pwa_and_edition_controls.sql` (الروايات والقراء المتعددين، وضع الإطلاق، يوتيوب وواتساب، PWA)
+   - `0033_phase1_account_deletion_and_private_avatars.sql` … `0037_phase3_teacher_area_attendance.sql` (تصدير وحذف الحساب، الصور الخاصة، الحجوزات، الحفظ وحماية القاصرين، بوابة المعلم)
+   - `0038_stage2_mushaf_khatma_and_bookmarks.sql` (الإشارات الملونة وخطط الختمة)
+   - `0039_stage3_study_tools_and_search.sql` (التفاسير التراثية المعتمدة، الإعراب، الصرف، الغريب، أسباب النزول، القراءات، البحث بالجذر)
+   - `0040_stage5_email_prefs_and_logs.sql` و`0041_stage5_fix_email_logs_policy.sql` (تفضيلات التذكير البريدي وسجل الإرسال)
+   - `0042_stage6_reviews_and_monitoring.sql` (تقييمات الدورات المراجَعة `course_reviews` ورصد الأخطاء التقنية `error_events`)
+
+   </details>
+
 5. **تهيئة أول مشرف عام (Super Admin) — لمرة واحدة فقط:**
    > لا يتم إنشاء حساب المشرف العام أبداً عبر التسجيل العام. يرفض السكربت العمل إذا وُجد مشرف عام نشط مسبقاً.
    ```bash
@@ -106,9 +124,11 @@
 2. **النسخ الاحتياطي قبل أي دفع ترحيلات (Backup Before Push):**
    - أنشئ نسخة احتياطية يدوية (Snapshot) من لوحة Supabase أو عبر `supabase db dump` قبل تطبيق أي ترحيل جديد على الإنتاج.
    - تأكد من تعيين `site_settings.project_environment = 'production'` على قاعدة الإنتاج.
-3. **ترتيب الترحيلات المعتمد (`0001` → `0019+`):**
+3. **ترتيب الترحيلات المعتمد (`0001` → `0042`):**
    - طبّق الترحيلات بالترتيب التسلسلي (`pnpm exec supabase db push --remote`).
-   - ملاحظة PostgreSQL: الترحيلات التي تضيف قيماً جديدة لـ `ENUM` (مثل `0013` و`0018`) يجب أن تُنفَّذ في معاملة منفصلة عن الترحيلات التي تستخدمها (`0014` و`0019`).
+   - ملاحظة PostgreSQL: الترحيلات التي تضيف قيماً جديدة لـ `ENUM` (مثل `0013` و`0018` و`0025`) يجب أن تُنفَّذ في معاملة منفصلة عن الترحيلات التي تستخدمها (`0014` و`0019` و`0026`).
+   - لاستيراد مصادر الدراسة الموثقة بعد الترحيلات، نفّذ `pnpm sources:fetch` ثم `pnpm study:import` و`pnpm sync-recitations`.
+   - لاختبار التشفير ودورة استعادة صف من القاعدة على بيئة التطوير فقط: `pnpm backup:test-restore`.
 4. **بوابات التحقق بعد النشر (Post-Deploy Verification):**
    - تحقق من `/api/health` وصفحة `/quran-sources` و`/courses`.
    - نفّذ `pnpm verify-quran` وتأكد من عدم وجود أي مفاتيح مسرّبة (`pnpm check:secrets`).

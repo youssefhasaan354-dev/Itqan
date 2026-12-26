@@ -7,11 +7,17 @@ import { GoldHairline } from "@/components/shared/gold-hairline";
 import { getPublicEnv } from "@/config/env";
 import { isOnlinePaymentsEnabled, isVisibilityEnabled } from "@/config/site";
 import { CourseCheckoutCard } from "@/features/checkout/course-checkout-card";
+import {
+  CourseReviewsSection,
+  type MyCourseReviewState,
+  type PublicCourseReviewItem,
+} from "@/features/reviews/course-reviews-section";
 import { getAuthSessionContext } from "@/lib/auth/session";
 import {
   getEnabledPaymentMethods,
   getPublishedCourseDetail,
 } from "@/lib/supabase/courses";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getSiteConfig } from "@/lib/supabase/site-settings";
 
@@ -72,8 +78,71 @@ export default async function PublicCourseDetailPage({
     }
   }
 
+  const showReviews = isVisibilityEnabled(siteConfig, "module_course_reviews");
+  let approvedReviews: PublicCourseReviewItem[] = [];
+  let myReview: MyCourseReviewState | null = null;
+  if (showReviews) {
+    const admin = createSupabaseAdminClient();
+    const { data: revRows } = await admin
+      .from("course_reviews")
+      .select("id, user_id, rating, comment_ar, status, created_at")
+      .eq("course_id", course.id)
+      .is("deleted_at", null)
+      .order("created_at", { ascending: false })
+      .limit(40);
+
+    const rows = revRows ?? [];
+    const approvedRows = rows.filter((r) => r.status === "approved");
+    const authorIds = [...new Set(approvedRows.map((r) => r.user_id))];
+    const { data: authorProfiles } =
+      authorIds.length > 0
+        ? await admin
+            .from("profiles")
+            .select("id, full_name")
+            .in("id", authorIds)
+        : { data: [] };
+    const nameMap = new Map(
+      (authorProfiles ?? []).map((p) => [p.id, p.full_name || "طالب مشارك"])
+    );
+    approvedReviews = approvedRows.map((r) => ({
+      id: r.id,
+      authorName: nameMap.get(r.user_id) ?? "طالب مشارك",
+      rating: r.rating,
+      commentAr: r.comment_ar,
+      createdAt: r.created_at,
+    }));
+
+    if (ctx) {
+      const own = rows.find((r) => r.user_id === ctx.effectiveUser.userId);
+      if (own) {
+        myReview = {
+          rating: own.rating,
+          commentAr: own.comment_ar,
+          status: own.status,
+        };
+      }
+    }
+  }
+
+  const courseJsonLd = JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "Course",
+    name: course.titleAr,
+    description: course.subtitleAr ?? course.titleAr,
+    url: coursePublicUrl,
+    inLanguage: "ar",
+    provider: {
+      "@type": "EducationalOrganization",
+      name: siteConfig.platformNameAr,
+    },
+  }).replace(/</g, "\\u003c");
+
   return (
     <div className="mx-auto max-w-6xl space-y-8 px-4 py-12 sm:px-6 lg:px-8">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: courseJsonLd }}
+      />
       <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--accent-gold)]">
         <Link href="/courses" className="hover:underline">
           ← دليل الدورات
@@ -196,6 +265,19 @@ export default async function PublicCourseDetailPage({
               </div>
             )}
           </section>
+
+          {showReviews && (
+            <>
+              <GoldHairline />
+              <CourseReviewsSection
+                courseId={course.id}
+                courseSlug={course.slug}
+                approvedReviews={approvedReviews}
+                isEnrolled={isAlreadyEnrolled}
+                myReview={myReview}
+              />
+            </>
+          )}
         </div>
 
         <aside className="space-y-6">

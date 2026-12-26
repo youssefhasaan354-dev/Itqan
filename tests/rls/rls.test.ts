@@ -4422,4 +4422,187 @@ describe("Supabase RLS Security Suite", () => {
       }
     }
   });
+
+  it("Stage 6: enforces enrolled-only course_reviews (blocks unenrolled & self-approval) and restricts error_events to audit admins", async () => {
+    const anonClient = makeClient();
+    let courseId: string | null = null;
+    let enrollmentId: string | null = null;
+    let reviewId: string | null = null;
+    let errEventId: string | null = null;
+
+    try {
+      // Create a published course + enroll ONLY studentA (leave studentB unenrolled)
+      const { data: trackRow } = await adminService
+        .from("tracks")
+        .select("id")
+        .limit(1)
+        .single();
+      const { data: crs, error: cErr } = await adminService
+        .from("courses")
+        .insert({
+          track_id: trackRow!.id,
+          slug: `stage6-rls-${Date.now()}`,
+          title_ar: "دورة اختبار مراجعات Stage 6",
+          status: "published",
+          is_free: true,
+          teacher_id: teacherA.id,
+        })
+        .select("id")
+        .single();
+      expect(cErr).toBeNull();
+      courseId = crs!.id;
+
+      const { data: enr, error: enrErr } = await adminService
+        .from("enrollments")
+        .insert({
+          user_id: studentA.id,
+          course_id: courseId,
+          status: "active",
+        })
+        .select("id")
+        .single();
+      expect(enrErr).toBeNull();
+      enrollmentId = enr!.id;
+
+      // Unenrolled studentB CANNOT submit a review
+      const { error: unEnrErr } = await studentB.client
+        .from("course_reviews")
+        .insert({
+          course_id: courseId,
+          user_id: studentB.id,
+          rating: 5,
+          comment_ar: "تقييم من طالب غير مسجل يجب منعه.",
+          status: "pending",
+        });
+      expect(unEnrErr).not.toBeNull();
+
+      // Enrolled studentA CANNOT self-approve on insert
+      const { error: spoofErr } = await studentA.client
+        .from("course_reviews")
+        .insert({
+          course_id: courseId,
+          user_id: studentA.id,
+          rating: 5,
+          comment_ar: "محاولة اعتماد التقييم ذاتياً من الطالب.",
+          status: "approved",
+        });
+      expect(spoofErr).not.toBeNull();
+
+      // Enrolled studentA CAN insert as pending
+      const { data: createdRev, error: revErr } = await studentA.client
+        .from("course_reviews")
+        .insert({
+          course_id: courseId,
+          user_id: studentA.id,
+          rating: 4,
+          comment_ar: "تجربة طيبة ومنظمة جداً في هذه الدورة.",
+          status: "pending",
+        })
+        .select("id, status")
+        .single();
+      expect(revErr).toBeNull();
+      reviewId = createdRev!.id;
+      expect(createdRev!.status).toBe("pending");
+
+      // Pending review is hidden from anon and studentB, visible to owner studentA & admin
+      const { data: anonPending } = await anonClient
+        .from("course_reviews")
+        .select("id")
+        .eq("id", reviewId);
+      expect(anonPending ?? []).toHaveLength(0);
+
+      const { data: sBPending } = await studentB.client
+        .from("course_reviews")
+        .select("id")
+        .eq("id", reviewId);
+      expect(sBPending ?? []).toHaveLength(0);
+
+      const { data: sAOwn } = await studentA.client
+        .from("course_reviews")
+        .select("id")
+        .eq("id", reviewId);
+      expect(sAOwn).toHaveLength(1);
+
+      // StudentA cannot update status to approved
+      await studentA.client
+        .from("course_reviews")
+        .update({ status: "approved" })
+        .eq("id", reviewId);
+      const { data: afterAttempt } = await adminService
+        .from("course_reviews")
+        .select("status")
+        .eq("id", reviewId)
+        .single();
+      expect(afterAttempt!.status).toBe("pending");
+
+      // Admin approves -> becomes visible to anon and studentB
+      const { error: modErr } = await adminUser.client
+        .from("course_reviews")
+        .update({
+          status: "approved",
+          moderated_by: adminUser.id,
+          moderated_at: new Date().toISOString(),
+        })
+        .eq("id", reviewId);
+      expect(modErr).toBeNull();
+
+      const { data: anonApproved } = await anonClient
+        .from("course_reviews")
+        .select("id")
+        .eq("id", reviewId);
+      expect(anonApproved).toHaveLength(1);
+
+      // error_events: only audit.read admins can read; no client can insert/delete
+      const { data: errRow, error: errIns } = await adminService
+        .from("error_events")
+        .insert({
+          source: "server",
+          route_path: "/rls-check",
+          error_name: "TestError",
+          error_message: "Synthetic non-PII diagnostic",
+          severity: "warn",
+        })
+        .select("id")
+        .single();
+      expect(errIns).toBeNull();
+      errEventId = errRow!.id;
+
+      for (const actor of [anonClient, studentA.client, teacherA.client]) {
+        const { data: leaked } = await actor
+          .from("error_events")
+          .select("id")
+          .eq("id", errEventId);
+        expect(leaked ?? []).toHaveLength(0);
+
+        const { error: writeBlocked } = await actor
+          .from("error_events")
+          .insert({
+            source: "client",
+            route_path: "/spoof",
+            error_name: "Spoof",
+            error_message: "Should fail",
+          });
+        expect(writeBlocked).not.toBeNull();
+      }
+
+      const { data: admErrRead } = await adminUser.client
+        .from("error_events")
+        .select("id")
+        .eq("id", errEventId);
+      expect(admErrRead).toHaveLength(1);
+    } finally {
+      if (errEventId) {
+        await adminService.from("error_events").delete().eq("id", errEventId);
+      }
+      if (reviewId) {
+        await adminService.from("course_reviews").delete().eq("id", reviewId);
+      }
+      if (enrollmentId) {
+        await adminService.from("enrollments").delete().eq("id", enrollmentId);
+      }
+      if (courseId) {
+        await adminService.from("courses").delete().eq("id", courseId);
+      }
+    }
+  });
 });

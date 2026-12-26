@@ -200,6 +200,28 @@ export default async function AdminOverviewPage() {
             مراجعة جميع التعديلات الإدارية وحالة البيانات قبل وبعد التغيير.
           </p>
         </Link>
+        <Link
+          href="/admin/reviews"
+          className="rounded-2xl border border-[var(--border-gold)] bg-[var(--bg-elevated)] p-6 transition-opacity hover:opacity-90"
+        >
+          <h2 className="font-display text-lg font-bold text-[var(--accent-gold)]">
+            {navT("reviews")}
+          </h2>
+          <p className="mt-1 text-xs text-[var(--text-muted)]">
+            اعتماد أو رفض تقييمات الطلاب المسجلين قبل ظهورها للعامة.
+          </p>
+        </Link>
+        <Link
+          href="/admin/trash"
+          className="rounded-2xl border border-[var(--border-gold)] bg-[var(--bg-elevated)] p-6 transition-opacity hover:opacity-90"
+        >
+          <h2 className="font-display text-lg font-bold text-[var(--accent-gold)]">
+            {navT("trash")}
+          </h2>
+          <p className="mt-1 text-xs text-[var(--text-muted)]">
+            استعادة المسارات والدورات والمقالات والعناصر المحذوفة مؤقتاً.
+          </p>
+        </Link>
       </div>
     </div>
   );

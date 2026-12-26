@@ -136,6 +136,7 @@
       "recitersAudio": "Reciters & Audio",
       "content": "Content & Media",
       "quizzes": "Quizzes & Question Bank",
+      "reviews": "Course Reviews",
       "blog": "Blog & Articles",
       "cms": "FAQ, Reviews & Legal",
       "sessions": "Live Sessions",
@@ -145,6 +146,7 @@
       "usersAndRoles": "Users & Roles",
       "settings": "Site Settings",
       "auditLog": "Audit Log",
+      "trash": "Trash & Restore",
       "backToSite": "Back to Site"
     },
     "command": {

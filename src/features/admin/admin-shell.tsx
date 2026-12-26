@@ -14,10 +14,12 @@ import {
   LayoutDashboard,
   Mail,
   Menu,
+  MessageSquareQuote,
   Mic,
   Newspaper,
   Search,
   Settings,
+  Trash2,
   Users,
   Video,
   X,
@@ -44,6 +46,7 @@ interface NavItem {
     | "recitersAudio"
     | "content"
     | "quizzes"
+    | "reviews"
     | "blog"
     | "cms"
     | "sessions"
@@ -52,7 +55,8 @@ interface NavItem {
     | "analytics"
     | "usersAndRoles"
     | "settings"
-    | "auditLog";
+    | "auditLog"
+    | "trash";
   icon: typeof LayoutDashboard;
   requiredPerm?: string;
 }
@@ -82,6 +86,12 @@ const ADMIN_NAV_ITEMS: NavItem[] = [
     labelKey: "quizzes",
     icon: CheckSquare,
     requiredPerm: "quizzes.read",
+  },
+  {
+    href: "/admin/reviews",
+    labelKey: "reviews",
+    icon: MessageSquareQuote,
+    requiredPerm: "courses.write",
   },
   {
     href: "/admin/blog",
@@ -136,6 +146,11 @@ const ADMIN_NAV_ITEMS: NavItem[] = [
     labelKey: "auditLog",
     icon: FileClock,
     requiredPerm: "audit.read",
+  },
+  {
+    href: "/admin/trash",
+    labelKey: "trash",
+    icon: Trash2,
   },
 ];
 

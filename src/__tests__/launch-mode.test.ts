@@ -62,6 +62,9 @@ describe("Launch Mode visibility registry", () => {
     expect(isVisibilityEnabled(DEFAULT_SITE_CONFIG, "module_study_tools")).toBe(
       false
     );
+    expect(
+      isVisibilityEnabled(DEFAULT_SITE_CONFIG, "module_course_reviews")
+    ).toBe(false);
     expect(isOnlinePaymentsEnabled(DEFAULT_SITE_CONFIG)).toBe(false);
     expect(isLiveSessionsEnabled(DEFAULT_SITE_CONFIG)).toBe(false);
   });
