@@ -13,6 +13,7 @@ export const updateProfileSchema = z.object({
     .max(240, "الحد الأقصى للهدف اليومي ٢٤٠ دقيقة"),
   preferredReciterId: z.string().uuid().nullable(),
   hideNameOnCertificates: z.boolean(),
+  emailOptInReminders: z.boolean().optional(),
 });
 
 export const accountDeletionRequestSchema = z.object({

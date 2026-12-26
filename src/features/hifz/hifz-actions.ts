@@ -693,6 +693,16 @@ export async function createHifzAssignmentAction(
     action_url: "/hifz",
   });
 
+  void import("@/lib/email/mailer").then((m) =>
+    m.notifyUserByEmailSafe({
+      userId: d.studentId,
+      templateKey: "new_assignment",
+      templateVars: {
+        assignmentSummaryAr: `سورة رقم ${d.fromSurah} (آية ${d.fromAyah}) إلى سورة ${d.toSurah} (آية ${d.toAyah})`,
+      },
+    })
+  );
+
   await writeAuditLog({
     actorId: teacherId,
     impersonatorId: guard.ctx.isImpersonating
@@ -902,6 +912,17 @@ export async function reviewRecitationAction(
     body_ar: `التقدير: ${RECITATION_GRADE_META[grade].labelAr} • المراجعة القادمة: ${schedule.nextReviewDate}`,
     action_url: "/hifz",
   });
+
+  void import("@/lib/email/mailer").then((m) =>
+    m.notifyUserByEmailSafe({
+      userId: sub.student_id,
+      templateKey: "recitation_reviewed",
+      templateVars: {
+        gradeLabelAr: RECITATION_GRADE_META[grade].labelAr,
+        nextReviewDate: schedule.nextReviewDate,
+      },
+    })
+  );
 
   await writeAuditLog({
     actorId: teacherId,

@@ -56,3 +56,11 @@ This file records any architectural, tooling, or implementation deviation from `
   1. **Admin override (`site_settings.motion_level`):** `off` forces `"off"` everywhere (`data-motion="off"`, transforms/transitions disabled); `reduced` caps the site at `"reduced"` (opacity fades only, zero parallax/horizontal pin/cursor glow/card sweep).
   2. **OS & Device adaptation (`prefers-reduced-motion` + `isLowPowerDevice()`):** OS `prefers-reduced-motion: reduce` always overrides to `"off"`; narrow/touch/low-core devices (`< 768px`, `pointer: coarse`, `hardwareConcurrency <= 4`) automatically step `"full"` down to `"reduced"`.
   3. **SSR/LCP Stability Guarantee:** Hero heading DOM stays structurally identical across `"full"` / `"reduced"` / `"off"`, while `@media (min-width: 768px)` guards initial CSS word animation so mobile LCP (`756 ms` on `/`) is never delayed by hydration.
+
+## Stage 5 — Email & Daily Review Reminder (2026-12-26)
+
+- **SMTP Library (`nodemailer@11.2.0` + `@types/nodemailer@8.0.2`):** Added under the MIT license for transactional RTL Arabic email sending via `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, and `SMTP_FROM`. When SMTP env vars are unset (e.g., local dev/pre-launch), sending fails gracefully, logs `skipped_unconfigured` in `email_logs`, and never breaks the triggering business action.
+- **Database Schema (`0040_stage5_email_prefs_and_logs.sql`):** Added `profiles.email_opt_in_reminders` (boolean, default `true`), `profiles.email_unsubscribe_token` (random non-guessable hex token), and `email_logs` (admin + owner-read RLS; writes via service role only).
+- **7 Arabic RTL Templates:** Centralized pure renderers in `src/lib/email/templates.ts` (`welcome`, `payment_approved`, `payment_rejected`, `new_assignment`, `recitation_reviewed`, `session_reminder`, `daily_review_reminder`) pulling site name from `site_settings` (`getSiteSettings()`) rather than hardcoding.
+- **One-Click Unsubscribe (`/unsubscribe` + `/api/email/unsubscribe`):** Token-verified opt-out for non-essential reminder emails, paired with the toggle in `/profile`.
+- **Cron Consolidation:** Wired `runDailyEmailReminders()` into the existing daily cron `/api/cron/cleanup-media` so `vercel.json` stays within the Vercel Hobby plan limit of `<= 2` cron jobs (`cleanup-media` + `health`).
