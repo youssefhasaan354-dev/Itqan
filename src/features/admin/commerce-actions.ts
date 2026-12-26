@@ -619,6 +619,32 @@ export async function reviewManualReceiptAction(
 
   if (!applied.ok) return { ok: false, error: applied.error };
 
+  const { data: ordRow } = await admin
+    .from("orders")
+    .select("user_id, course_id")
+    .eq("id", receipt.order_id)
+    .maybeSingle();
+
+  if (ordRow?.user_id) {
+    const { data: courseRow } = ordRow.course_id
+      ? await admin
+          .from("courses")
+          .select("title_ar")
+          .eq("id", ordRow.course_id)
+          .maybeSingle()
+      : { data: null };
+    void import("@/lib/email/mailer").then((m) =>
+      m.notifyUserByEmailSafe({
+        userId: ordRow.user_id,
+        templateKey: isApprove ? "payment_approved" : "payment_rejected",
+        templateVars: {
+          courseTitleAr: courseRow?.title_ar ?? undefined,
+          reasonAr: input.reason ?? undefined,
+        },
+      })
+    );
+  }
+
   revalidateCommerce();
   return {
     ok: true,

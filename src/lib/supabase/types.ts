@@ -101,6 +101,8 @@ export type Database = {
           preferred_reciter_id: string | null;
           hide_name_on_certificates: boolean;
           birth_year: number | null;
+          email_opt_in_reminders: boolean;
+          email_unsubscribe_token: string;
           created_at: string;
           updated_at: string;
           deleted_at: string | null;
@@ -121,6 +123,8 @@ export type Database = {
           preferred_locale?: string;
           preferred_reciter_id?: string | null;
           birth_year?: number | null;
+          email_opt_in_reminders?: boolean;
+          email_unsubscribe_token?: string;
         };
         Update: {
           full_name?: string;
@@ -138,6 +142,7 @@ export type Database = {
           preferred_reciter_id?: string | null;
           hide_name_on_certificates?: boolean;
           birth_year?: number | null;
+          email_opt_in_reminders?: boolean;
           deleted_at?: string | null;
         };
         Relationships: [];
@@ -2765,6 +2770,35 @@ export type Database = {
           introduction_ar?: string;
           themes_ar?: string;
           grace_ar?: string;
+        };
+        Relationships: [];
+      };
+      email_logs: {
+        Row: {
+          id: string;
+          user_id: string | null;
+          recipient_email: string;
+          template_key: string;
+          subject_ar: string;
+          status: "sent" | "skipped" | "failed";
+          error_message: string | null;
+          metadata: Json;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string | null;
+          recipient_email: string;
+          template_key: string;
+          subject_ar: string;
+          status: "sent" | "skipped" | "failed";
+          error_message?: string | null;
+          metadata?: Json;
+          created_at?: string;
+        };
+        Update: {
+          status?: "sent" | "skipped" | "failed";
+          error_message?: string | null;
         };
         Relationships: [];
       };

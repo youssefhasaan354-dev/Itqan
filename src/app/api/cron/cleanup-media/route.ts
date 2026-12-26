@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getServerEnv } from "@/config/env";
 import { isDatabaseEnvReady } from "@/config/public-env";
+import { runDailyEmailReminders } from "@/lib/email/mailer";
 import {
   cleanupExpiredRecitationAudio,
   cleanupStaleMediaAssets,
@@ -26,12 +27,14 @@ async function handleCleanup(request: NextRequest) {
   }
 
   try {
-    const [summary, recitationAudioPurge] = await Promise.all([
-      cleanupStaleMediaAssets(),
-      cleanupExpiredRecitationAudio(),
-    ]);
+    const [summary, recitationAudioPurge, dailyEmailReminders] =
+      await Promise.all([
+        cleanupStaleMediaAssets(),
+        cleanupExpiredRecitationAudio(),
+        runDailyEmailReminders(),
+      ]);
     return NextResponse.json(
-      { ok: true, ...summary, recitationAudioPurge },
+      { ok: true, ...summary, recitationAudioPurge, dailyEmailReminders },
       { headers: { "Cache-Control": "no-store, max-age=0" } }
     );
   } catch (err) {

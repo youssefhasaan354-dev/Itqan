@@ -4342,4 +4342,84 @@ describe("Supabase RLS Security Suite", () => {
       await adminService.from("tafsir_sources").delete().eq("id", unpubId);
     }
   });
+
+  it("Stage 5: isolates email_logs strictly per user/admin and blocks client writes", async () => {
+    const anonClient = makeClient();
+    let logAId: string | null = null;
+    let logBId: string | null = null;
+
+    try {
+      const { data: insA, error: eA } = await adminService
+        .from("email_logs")
+        .insert({
+          user_id: studentA.id,
+          recipient_email: "studenta@example.test",
+          template_key: "welcome",
+          subject_ar: "ترحيب أ",
+          status: "skipped",
+        })
+        .select("id")
+        .single();
+      expect(eA).toBeNull();
+      logAId = insA!.id;
+
+      const { data: insB, error: eB } = await adminService
+        .from("email_logs")
+        .insert({
+          user_id: studentB.id,
+          recipient_email: "studentb@example.test",
+          template_key: "welcome",
+          subject_ar: "ترحيب ب",
+          status: "skipped",
+        })
+        .select("id")
+        .single();
+      expect(eB).toBeNull();
+      logBId = insB!.id;
+
+      // studentA sees own log, NEVER studentB's log
+      const { data: sAReadOwn } = await studentA.client
+        .from("email_logs")
+        .select("id")
+        .eq("id", logAId);
+      expect(sAReadOwn).toHaveLength(1);
+
+      const { data: sAReadB } = await studentA.client
+        .from("email_logs")
+        .select("id")
+        .eq("id", logBId);
+      expect(sAReadB ?? []).toHaveLength(0);
+
+      // anon sees 0 logs
+      const { data: anonRead } = await anonClient
+        .from("email_logs")
+        .select("id")
+        .in("id", [logAId, logBId]);
+      expect(anonRead ?? []).toHaveLength(0);
+
+      // admin sees both logs
+      const { data: admRead } = await adminUser.client
+        .from("email_logs")
+        .select("id")
+        .in("id", [logAId, logBId]);
+      expect(admRead).toHaveLength(2);
+
+      // No student/anon/admin can insert/delete email_logs directly
+      for (const actor of [anonClient, studentA.client, adminUser.client]) {
+        const { error: wErr } = await actor.from("email_logs").insert({
+          user_id: studentA.id,
+          recipient_email: "spoof@example.test",
+          template_key: "welcome",
+          subject_ar: "تزوير",
+          status: "sent",
+        });
+        expect(wErr).not.toBeNull();
+      }
+    } finally {
+      const ids = [logAId, logBId].filter(Boolean) as string[];
+      if (ids.length > 0) {
+        await adminService.from("email_logs").delete().in("id", ids);
+      }
+    }
+  });
 });

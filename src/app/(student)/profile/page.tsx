@@ -45,7 +45,7 @@ export default async function StudentProfilePage() {
     admin
       .from("profiles")
       .select(
-        "full_name, avatar_media_id, birth_year, daily_goal_minutes, preferred_reciter_id, hide_name_on_certificates"
+        "full_name, avatar_media_id, birth_year, daily_goal_minutes, preferred_reciter_id, hide_name_on_certificates, email_opt_in_reminders"
       )
       .eq("id", userId)
       .maybeSingle(),
@@ -111,6 +111,7 @@ export default async function StudentProfilePage() {
         preferredReciterId: profileRes.data?.preferred_reciter_id ?? null,
         hideNameOnCertificates:
           profileRes.data?.hide_name_on_certificates === true,
+        emailOptInReminders: profileRes.data?.email_opt_in_reminders !== false,
         avatarSignedUrl,
         birthYear: profileRes.data?.birth_year ?? null,
       }}

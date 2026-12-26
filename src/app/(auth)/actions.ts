@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { getPublicEnv } from "@/config/env";
+import { dispatchPlatformEmail } from "@/lib/email/mailer";
 import {
   forgotPasswordSchema,
   loginSchema,
@@ -145,6 +146,13 @@ export async function registerAction(
       message: "تعذر إنشاء الحساب. يُرجى التحقق من البيانات أو المحاولة لاحقاً.",
     };
   }
+
+  void dispatchPlatformEmail({
+    toEmail: parsed.data.email,
+    templateKey: "welcome",
+    templateVars: { studentNameAr: parsed.data.fullName },
+    skipPreferenceCheck: true,
+  });
 
   return {
     status: "success",

@@ -55,7 +55,7 @@ export async function updateProfileAction(
   const { data: beforeRow } = await admin
     .from("profiles")
     .select(
-      "full_name, daily_goal_minutes, preferred_reciter_id, hide_name_on_certificates"
+      "full_name, daily_goal_minutes, preferred_reciter_id, hide_name_on_certificates, email_opt_in_reminders"
     )
     .eq("id", userId)
     .maybeSingle();
@@ -65,6 +65,9 @@ export async function updateProfileAction(
     daily_goal_minutes: parsed.data.dailyGoalMinutes,
     preferred_reciter_id: parsed.data.preferredReciterId,
     hide_name_on_certificates: parsed.data.hideNameOnCertificates,
+    ...(typeof parsed.data.emailOptInReminders === "boolean"
+      ? { email_opt_in_reminders: parsed.data.emailOptInReminders }
+      : {}),
   };
 
   // Use user-scoped client when not impersonating so RLS also enforces self-only safe fields

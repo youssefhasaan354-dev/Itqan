@@ -28,6 +28,7 @@ interface ProfileClientProps {
     dailyGoalMinutes: number;
     preferredReciterId: string | null;
     hideNameOnCertificates: boolean;
+    emailOptInReminders?: boolean;
     avatarSignedUrl: string | null;
     birthYear?: number | null;
   };
@@ -73,6 +74,9 @@ export function ProfileClient({
   const [hideNameOnCertificates, setHideNameOnCertificates] = useState(
     initialProfile.hideNameOnCertificates
   );
+  const [emailOptInReminders, setEmailOptInReminders] = useState(
+    initialProfile.emailOptInReminders !== false
+  );
   const [avatarUrl, setAvatarUrl] = useState<string | null>(
     initialProfile.avatarSignedUrl
   );
@@ -95,6 +99,7 @@ export function ProfileClient({
         dailyGoalMinutes,
         preferredReciterId: preferredReciterId || null,
         hideNameOnCertificates,
+        emailOptInReminders,
       });
       setFeedback({
         type: res.ok ? "ok" : "err",
@@ -358,6 +363,18 @@ export function ProfileClient({
           <span>
             إخفاء اسمي من صفحة التحقق العامة للشهادات (يُعرض وصف عام بدلاً من
             الاسم الصريح)
+          </span>
+        </label>
+
+        <label className="flex cursor-pointer items-center gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-3.5 text-sm">
+          <input
+            type="checkbox"
+            checked={emailOptInReminders}
+            onChange={(e) => setEmailOptInReminders(e.target.checked)}
+          />
+          <span>
+            استلام رسائل التذكير بالورد اليومي والحلقات عبر البريد الإلكتروني
+            (يمكنك إلغاء الاشتراك في أي وقت)
           </span>
         </label>
 
