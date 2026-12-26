@@ -3619,8 +3619,33 @@ describe("Supabase RLS Security Suite", () => {
     let mediaRecAId: string | null = null;
     const recPathA = `${studentA.id}/rls-recit-${Date.now()}.webm`;
     let consentAId: string | null = null;
+    let createdSurah112Fixture = false;
 
     try {
+      // Fresh CI local DBs run migrations on an empty surahs table; seed surah 112 fixture if absent
+      const { data: existingSurah112 } = await adminService
+        .from("surahs")
+        .select("number")
+        .eq("number", 112)
+        .maybeSingle();
+      if (!existingSurah112) {
+        const { error: surahFixtureErr } = await adminService
+          .from("surahs")
+          .insert({
+            number: 112,
+            name_ar: "الإخلاص",
+            name_uthmani: "سورة الإخلاص",
+            name_en: "Al-Ikhlas",
+            revelation_place: "makkah",
+            ayah_count: 4,
+            bismillah_pre: true,
+            page_start: 604,
+            page_end: 604,
+          });
+        expect(surahFixtureErr).toBeNull();
+        createdSurah112Fixture = true;
+      }
+
       const webmBytes = new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, 0x9f, 0x42]);
       const { error: directBucketErr } = await studentA.client.storage
         .from("recitations")
@@ -3832,6 +3857,9 @@ describe("Supabase RLS Security Suite", () => {
         .catch(() => {});
       if (mediaRecAId) {
         await adminService.from("media_assets").delete().eq("id", mediaRecAId);
+      }
+      if (createdSurah112Fixture) {
+        await adminService.from("surahs").delete().eq("number", 112);
       }
     }
   });
