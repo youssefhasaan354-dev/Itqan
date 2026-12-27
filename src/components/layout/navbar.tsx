@@ -40,6 +40,11 @@ export async function Navbar({
     envReady && isVisibilityEnabled(siteConfig, "page_pricing");
   const showContact =
     envReady && isVisibilityEnabled(siteConfig, "page_contact");
+  const showAdmissions =
+    envReady && isVisibilityEnabled(siteConfig, "page_admissions");
+  const showLibrary =
+    envReady && isVisibilityEnabled(siteConfig, "page_library");
+  const showIjazah = envReady && isVisibilityEnabled(siteConfig, "page_ijazah");
   const showDashboard =
     envReady && isVisibilityEnabled(siteConfig, "page_student_dashboard");
   const showHifz =
@@ -57,6 +62,15 @@ export async function Navbar({
   if (showTeachers) navLinks.push({ href: "/teachers", label: t("teachers") });
   if (showPricing) navLinks.push({ href: "/pricing", label: t("pricing") });
   if (showAbout) navLinks.push({ href: "/about", label: t("about") });
+  if (showAdmissions) {
+    navLinks.push({ href: "/admissions", label: t("admissions") });
+  }
+  if (showLibrary) {
+    navLinks.push({ href: "/library", label: t("library") });
+  }
+  if (showIjazah) {
+    navLinks.push({ href: "/ijazah", label: t("ijazah") });
+  }
   if (showContact) navLinks.push({ href: "/contact", label: t("contact") });
   if (showSources) {
     navLinks.push({ href: "/quran-sources", label: t("quranSources") });

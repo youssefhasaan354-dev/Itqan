@@ -304,6 +304,23 @@ export default async function StudentDashboardPage() {
         siteConfig,
         "module_hifz_tracker"
       )}
+      academyLinks={[
+        ...(isVisibilityEnabled(siteConfig, "module_timetable")
+          ? [{ href: "/schedule", label: "الجدول الأكاديمي" }]
+          : []),
+        ...(isVisibilityEnabled(siteConfig, "module_assignments")
+          ? [{ href: "/assignments", label: "الواجبات والمتابعة" }]
+          : []),
+        ...(isVisibilityEnabled(siteConfig, "page_ijazah")
+          ? [{ href: "/ijazah", label: "الإجازة" }]
+          : []),
+        ...(isVisibilityEnabled(siteConfig, "module_support_tickets")
+          ? [{ href: "/support", label: "تذاكر الدعم" }]
+          : []),
+        ...(isVisibilityEnabled(siteConfig, "module_surveys")
+          ? [{ href: "/surveys", label: "الاستبيانات" }]
+          : []),
+      ]}
     />
   );
 }

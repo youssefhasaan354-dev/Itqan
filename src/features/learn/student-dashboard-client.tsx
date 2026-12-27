@@ -64,6 +64,7 @@ export function StudentDashboardClient({
   showNotificationsLink = false,
   showCertificatesLink = false,
   hifzTrackerEnabled = false,
+  academyLinks = [],
 }: {
   fullName: string;
   streakCount: number;
@@ -79,6 +80,7 @@ export function StudentDashboardClient({
   showNotificationsLink?: boolean;
   showCertificatesLink?: boolean;
   hifzTrackerEnabled?: boolean;
+  academyLinks?: Array<{ href: string; label: string }>;
 }) {
   const [dailyGoal, setDailyGoal] = useState(initialDailyGoalMinutes);
   const [goalInput, setGoalInput] = useState(String(initialDailyGoalMinutes));
@@ -147,6 +149,15 @@ export function StudentDashboardClient({
               الحفظ والمراجعة
             </Link>
           )}
+          {academyLinks.map((lnk) => (
+            <Link
+              key={lnk.href}
+              href={lnk.href}
+              className="rounded-full border border-[var(--border-subtle)] px-4 py-2 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--border-gold)]"
+            >
+              {lnk.label}
+            </Link>
+          ))}
           {liveSessionsEnabled && (
             <Link
               href="/sessions"
