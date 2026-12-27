@@ -5,6 +5,10 @@ import { getLocale, getMessages, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { Footer } from "@/components/layout/footer";
 import { ImpersonationBanner } from "@/components/layout/impersonation-banner";
+import {
+  MobileBottomNav,
+  type MobileBottomNavItem,
+} from "@/components/layout/mobile-bottom-nav";
 import { Navbar } from "@/components/layout/navbar";
 import { MotionProvider } from "@/components/providers/motion-provider";
 import { RouteTransitionShell } from "@/components/motion/sacred-motion";
@@ -144,6 +148,7 @@ export default async function RootLayout({
   const locale = await getLocale();
   const messages = await getMessages();
   const tCommon = await getTranslations("common");
+  const tNav = await getTranslations("nav");
   const envReady = isDatabaseEnvReady();
   const siteConfig = envReady ? await getSiteConfig() : DEFAULT_SITE_CONFIG;
 
@@ -166,6 +171,43 @@ export default async function RootLayout({
       .eq("user_id", authCtx.effectiveUser.userId)
       .eq("is_read", false);
     unreadNotificationsCount = count ?? 0;
+  }
+
+  const mobileNavItems: MobileBottomNavItem[] = [];
+  if (envReady) {
+    if (isVisibilityEnabled(siteConfig, "page_home")) {
+      mobileNavItems.push({ href: "/", label: tNav("home"), icon: "home" });
+    }
+    if (isVisibilityEnabled(siteConfig, "page_courses")) {
+      mobileNavItems.push({
+        href: "/courses",
+        label: tNav("courses"),
+        icon: "courses",
+      });
+    }
+    if (isVisibilityEnabled(siteConfig, "page_mushaf")) {
+      mobileNavItems.push({
+        href: "/mushaf",
+        label: "المصحف",
+        icon: "mushaf",
+      });
+    }
+    if (
+      isAuthenticated &&
+      isVisibilityEnabled(siteConfig, "page_student_dashboard")
+    ) {
+      mobileNavItems.push({
+        href: "/dashboard",
+        label: "لوحتي",
+        icon: "dashboard",
+      });
+    } else if (isVisibilityEnabled(siteConfig, "page_auth")) {
+      mobileNavItems.push({
+        href: "/login",
+        label: "دخول",
+        icon: "login",
+      });
+    }
   }
 
   return (
@@ -213,7 +255,10 @@ export default async function RootLayout({
                   <main id="main-content" className="flex-1">
                     <RouteTransitionShell>{children}</RouteTransitionShell>
                   </main>
-                  <Footer siteConfig={siteConfig} envReady={envReady} />
+                  <div className="pb-16 md:pb-0">
+                    <Footer siteConfig={siteConfig} envReady={envReady} />
+                  </div>
+                  <MobileBottomNav items={mobileNavItems} />
                 </MotionProvider>
               </PwaProvider>
             </QueryProvider>
