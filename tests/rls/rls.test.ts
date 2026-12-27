@@ -4632,4 +4632,163 @@ describe("Supabase RLS Security Suite", () => {
       }
     }
   });
+
+  it("Stage 2 (links-only): isolates broken_link_checks to admins and gates external lesson_resources behind enrollment", async () => {
+    const anonClient = makeClient();
+    let checkId = "";
+    let tmpTrackId = "";
+    let tmpCourseId = "";
+    let tmpModuleId = "";
+    let tmpLessonId = "";
+    let tmpResId = "";
+
+    try {
+      const { data: chk, error: chkErr } = await adminService
+        .from("broken_link_checks")
+        .insert({
+          source_table: "lessons",
+          source_id: "00000000-0000-0000-0000-000000000001",
+          source_title_ar: "درس اختباري",
+          field_name: "external_video_url",
+          url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+          provider: "youtube",
+          http_status: 404,
+          ok: false,
+          error_message: "404",
+        })
+        .select("id")
+        .single();
+      expect(chkErr).toBeNull();
+      checkId = chk!.id;
+
+      for (const actor of [anonClient, studentA.client, teacherA.client]) {
+        const { data: rows } = await actor
+          .from("broken_link_checks")
+          .select("id")
+          .eq("id", checkId);
+        expect(rows ?? []).toHaveLength(0);
+
+        const { error: writeErr } = await actor
+          .from("broken_link_checks")
+          .insert({
+            source_table: "lessons",
+            source_id: "00000000-0000-0000-0000-000000000002",
+            source_title_ar: "اختراق",
+            field_name: "external_video_url",
+            url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+          });
+        expect(writeErr).not.toBeNull();
+      }
+
+      const { data: admRows } = await adminUser.client
+        .from("broken_link_checks")
+        .select("id")
+        .eq("id", checkId);
+      expect(admRows ?? []).toHaveLength(1);
+
+      const { data: trk } = await adminService
+        .from("tracks")
+        .insert({
+          slug: `s2-links-${runTag}`,
+          title_ar: "مسار اختبار الروابط",
+          status: "published",
+        })
+        .select("id")
+        .single();
+      tmpTrackId = trk!.id;
+
+      const { data: crs } = await adminService
+        .from("courses")
+        .insert({
+          track_id: tmpTrackId,
+          teacher_id: teacherA.id,
+          slug: `s2-course-${runTag}`,
+          title_ar: "دورة اختبار الروابط",
+          status: "published",
+          is_free: false,
+          price_cents: 10000,
+        })
+        .select("id")
+        .single();
+      tmpCourseId = crs!.id;
+
+      const { data: mod } = await adminService
+        .from("modules")
+        .insert({
+          course_id: tmpCourseId,
+          title_ar: "وحدة ١",
+          sort_order: 1,
+        })
+        .select("id")
+        .single();
+      tmpModuleId = mod!.id;
+
+      const { data: les } = await adminService
+        .from("lessons")
+        .insert({
+          course_id: tmpCourseId,
+          module_id: tmpModuleId,
+          slug: `s2-lesson-${runTag}`,
+          title_ar: "درس محمي بروابط خارجية",
+          status: "published",
+          is_free_preview: false,
+          external_video_url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+          external_audio_url: "https://soundcloud.com/test/protected-track",
+        })
+        .select("id")
+        .single();
+      tmpLessonId = les!.id;
+
+      const { data: extRes, error: extResErr } = await adminService
+        .from("lesson_resources")
+        .insert({
+          lesson_id: tmpLessonId,
+          title_ar: "مذكرة محمية على Google Drive",
+          external_url:
+            "https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUv/view",
+          provider: "google_drive",
+          resource_kind: "document",
+        })
+        .select("id")
+        .single();
+      expect(extResErr).toBeNull();
+      tmpResId = extRes!.id;
+
+      // Unenrolled student A and anon must NOT see external protected resource link
+      const [{ data: stuRes }, { data: anonRes }] = await Promise.all([
+        studentA.client
+          .from("lesson_resources")
+          .select("id, external_url")
+          .eq("id", tmpResId),
+        anonClient
+          .from("lesson_resources")
+          .select("id, external_url")
+          .eq("id", tmpResId),
+      ]);
+      expect(stuRes ?? []).toHaveLength(0);
+      expect(anonRes ?? []).toHaveLength(0);
+    } finally {
+      if (tmpResId) {
+        await adminService.from("lesson_resources").delete().eq("id", tmpResId);
+      }
+      if (tmpLessonId) {
+        await adminService.from("lessons").delete().eq("id", tmpLessonId);
+      }
+      if (tmpModuleId) {
+        await adminService.from("modules").delete().eq("id", tmpModuleId);
+      }
+      if (tmpCourseId) {
+        await adminService.from("courses").delete().eq("id", tmpCourseId);
+      }
+      if (tmpTrackId) {
+        await adminService.from("tracks").delete().eq("id", tmpTrackId);
+      }
+      if (checkId) {
+        await adminService
+          .from("broken_link_checks")
+          .delete()
+          .eq("id", checkId);
+      }
+    }
+  });
 });

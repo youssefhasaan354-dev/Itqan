@@ -5,6 +5,7 @@ import {
   changeContentStatusSchema,
   courseFormSchema,
   lessonFormSchema,
+  lessonResourceFormSchema,
   moduleFormSchema,
   reorderContentItemsSchema,
   trackFormSchema,
@@ -12,6 +13,7 @@ import {
 import type { ActionResult } from "@/features/admin/rbac-actions";
 import { writeAuditLog } from "@/lib/audit";
 import { assertActionPermission } from "@/lib/auth/session";
+import { runDailyBrokenLinksCheck } from "@/lib/links/broken-link-checker";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import type { Json } from "@/lib/supabase/types";
 import { z } from "zod";
@@ -598,6 +600,7 @@ export async function upsertLessonAction(
       lesson_type: input.lessonType,
       content_html: input.contentHtml,
       external_video_url: input.externalVideoUrl || null,
+      external_audio_url: input.externalAudioUrl || null,
       audio_media_id: input.audioMediaId,
       duration_seconds: input.durationSeconds,
       is_free_preview: input.isFreePreview,
@@ -649,6 +652,7 @@ export async function upsertLessonAction(
     lesson_type: input.lessonType,
     content_html: input.contentHtml,
     external_video_url: input.externalVideoUrl || null,
+    external_audio_url: input.externalAudioUrl || null,
     audio_media_id: input.audioMediaId,
     duration_seconds: input.durationSeconds,
     is_free_preview: input.isFreePreview,
@@ -837,5 +841,135 @@ export async function reorderContentItemsAction(
   });
 
   revalidateContentRoutes();
-  return { ok: true, data: undefined, message: "تم حفظ الترتيب الجديد." };
+  return {
+    ok: true,
+    data: undefined,
+    message: "تم حفظ الترتيب الجديد.",
+  };
+}
+
+export async function addLessonExternalResourceAction(
+  rawInput: unknown
+): Promise<ActionResult<{ id: string }>> {
+  const auth = await assertActionPermission("courses.write");
+  if (!auth.ok) return { ok: false, error: auth.error };
+
+  const parsed = lessonResourceFormSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message ?? "بيانات المورد غير صالحة.",
+    };
+  }
+
+  const input = parsed.data;
+  const admin = createSupabaseAdminClient();
+
+  const { data: lesson } = await admin
+    .from("lessons")
+    .select("id")
+    .eq("id", input.lessonId)
+    .is("deleted_at", null)
+    .maybeSingle();
+
+  if (!lesson) {
+    return { ok: false, error: "الدرس غير موجود." };
+  }
+
+  const { data: created, error } = await admin
+    .from("lesson_resources")
+    .insert({
+      lesson_id: input.lessonId,
+      title_ar: input.titleAr,
+      external_url: input.externalUrl.url,
+      provider: input.externalUrl.provider,
+      resource_kind: input.resourceKind,
+      sort_order: input.sortOrder,
+    })
+    .select("*")
+    .single();
+
+  if (error || !created) {
+    return { ok: false, error: "تعذر إضافة الرابط الخارجي للدرس." };
+  }
+
+  await writeAuditLog({
+    actorId: auth.ctx.realUser.userId,
+    impersonatorId: auth.ctx.isImpersonating ? auth.ctx.realUser.userId : null,
+    action: "create",
+    entityType: "lesson_resources",
+    entityId: created.id,
+    afterData: created,
+  });
+
+  revalidateContentRoutes();
+  return {
+    ok: true,
+    data: { id: created.id },
+    message: "تمت إضافة الرابط الخارجي للدرس بنجاح.",
+  };
+}
+
+export async function deleteLessonResourceAction(
+  rawId: unknown
+): Promise<ActionResult> {
+  const auth = await assertActionPermission("courses.write");
+  if (!auth.ok) return { ok: false, error: auth.error };
+
+  const idParsed = z.string().uuid().safeParse(rawId);
+  if (!idParsed.success) return { ok: false, error: "معرّف المورد غير صالح." };
+
+  const admin = createSupabaseAdminClient();
+  const { data: beforeRow } = await admin
+    .from("lesson_resources")
+    .select("*")
+    .eq("id", idParsed.data)
+    .is("deleted_at", null)
+    .maybeSingle();
+
+  if (!beforeRow) return { ok: false, error: "المورد غير موجود." };
+
+  const deletedAt = new Date().toISOString();
+  const { error } = await admin
+    .from("lesson_resources")
+    .update({ deleted_at: deletedAt })
+    .eq("id", idParsed.data);
+
+  if (error) return { ok: false, error: "تعذر حذف المورد." };
+
+  await writeAuditLog({
+    actorId: auth.ctx.realUser.userId,
+    impersonatorId: auth.ctx.isImpersonating ? auth.ctx.realUser.userId : null,
+    action: "soft_delete",
+    entityType: "lesson_resources",
+    entityId: idParsed.data,
+    beforeData: beforeRow,
+    afterData: { deleted_at: deletedAt },
+  });
+
+  revalidateContentRoutes();
+  return { ok: true, data: undefined, message: "تم حذف المورد بنجاح." };
+}
+
+export async function runBrokenLinksCheckAction(): Promise<
+  ActionResult<{ checkedCount: number; brokenCount: number }>
+> {
+  const auth = await assertActionPermission("courses.write");
+  if (!auth.ok) return { ok: false, error: auth.error };
+
+  const summary = await runDailyBrokenLinksCheck({
+    actorId: auth.ctx.realUser.userId,
+  });
+
+  revalidatePath("/admin/content");
+  revalidatePath("/admin");
+
+  return {
+    ok: true,
+    data: {
+      checkedCount: summary.checkedCount,
+      brokenCount: summary.brokenCount,
+    },
+    message: `تم فحص ${summary.checkedCount} رابطاً — المعطل: ${summary.brokenCount}.`,
+  };
 }

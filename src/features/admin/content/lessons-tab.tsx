@@ -4,6 +4,8 @@ import {
   AlertTriangle,
   ArrowDown,
   ArrowUp,
+  ExternalLink,
+  Link2,
   Pencil,
   Trash2,
 } from "lucide-react";
@@ -12,10 +14,13 @@ import { useMemo, useState, useTransition } from "react";
 import { AdminAyahPicker } from "@/components/admin/admin-ayah-picker";
 import { EmptyState } from "@/components/shared/empty-state";
 import {
+  addLessonExternalResourceAction,
   deleteLessonAction,
+  deleteLessonResourceAction,
   upsertLessonAction,
 } from "@/features/admin/content-actions";
 import type { ContentStatusValue } from "@/features/admin/content-schemas";
+import { getExternalProviderLabelAr } from "@/lib/links/external-links";
 import {
   detectManualArabicQuranSnippet,
   formatAyahRefBadge,
@@ -25,8 +30,8 @@ import {
   STATUS_BADGE_MAP,
   swapOrderIds,
   type CourseItem,
+  type LessonExternalResourceItem,
   type LessonItem,
-  type MediaAssetItem,
   type ModuleItem,
   type NotifyContentResult,
 } from "./types";
@@ -35,7 +40,7 @@ interface LessonsTabProps {
   courses: CourseItem[];
   modules: ModuleItem[];
   lessons: LessonItem[];
-  lessonMediaAssets: MediaAssetItem[];
+  externalResources: LessonExternalResourceItem[];
   canWriteCourses: boolean;
   onStatusChange: (
     entity: "tracks" | "courses" | "lessons",
@@ -54,7 +59,7 @@ export function LessonsTab({
   courses,
   modules,
   lessons,
-  lessonMediaAssets,
+  externalResources,
   canWriteCourses,
   onStatusChange,
   onReorder,
@@ -82,7 +87,14 @@ export function LessonsTab({
     "video" | "audio" | "article" | "quiz"
   >("video");
   const [lessonExternalVideoUrl, setLessonExternalVideoUrl] = useState("");
+  const [lessonExternalAudioUrl, setLessonExternalAudioUrl] = useState("");
   const [lessonAudioMediaId, setLessonAudioMediaId] = useState("");
+  const [resLessonId, setResLessonId] = useState("");
+  const [resTitleAr, setResTitleAr] = useState("");
+  const [resExternalUrl, setResExternalUrl] = useState("");
+  const [resKind, setResKind] = useState<
+    "video" | "audio" | "document" | "meeting" | "group" | "link"
+  >("document");
   const [lessonContentHtml, setLessonContentHtml] = useState("");
   const [lessonDurationSec, setLessonDurationSec] = useState(0);
   const [lessonFreePreview, setLessonFreePreview] = useState(false);
@@ -115,6 +127,7 @@ export function LessonsTab({
     setLessonDescAr("");
     setLessonType("video");
     setLessonExternalVideoUrl("");
+    setLessonExternalAudioUrl("");
     setLessonAudioMediaId("");
     setLessonContentHtml("");
     setLessonDurationSec(0);
@@ -137,6 +150,7 @@ export function LessonsTab({
         descriptionAr: lessonDescAr,
         lessonType,
         externalVideoUrl: lessonExternalVideoUrl,
+        externalAudioUrl: lessonExternalAudioUrl,
         audioMediaId: lessonAudioMediaId || null,
         contentHtml: lessonContentHtml,
         durationSeconds: lessonDurationSec,
@@ -263,22 +277,24 @@ export function LessonsTab({
                 dir="ltr"
                 value={lessonExternalVideoUrl}
                 onChange={(e) => setLessonExternalVideoUrl(e.target.value)}
-                placeholder="رابط يوتيوب (youtube.com / youtu.be) أو معرّف الفيديو (١١ حرفاً)"
+                placeholder="رابط فيديو خارجي (YouTube أو Google Drive)"
                 className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-sm"
               />
-              <select
-                value={lessonAudioMediaId}
-                onChange={(e) => setLessonAudioMediaId(e.target.value)}
-                aria-label="ملف صوتي أو PDF من مكتبة الوسائط"
-                className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-sm"
-              >
-                <option value="">بدون ملف صوت/PDF مرفق</option>
-                {lessonMediaAssets.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.fileName} ({m.mimeType})
-                  </option>
-                ))}
-              </select>
+              <div className="space-y-1">
+                <input
+                  type="url"
+                  dir="ltr"
+                  value={lessonExternalAudioUrl}
+                  onChange={(e) => setLessonExternalAudioUrl(e.target.value)}
+                  placeholder="رابط صوت خارجي (SoundCloud / Google Drive / Telegram)"
+                  className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-sm"
+                />
+                {lessonAudioMediaId && (
+                  <p className="text-[11px] text-[var(--text-muted)]">
+                    مرتبط بملف صوتي سابق محفوظ (للقراءة فقط دون رفع جديد).
+                  </p>
+                )}
+              </div>
             </div>
 
             <div className="grid gap-3 sm:grid-cols-3">
@@ -455,6 +471,7 @@ export function LessonsTab({
                       setLessonDescAr(l.descriptionAr);
                       setLessonType(l.lessonType);
                       setLessonExternalVideoUrl(l.externalVideoUrl);
+                      setLessonExternalAudioUrl(l.externalAudioUrl);
                       setLessonAudioMediaId(l.audioMediaId ?? "");
                       setLessonContentHtml(l.contentHtml);
                       setLessonDurationSec(l.durationSeconds);
@@ -487,6 +504,163 @@ export function LessonsTab({
             </div>
           ))}
         </div>
+      )}
+
+      {canWriteCourses && filteredLessons.length > 0 && (
+        <section className="space-y-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-5">
+          <div className="flex items-center gap-2">
+            <Link2 className="h-4 w-4 text-[var(--accent-gold)]" />
+            <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
+              روابط مرفقات الدروس الخارجية (Google Drive / Telegram / SoundCloud
+              / Zoom / Meet / YouTube)
+            </h2>
+          </div>
+          <p className="text-xs text-[var(--text-muted)]">
+            تُقبَل روابط HTTPS من المنصات المعتمدة فقط، وتُعرَض للطلاب المسجلين فقط
+            (أو في المعاينة المجانية) بعد التحقق من الخادم.
+          </p>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const targetLessonId =
+                resLessonId || filteredLessons[0]?.id || "";
+              if (!targetLessonId) return;
+              startTransition(async () => {
+                clearFeedback();
+                const res = await addLessonExternalResourceAction({
+                  lessonId: targetLessonId,
+                  titleAr: resTitleAr,
+                  externalUrl: resExternalUrl,
+                  resourceKind: resKind,
+                  sortOrder: externalResources.filter(
+                    (r) => r.lessonId === targetLessonId
+                  ).length,
+                });
+                if (res.ok) {
+                  setResTitleAr("");
+                  setResExternalUrl("");
+                }
+                notifyResult(res);
+              });
+            }}
+            className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5"
+          >
+            <select
+              value={resLessonId || filteredLessons[0]?.id || ""}
+              onChange={(e) => setResLessonId(e.target.value)}
+              aria-label="الدرس المستهدف"
+              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-xs"
+            >
+              {filteredLessons.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.titleAr}
+                </option>
+              ))}
+            </select>
+            <input
+              type="text"
+              required
+              value={resTitleAr}
+              onChange={(e) => setResTitleAr(e.target.value)}
+              placeholder="عنوان المرفق (مثل: مذكرة التجويد)"
+              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-xs"
+            />
+            <input
+              type="url"
+              required
+              dir="ltr"
+              value={resExternalUrl}
+              onChange={(e) => setResExternalUrl(e.target.value)}
+              placeholder="https://drive.google.com/..."
+              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-xs"
+            />
+            <select
+              value={resKind}
+              onChange={(e) =>
+                setResKind(
+                  e.target.value as
+                    | "video"
+                    | "audio"
+                    | "document"
+                    | "meeting"
+                    | "group"
+                    | "link"
+                )
+              }
+              aria-label="نوع المرفق"
+              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-xs"
+            >
+              <option value="document">ملف / كتاب / مذكرة</option>
+              <option value="audio">تسجيل صوتي</option>
+              <option value="video">فيديو إضافي</option>
+              <option value="meeting">رابط لقاء</option>
+              <option value="group">مجموعة/قناة</option>
+              <option value="link">رابط عام</option>
+            </select>
+            <button
+              type="submit"
+              disabled={isPending}
+              className="rounded-xl bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] disabled:opacity-50"
+            >
+              إضافة الرابط
+            </button>
+          </form>
+
+          <div className="space-y-2">
+            {externalResources
+              .filter((r) => filteredLessons.some((l) => l.id === r.lessonId))
+              .map((r) => {
+                const owner = filteredLessons.find((l) => l.id === r.lessonId);
+                return (
+                  <div
+                    key={r.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-4 py-2.5 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-semibold text-[var(--text-primary)]">
+                        {r.titleAr}{" "}
+                        <span className="font-normal text-[var(--text-muted)]">
+                          — {owner?.titleAr} (
+                          {getExternalProviderLabelAr(r.provider)})
+                        </span>
+                      </p>
+                      <p
+                        dir="ltr"
+                        className="truncate font-mono text-[11px] text-[var(--text-muted)]"
+                      >
+                        {r.externalUrl}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <a
+                        href={r.externalUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-gold)] px-2.5 py-1 text-[11px] font-medium text-[var(--accent-gold)]"
+                      >
+                        <ExternalLink className="h-3 w-3" />
+                        <span>فتح</span>
+                      </a>
+                      <button
+                        type="button"
+                        disabled={isPending}
+                        onClick={() =>
+                          startTransition(async () => {
+                            const res = await deleteLessonResourceAction(r.id);
+                            notifyResult(res);
+                          })
+                        }
+                        className="inline-flex items-center gap-1 rounded-lg border border-red-500/30 px-2.5 py-1 text-[11px] text-red-600 dark:text-red-300"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                        <span>حذف</span>
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+          </div>
+        </section>
       )}
     </div>
   );

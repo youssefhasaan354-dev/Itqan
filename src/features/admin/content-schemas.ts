@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { normalizeExternalLink } from "@/lib/links/external-links";
 import { normalizeYouTubeSource } from "@/lib/media/youtube";
 import { ayahRefsArraySchema } from "@/lib/quran/refs";
 
@@ -105,6 +106,46 @@ const optionalYouTubeSourceSchema = z
     return parsed.data.canonicalWatchUrl;
   });
 
+const optionalExternalLinkSchema = z
+  .string()
+  .trim()
+  .transform((val, ctx) => {
+    if (!val) return "";
+    const parsed = normalizeExternalLink(val);
+    if (!parsed.ok) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: parsed.error,
+      });
+      return z.NEVER;
+    }
+    return parsed.data.url;
+  });
+
+export const lessonResourceFormSchema = z.object({
+  lessonId: z.string().uuid("معرّف الدرس غير صالح"),
+  titleAr: z.string().trim().min(2, "عنوان المورد مطلوب").max(160),
+  externalUrl: z
+    .string()
+    .trim()
+    .min(1, "الرابط الخارجي مطلوب")
+    .transform((val, ctx) => {
+      const parsed = normalizeExternalLink(val);
+      if (!parsed.ok) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: parsed.error,
+        });
+        return z.NEVER;
+      }
+      return parsed.data;
+    }),
+  resourceKind: z
+    .enum(["video", "audio", "document", "meeting", "group", "link"])
+    .default("link"),
+  sortOrder: z.coerce.number().int().min(0).max(9999).default(0),
+});
+
 export const lessonFormSchema = z.object({
   id: z.string().uuid().optional(),
   courseId: z.string().uuid("معرّف الدورة غير صالح"),
@@ -120,6 +161,7 @@ export const lessonFormSchema = z.object({
   lessonType: z.enum(["video", "audio", "article", "quiz"]).default("video"),
   contentHtml: z.string().trim().max(30000).optional().default(""),
   externalVideoUrl: optionalYouTubeSourceSchema.default(""),
+  externalAudioUrl: optionalExternalLinkSchema.default(""),
   audioMediaId: z.string().uuid().nullable().default(null),
   durationSeconds: z.coerce.number().int().min(0).max(86400).default(0),
   isFreePreview: z.boolean().default(false),

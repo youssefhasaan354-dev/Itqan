@@ -15,8 +15,10 @@ import { LessonsTab } from "./content/lessons-tab";
 import { MediaTab } from "./content/media-tab";
 import { TracksTab } from "./content/tracks-tab";
 import type {
+  BrokenLinkCheckItem,
   ContentFeedback,
   CourseItem,
+  LessonExternalResourceItem,
   LessonItem,
   MediaAssetItem,
   ModuleItem,
@@ -24,7 +26,9 @@ import type {
 } from "./content/types";
 
 export type {
+  BrokenLinkCheckItem,
   CourseItem,
+  LessonExternalResourceItem,
   LessonItem,
   MediaAssetItem,
   ModuleItem,
@@ -36,7 +40,9 @@ interface ContentLibraryClientProps {
   initialCourses: CourseItem[];
   initialModules: ModuleItem[];
   initialLessons: LessonItem[];
+  initialExternalResources: LessonExternalResourceItem[];
   initialMedia: MediaAssetItem[];
+  initialBrokenLinks: BrokenLinkCheckItem[];
   teachers: Array<{ id: string; label: string; isTeacher: boolean }>;
   canWriteCourses: boolean;
   canWriteMedia: boolean;
@@ -50,7 +56,9 @@ export function ContentLibraryClient({
   initialCourses,
   initialModules,
   initialLessons,
+  initialExternalResources,
   initialMedia,
+  initialBrokenLinks,
   teachers,
   canWriteCourses,
   canWriteMedia,
@@ -67,11 +75,6 @@ export function ContentLibraryClient({
       initialMedia.filter(
         (m) => m.bucket === "public-assets" && m.mimeType.startsWith("image/")
       ),
-    [initialMedia]
-  );
-
-  const lessonMediaAssets = useMemo(
-    () => initialMedia.filter((m) => m.bucket === "lesson-media"),
     [initialMedia]
   );
 
@@ -199,7 +202,7 @@ export function ContentLibraryClient({
           courses={initialCourses}
           modules={initialModules}
           lessons={initialLessons}
-          lessonMediaAssets={lessonMediaAssets}
+          externalResources={initialExternalResources}
           canWriteCourses={canWriteCourses}
           onStatusChange={handleStatusChange}
           onReorder={handleReorder}
@@ -211,7 +214,9 @@ export function ContentLibraryClient({
       {activeTab === "media" && (
         <MediaTab
           mediaAssets={initialMedia}
+          brokenLinks={initialBrokenLinks}
           canWriteMedia={canWriteMedia}
+          canWriteCourses={canWriteCourses}
           numeralStyle={numeralStyle}
           setFeedback={setFeedback}
           notifyResult={notifyResult}

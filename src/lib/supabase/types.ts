@@ -1024,6 +1024,7 @@ export type Database = {
           ayah_refs: Json;
           video_media_id: string | null;
           external_video_url: string | null;
+          external_audio_url: string | null;
           audio_media_id: string | null;
           duration_seconds: number;
           is_free_preview: boolean;
@@ -1046,6 +1047,7 @@ export type Database = {
           ayah_refs?: Json;
           video_media_id?: string | null;
           external_video_url?: string | null;
+          external_audio_url?: string | null;
           audio_media_id?: string | null;
           duration_seconds?: number;
           is_free_preview?: boolean;
@@ -1064,6 +1066,7 @@ export type Database = {
           ayah_refs?: Json;
           video_media_id?: string | null;
           external_video_url?: string | null;
+          external_audio_url?: string | null;
           audio_media_id?: string | null;
           duration_seconds?: number;
           is_free_preview?: boolean;
@@ -1078,7 +1081,10 @@ export type Database = {
           id: string;
           lesson_id: string;
           title_ar: string;
-          media_id: string;
+          media_id: string | null;
+          external_url: string | null;
+          provider: string | null;
+          resource_kind: string;
           sort_order: number;
           created_at: string;
           deleted_at: string | null;
@@ -1087,12 +1093,18 @@ export type Database = {
           id?: string;
           lesson_id: string;
           title_ar: string;
-          media_id: string;
+          media_id?: string | null;
+          external_url?: string | null;
+          provider?: string | null;
+          resource_kind?: string;
           sort_order?: number;
         };
         Update: {
           title_ar?: string;
-          media_id?: string;
+          media_id?: string | null;
+          external_url?: string | null;
+          provider?: string | null;
+          resource_kind?: string;
           sort_order?: number;
           deleted_at?: string | null;
         };
@@ -2899,6 +2911,41 @@ export type Database = {
           surah_number?: number | null;
           first_word_id?: number | null;
           last_word_id?: number | null;
+        };
+        Relationships: [];
+      };
+      broken_link_checks: {
+        Row: {
+          id: string;
+          source_table: string;
+          source_id: string;
+          source_title_ar: string;
+          field_name: string;
+          url: string;
+          provider: string | null;
+          http_status: number | null;
+          ok: boolean;
+          error_message: string | null;
+          checked_at: string;
+        };
+        Insert: {
+          id?: string;
+          source_table: string;
+          source_id: string;
+          source_title_ar: string;
+          field_name: string;
+          url: string;
+          provider?: string | null;
+          http_status?: number | null;
+          ok?: boolean;
+          error_message?: string | null;
+          checked_at?: string;
+        };
+        Update: {
+          http_status?: number | null;
+          ok?: boolean;
+          error_message?: string | null;
+          checked_at?: string;
         };
         Relationships: [];
       };

@@ -54,12 +54,36 @@ export interface LessonItem {
   lessonType: "video" | "audio" | "article" | "quiz";
   contentHtml: string;
   externalVideoUrl: string;
+  externalAudioUrl: string;
   audioMediaId: string | null;
   durationSeconds: number;
   isFreePreview: boolean;
   ayahRefs: AyahReference[];
   sortOrder: number;
   status: ContentStatusValue;
+}
+
+export interface LessonExternalResourceItem {
+  id: string;
+  lessonId: string;
+  titleAr: string;
+  externalUrl: string;
+  provider: string;
+  resourceKind: string;
+  sortOrder: number;
+}
+
+export interface BrokenLinkCheckItem {
+  id: string;
+  sourceTable: string;
+  sourceTitleAr: string;
+  fieldName: string;
+  url: string;
+  provider: string | null;
+  httpStatus: number | null;
+  ok: boolean;
+  errorMessage: string | null;
+  checkedAt: string;
 }
 
 export interface MediaAssetItem {

@@ -45,10 +45,13 @@ export interface SyllabusLessonLink {
 
 export interface LessonResourceItem {
   id: string;
-  mediaId: string;
+  mediaId: string | null;
   titleAr: string;
   mimeType: string;
   sizeBytes: number;
+  externalUrl?: string | null;
+  providerLabelAr?: string | null;
+  embedUrl?: string | null;
 }
 
 const SPEED_OPTIONS = [0.75, 1, 1.25, 1.5, 1.75, 2];
@@ -82,6 +85,7 @@ export function LessonPlayerClient({
     sanitizedHtml: string;
     videoMediaId: string | null;
     audioMediaId: string | null;
+    externalAudioUrl?: { url: string; providerLabelAr: string } | null;
     durationSeconds: number;
     isFreePreview: boolean;
   };
@@ -438,7 +442,30 @@ export function LessonPlayerClient({
           </div>
         )}
 
-        {/* Audio Player (if lesson has audioMediaId) */}
+        {/* External Audio Link (Links-Only Hub) */}
+        {!lesson.audioMediaId && lesson.externalAudioUrl && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4 text-xs">
+            <div>
+              <p className="font-semibold text-[var(--accent-gold)]">
+                التسجيل الصوتي للدرس
+              </p>
+              <p className="mt-0.5 text-[var(--text-muted)]">
+                مستضاف خارجياً على {lesson.externalAudioUrl.providerLabelAr}
+              </p>
+            </div>
+            <a
+              href={lesson.externalAudioUrl.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent-primary)] px-4 py-2 font-semibold text-[var(--accent-primary-fg)]"
+            >
+              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>فتح في التطبيق</span>
+            </a>
+          </div>
+        )}
+
+        {/* Audio Player (if lesson has legacy audioMediaId) */}
         {lesson.audioMediaId && (
           <div className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -517,37 +544,69 @@ export function LessonPlayerClient({
               />
               <span>المرفقات والملفات التعليمية</span>
             </h2>
-            <div className="space-y-2">
+            <div className="space-y-3">
               {resources.map((res) => (
                 <div
                   key={res.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-4 py-3 text-xs"
+                  className="space-y-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-4 py-3 text-xs"
                 >
-                  <div>
-                    <p className="font-semibold text-[var(--text-primary)]">
-                      {res.titleAr}
-                    </p>
-                    <p className="text-[11px] text-[var(--text-muted)]">
-                      {res.mimeType} •{" "}
-                      {formatDigits(
-                        Math.max(1, Math.round(res.sizeBytes / 1024))
-                      )}{" "}
-                      ك.ب
-                    </p>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <p className="font-semibold text-[var(--text-primary)]">
+                        {res.titleAr}
+                      </p>
+                      <p className="text-[11px] text-[var(--text-muted)]">
+                        {res.externalUrl
+                          ? `رابط خارجي (${res.providerLabelAr ?? res.mimeType})`
+                          : `${res.mimeType} • ${formatDigits(
+                              Math.max(1, Math.round(res.sizeBytes / 1024))
+                            )} ك.ب`}
+                      </p>
+                    </div>
+                    {res.externalUrl ? (
+                      <a
+                        href={res.externalUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-gold)] px-3 py-1.5 font-semibold text-[var(--accent-gold)]"
+                      >
+                        <ExternalLink
+                          className="h-3.5 w-3.5"
+                          aria-hidden="true"
+                        />
+                        <span>فتح في التطبيق</span>
+                      </a>
+                    ) : (
+                      res.mediaId && (
+                        <button
+                          type="button"
+                          disabled={resourceLoadingId === res.mediaId}
+                          onClick={() => void openResource(res.mediaId!)}
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-gold)] px-3 py-1.5 font-semibold text-[var(--accent-gold)]"
+                        >
+                          <Download
+                            className="h-3.5 w-3.5"
+                            aria-hidden="true"
+                          />
+                          <span>
+                            {resourceLoadingId === res.mediaId
+                              ? "جارٍ التجهيز..."
+                              : "عرض / تحميل"}
+                          </span>
+                        </button>
+                      )
+                    )}
                   </div>
-                  <button
-                    type="button"
-                    disabled={resourceLoadingId === res.mediaId}
-                    onClick={() => void openResource(res.mediaId)}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-gold)] px-3 py-1.5 font-semibold text-[var(--accent-gold)]"
-                  >
-                    <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>
-                      {resourceLoadingId === res.mediaId
-                        ? "جارٍ التجهيز..."
-                        : "عرض / تحميل"}
-                    </span>
-                  </button>
+                  {res.embedUrl && (
+                    <iframe
+                      src={res.embedUrl}
+                      title={res.titleAr}
+                      loading="lazy"
+                      sandbox="allow-scripts allow-same-origin allow-presentation"
+                      referrerPolicy="no-referrer"
+                      className="h-72 w-full rounded-lg border border-[var(--border-subtle)]"
+                    />
+                  )}
                 </div>
               ))}
             </div>
