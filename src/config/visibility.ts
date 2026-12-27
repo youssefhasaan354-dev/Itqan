@@ -22,6 +22,7 @@ export type VisibilityKey =
   | "page_admissions"
   | "page_library"
   | "page_ijazah"
+  | "page_parent_portal"
   | "home_about"
   | "home_what_you_study"
   | "home_how_it_works"
@@ -70,6 +71,7 @@ export const LAUNCH_MODE_VISIBILITY_DEFAULTS: VisibilityRegistry = {
   page_admissions: false,
   page_library: false,
   page_ijazah: false,
+  page_parent_portal: false,
   home_about: true,
   home_what_you_study: true,
   home_how_it_works: true,
@@ -368,6 +370,14 @@ export const VISIBILITY_DEFINITIONS: VisibilityItemDefinition[] = [
     groupLabelAr: "الصفحات العامة",
     labelAr: "طلبات والتحقق من الإجازة (/ijazah)",
     descriptionAr: "تقديم طلبات الإجازة والتحقق العام برمز عشوائي آمن.",
+  },
+  {
+    key: "page_parent_portal",
+    group: "pages",
+    groupLabelAr: "الصفحات العامة",
+    labelAr: "بوابة ولي الأمر (/parent)",
+    descriptionAr:
+      "عرض للقراءة فقط لحضور وواجبات وحفظ وإعلانات ورسوم الأبناء المرتبطين بموافقة الإدارة أو رمز دعوة.",
   },
   {
     key: "module_halaqat",

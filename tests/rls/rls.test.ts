@@ -5008,4 +5008,94 @@ describe("Supabase RLS Security Suite", () => {
       }
     }
   });
+
+  it("Parent Account (0046): blocks self-claim, isolates child data strictly to approved linked parents, and revokes access immediately", async () => {
+    let linkId = "";
+    let attId = "";
+    let halaqaId = "";
+
+    try {
+      // 1) Parent (teacherA used as throwaway non-child user) CANNOT self-claim link to studentB
+      const { error: selfClaimErr } = await teacherA.client
+        .from("parent_child_links")
+        .insert({
+          parent_id: teacherA.id,
+          child_id: studentB.id,
+          status: "approved",
+        });
+      expect(selfClaimErr).not.toBeNull();
+
+      // Create private child data for studentB
+      const { data: hal } = await adminService
+        .from("halaqat")
+        .insert({
+          slug: `par-hal-${runTag}`,
+          title_ar: "حلقة اختبار ولي الأمر",
+          status: "published",
+        })
+        .select("id")
+        .single();
+      halaqaId = hal!.id;
+
+      const { data: att } = await adminService
+        .from("halaqa_attendance")
+        .insert({
+          halaqa_id: halaqaId,
+          session_date: "2026-12-27",
+          user_id: studentB.id,
+          status: "present",
+        })
+        .select("id")
+        .single();
+      attId = att!.id;
+
+      // 2) Before approval: studentA (unlinked parent) CANNOT read studentB attendance
+      const { data: beforeRead } = await studentA.client
+        .from("halaqa_attendance")
+        .select("id")
+        .eq("id", attId);
+      expect(beforeRead ?? []).toHaveLength(0);
+
+      // 3) Admin approves link studentA -> studentB
+      const { data: link } = await adminService
+        .from("parent_child_links")
+        .insert({
+          parent_id: studentA.id,
+          child_id: studentB.id,
+          status: "approved",
+          approved_at: new Date().toISOString(),
+        })
+        .select("id")
+        .single();
+      linkId = link!.id;
+
+      const { data: approvedRead } = await studentA.client
+        .from("halaqa_attendance")
+        .select("id")
+        .eq("id", attId);
+      expect(approvedRead ?? []).toHaveLength(1);
+
+      // 4) After revoke: studentA immediately loses read access
+      await adminService
+        .from("parent_child_links")
+        .update({ status: "revoked", revoked_at: new Date().toISOString() })
+        .eq("id", linkId);
+
+      const { data: revokedRead } = await studentA.client
+        .from("halaqa_attendance")
+        .select("id")
+        .eq("id", attId);
+      expect(revokedRead ?? []).toHaveLength(0);
+    } finally {
+      if (attId) {
+        await adminService.from("halaqa_attendance").delete().eq("id", attId);
+      }
+      if (halaqaId) {
+        await adminService.from("halaqat").delete().eq("id", halaqaId);
+      }
+      if (linkId) {
+        await adminService.from("parent_child_links").delete().eq("id", linkId);
+      }
+    }
+  });
 });
