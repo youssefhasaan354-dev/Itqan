@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -635,9 +636,12 @@ export function UsersRolesClient({
                     return (
                       <tr key={user.id} className="align-middle">
                         <td className="sticky start-0 z-10 bg-[var(--bg-elevated)] px-4 py-3">
-                          <p className="font-semibold text-[var(--text-primary)]">
+                          <Link
+                            href={`/admin/users/${user.id}`}
+                            className="font-semibold text-[var(--text-primary)] underline-offset-2 hover:text-[var(--accent-gold)] hover:underline"
+                          >
                             {user.fullName || "—"}
-                          </p>
+                          </Link>
                           <p
                             dir="ltr"
                             className="text-end text-xs text-[var(--text-muted)] sm:text-start"

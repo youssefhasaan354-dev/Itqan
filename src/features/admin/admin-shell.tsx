@@ -11,6 +11,7 @@ import {
   CreditCard,
   FileClock,
   FileText,
+  GraduationCap,
   LayoutDashboard,
   Mail,
   Menu,
@@ -42,6 +43,7 @@ interface NavItem {
   href: string;
   labelKey:
     | "overview"
+    | "academy"
     | "mushafEditions"
     | "recitersAudio"
     | "content"
@@ -63,6 +65,11 @@ interface NavItem {
 
 const ADMIN_NAV_ITEMS: NavItem[] = [
   { href: "/admin", labelKey: "overview", icon: LayoutDashboard },
+  {
+    href: "/admin/academy",
+    labelKey: "academy",
+    icon: GraduationCap,
+  },
   {
     href: "/admin/mushaf",
     labelKey: "mushafEditions",
