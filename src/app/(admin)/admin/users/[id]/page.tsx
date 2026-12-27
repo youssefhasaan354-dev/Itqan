@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, Award, BookOpen, ShieldCheck, Users } from "lucide-react";
+import { ParentLinksAdminPanel } from "@/features/admin/parent-links-panel";
 import { formatCairoDate } from "@/lib/academy/timezone";
 import { requireAdminPageAccess } from "@/lib/auth/session";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -31,6 +32,7 @@ export default async function AdminUserDetailPage({
     ijazahRes,
     membershipsRes,
     attendanceRes,
+    parentLinksRes,
     teacherHalaqatRes,
     teacherSessionsRes,
   ] = await Promise.all([
@@ -59,6 +61,10 @@ export default async function AdminUserDetailPage({
       .select("halaqa_id, status, joined_at")
       .eq("user_id", id),
     admin.from("halaqa_attendance").select("status").eq("user_id", id),
+    admin
+      .from("parent_child_links")
+      .select("id, parent_id, status")
+      .eq("child_id", id),
     profile.is_teacher
       ? admin
           .from("halaqat")
@@ -233,6 +239,8 @@ export default async function AdminUserDetailPage({
           </div>
         )}
       </section>
+
+      <ParentLinksAdminPanel childId={id} links={parentLinksRes.data ?? []} />
 
       {profile.is_teacher && (
         <section className="space-y-3 rounded-2xl border border-[var(--border-gold)] bg-[var(--bg-elevated)] p-5">

@@ -3415,6 +3415,70 @@ export type Database = {
         };
         Relationships: [];
       };
+      parent_child_links: {
+        Row: {
+          id: string;
+          parent_id: string;
+          child_id: string;
+          status: "pending" | "approved" | "revoked";
+          approved_by: string | null;
+          approved_at: string | null;
+          revoked_by: string | null;
+          revoked_at: string | null;
+          notes: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          parent_id: string;
+          child_id: string;
+          status?: "pending" | "approved" | "revoked";
+          approved_by?: string | null;
+          approved_at?: string | null;
+          revoked_by?: string | null;
+          revoked_at?: string | null;
+          notes?: string | null;
+        };
+        Update: {
+          status?: "pending" | "approved" | "revoked";
+          approved_by?: string | null;
+          approved_at?: string | null;
+          revoked_by?: string | null;
+          revoked_at?: string | null;
+          notes?: string | null;
+        };
+        Relationships: [];
+      };
+      parent_invite_codes: {
+        Row: {
+          id: string;
+          child_id: string;
+          code_hash: string;
+          created_by: string | null;
+          used_by: string | null;
+          used_at: string | null;
+          expires_at: string;
+          revoked_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          child_id: string;
+          code_hash: string;
+          created_by?: string | null;
+          used_by?: string | null;
+          used_at?: string | null;
+          expires_at: string;
+          revoked_at?: string | null;
+        };
+        Update: {
+          used_by?: string | null;
+          used_at?: string | null;
+          revoked_at?: string | null;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       public_site_settings_view: {

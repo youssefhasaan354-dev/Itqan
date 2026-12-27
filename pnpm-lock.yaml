@@ -22,6 +22,9 @@ importers:
       "@tanstack/react-query":
         specifier: ^5.71.1
         version: 5.108.4(@types/react@19.3.3)(react@19.3.1)
+      adhan:
+        specifier: ^4.4.6
+        version: 4.4.6
       clsx:
         specifier: ^2.1.1
         version: 2.1.1
@@ -2359,6 +2362,12 @@ packages:
       }
     engines: { node: ">=0.4.0" }
     hasBin: true
+
+  adhan@4.4.6:
+    resolution:
+      {
+        integrity: sha512-cpLLcr6qxx+mLc6jgSXJwAAHxDFrhXhVLuzRbZPrpQKIEpJw+0LcfG6u9WEjq66kcTX/2sCkI3VztgRoUXBnFg==,
+      }
 
   ajv@6.15.0:
     resolution:
@@ -6417,6 +6426,8 @@ snapshots:
       acorn: 8.19.0
 
   acorn@8.19.0: {}
+
+  adhan@4.4.6: {}
 
   ajv@6.15.0:
     dependencies:
