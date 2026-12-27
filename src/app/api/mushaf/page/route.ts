@@ -2,9 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { isDatabaseEnvReady } from "@/config/public-env";
 import { isVisibilityEnabled } from "@/config/site";
-import { hashClientIpFromRequest } from "@/lib/quran/audio-security";
 import { getMushafPageData } from "@/lib/quran/mushaf";
-import { consumeRateLimit } from "@/lib/security/rate-limit";
 import { getSiteConfig } from "@/lib/supabase/site-settings";
 
 const querySchema = z.object({
@@ -25,18 +23,6 @@ export async function GET(request: Request) {
     return NextResponse.json(
       { error: "المصحف غير مفعّل حالياً." },
       { status: 404 }
-    );
-  }
-
-  const rl = await consumeRateLimit({
-    bucketKey: `mushaf-page:${hashClientIpFromRequest(request)}`,
-    limit: 180,
-    windowSeconds: 600,
-  });
-  if (!rl.allowed) {
-    return NextResponse.json(
-      { error: "تجاوزت الحد المسموح مؤقتاً." },
-      { status: 429 }
     );
   }
 
@@ -69,7 +55,8 @@ export async function GET(request: Request) {
     },
     {
       headers: {
-        "Cache-Control": "public, max-age=300, stale-while-revalidate=86400",
+        "Cache-Control":
+          "public, max-age=86400, s-maxage=604800, stale-while-revalidate=2592000",
         "X-Athar-Cacheable": "public",
       },
     }

@@ -70,6 +70,13 @@ interface MushafPageSurfaceProps {
   onCenterTapToggleImmersive: () => void;
   onLoadNextContinuousPage?: () => void;
   onTouchSwipePrevOrNext: (dx: number, dy: number, dt: number) => boolean;
+  onDragProgress?: (
+    dx: number,
+    dy: number,
+    width: number,
+    phase: "move" | "end" | "cancel",
+    dt?: number
+  ) => boolean;
   studyToolsEnabled?: boolean;
   highlightedWordRef?: { verseKey: string; wordNumber: number } | null;
   onOpenSurahInfo?: (surahNumber: number) => void;
@@ -116,14 +123,19 @@ export function MushafPageSurface({
   onCenterTapToggleImmersive,
   onLoadNextContinuousPage,
   onTouchSwipePrevOrNext,
+  onDragProgress,
   studyToolsEnabled = false,
   highlightedWordRef = null,
   onOpenSurahInfo,
   onLongPressWord,
 }: MushafPageSurfaceProps) {
-  const touchStartRef = useRef<{ x: number; y: number; time: number } | null>(
-    null
-  );
+  const touchStartRef = useRef<{
+    x: number;
+    y: number;
+    time: number;
+    width: number;
+    lockedAxis: "h" | "v" | null;
+  } | null>(null);
   const suppressClickUntilRef = useRef(0);
   const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const outerBoxRef = useRef<HTMLDivElement | null>(null);
@@ -279,21 +291,40 @@ export function MushafPageSurface({
       onTouchStart={(e) => {
         const touch = e.touches[0];
         if (!touch) return;
+        const rect = e.currentTarget.getBoundingClientRect();
         touchStartRef.current = {
           x: touch.clientX,
           y: touch.clientY,
           time: Date.now(),
+          width: rect.width || 360,
+          lockedAxis: null,
         };
       }}
       onTouchMove={(e) => {
         const start = touchStartRef.current;
         const touch = e.touches[0];
         if (!start || !touch) return;
-        if (
-          Math.abs(touch.clientX - start.x) > 14 ||
-          Math.abs(touch.clientY - start.y) > 14
-        ) {
+        const dx = touch.clientX - start.x;
+        const dy = touch.clientY - start.y;
+        if (Math.abs(dx) > 14 || Math.abs(dy) > 14) {
           clearLongPressTimer();
+        }
+        if (
+          start.lockedAxis === null &&
+          (Math.abs(dx) > 10 || Math.abs(dy) > 10)
+        ) {
+          start.lockedAxis = Math.abs(dx) >= Math.abs(dy) ? "h" : "v";
+        }
+        if (start.lockedAxis === "h" && onDragProgress && isPrimaryPage) {
+          onDragProgress(dx, dy, start.width, "move");
+        }
+      }}
+      onTouchCancel={() => {
+        clearLongPressTimer();
+        const start = touchStartRef.current;
+        touchStartRef.current = null;
+        if (start?.lockedAxis === "h" && onDragProgress && isPrimaryPage) {
+          onDragProgress(0, 0, start.width, "cancel");
         }
       }}
       onTouchEnd={(e) => {
@@ -307,7 +338,22 @@ export function MushafPageSurface({
         const dx = touch.clientX - start.x;
         const dy = touch.clientY - start.y;
         const dt = Date.now() - start.time;
+        const width = start.width;
+        const wasHorizontal = start.lockedAxis === "h";
         touchStartRef.current = null;
+
+        if (
+          onDragProgress &&
+          isPrimaryPage &&
+          (wasHorizontal || Math.abs(dx) >= 45)
+        ) {
+          const handledDrag = onDragProgress(dx, dy, width, "end", dt);
+          if (handledDrag) {
+            suppressClickUntilRef.current = Date.now() + 450;
+          }
+          return;
+        }
+
         const handledSwipe = onTouchSwipePrevOrNext(dx, dy, dt);
         if (handledSwipe) {
           suppressClickUntilRef.current = Date.now() + 450;

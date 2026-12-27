@@ -68,6 +68,13 @@ import {
 } from "@/lib/pwa/offline-packs";
 import { CANONICAL_PAGE_COUNT } from "@/lib/quran/canonical";
 import {
+  fetchAndCacheMushafPage,
+  getBookPreloadWindow,
+  getCachedMushafPage,
+  seedMushafPageCache,
+  type MushafPagePayload,
+} from "@/lib/quran/page-cache";
+import {
   getNeighborPagesForPreload,
   getPageFontFamilyName,
   loadPageFont,
@@ -172,9 +179,9 @@ const FONT_SIZE_STEPS = [
 ] as const;
 
 export function MushafReaderClient({
-  page,
-  ayahs,
-  madaniLines,
+  page: initialPage,
+  ayahs: initialAyahs,
+  madaniLines: initialMadaniLines,
   initialCompanionPage = null,
   pageFontBaseUrl = null,
   khatmaEnabled = false,
@@ -206,6 +213,57 @@ export function MushafReaderClient({
   const [isNavPending, startNavTransition] = useTransition();
   const [isMutPending, startMutTransition] = useTransition();
 
+  // Client-side book paging state (seeded synchronously from SSR — zero flash/navigation)
+  const [page, setPage] = useState(initialPage);
+  const [ayahs, setAyahs] = useState<MushafAyahRecord[]>(initialAyahs);
+  const [madaniLines, setMadaniLines] =
+    useState<MadaniLineSlot[]>(initialMadaniLines);
+  const [companionPage, setCompanionPage] =
+    useState<MushafCompanionPage | null>(initialCompanionPage);
+  const [activeHighlightVerseKey, setActiveHighlightVerseKey] = useState<
+    string | null
+  >(highlightVerseKey);
+  const [turnNonce, setTurnNonce] = useState(0);
+  const [dragState, setDragState] = useState<{
+    active: boolean;
+    dx: number;
+    settling: boolean;
+    targetPage: number | null;
+    dir: "next" | "prev" | "snap" | null;
+  }>({ active: false, dx: 0, settling: false, targetPage: null, dir: null });
+  const settleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const latestReqIdRef = useRef(0);
+
+  // Sync SSR props only when switching riwaya/edition route
+  useEffect(() => {
+    seedMushafPageCache(activeEdition.slug, {
+      page: initialPage,
+      ayahs: initialAyahs,
+      madaniLines: initialMadaniLines,
+    });
+    if (initialCompanionPage) {
+      seedMushafPageCache(activeEdition.slug, initialCompanionPage);
+    }
+    setPage(initialPage);
+    setAyahs(initialAyahs);
+    setMadaniLines(initialMadaniLines);
+    setCompanionPage(initialCompanionPage);
+    setActiveHighlightVerseKey(highlightVerseKey);
+  }, [
+    activeEdition.slug,
+    highlightVerseKey,
+    initialAyahs,
+    initialCompanionPage,
+    initialMadaniLines,
+    initialPage,
+  ]);
+
+  useEffect(() => {
+    return () => {
+      if (settleTimerRef.current) clearTimeout(settleTimerRef.current);
+    };
+  }, []);
+
   const [tajweedEnabled, setTajweedEnabled] = useState(false);
   const [showLegend, setShowLegend] = useState(false);
   const [fontIdx, setFontIdx] = useState(1);
@@ -215,10 +273,10 @@ export function MushafReaderClient({
   const madaniFrameRef = useRef<HTMLDivElement | null>(null);
   const [selectedAyahId, setSelectedAyahId] = useState<number | null>(() => {
     if (highlightVerseKey) {
-      const found = ayahs.find((a) => a.verseKey === highlightVerseKey);
+      const found = initialAyahs.find((a) => a.verseKey === highlightVerseKey);
       if (found) return found.id;
     }
-    return ayahs[0]?.id ?? null;
+    return initialAyahs[0]?.id ?? null;
   });
 
   const [activeAudioAyahId, setActiveAudioAyahId] = useState<number | null>(
@@ -338,15 +396,6 @@ export function MushafReaderClient({
   }, []);
 
   useEffect(() => {
-    try {
-      const savedDir = sessionStorage.getItem("athar-mushaf-turn-dir");
-      if (savedDir === "next" || savedDir === "prev") {
-        setTurnDirection(savedDir);
-        sessionStorage.removeItem("athar-mushaf-turn-dir");
-      }
-    } catch {
-      // Ignore storage access errors
-    }
     setPageInput(String(page));
     setSliderPreviewPage(null);
     setExtraContinuousAyahs([]);
@@ -355,13 +404,13 @@ export function MushafReaderClient({
     setRevealedAyahIds([]);
     setMemFromAyahId(ayahs[0]?.id ?? 1);
     setMemToAyahId(ayahs[ayahs.length - 1]?.id ?? 1);
-    if (highlightVerseKey) {
-      const matched = ayahs.find((a) => a.verseKey === highlightVerseKey);
+    if (activeHighlightVerseKey) {
+      const matched = ayahs.find((a) => a.verseKey === activeHighlightVerseKey);
       if (matched) setSelectedAyahId(matched.id);
     } else if (ayahs[0]) {
       setSelectedAyahId(ayahs[0].id);
     }
-  }, [ayahs, highlightVerseKey, page]);
+  }, [activeHighlightVerseKey, ayahs, page]);
 
   // Load persisted Mushaf preferences & optional offline fallback if live query fails
   useEffect(() => {
@@ -548,41 +597,126 @@ export function MushafReaderClient({
 
   const totalPages = activeEdition.pagesCount || CANONICAL_PAGE_COUNT;
 
-  // Lazy-load per-page glyph fonts for active page + 2 neighbors (when configured)
+  // Seed & preload data + per-page glyph fonts for [page - 2 .. page + 2] (+ companion)
   useEffect(() => {
-    if (!pageFontBaseUrl) return;
     let active = true;
-    const targets = new Set<number>(
-      getNeighborPagesForPreload(page, totalPages)
+    const dataTargets = new Set<number>(
+      getBookPreloadWindow(page, totalPages, 2)
     );
-    if (initialCompanionPage) {
-      for (const np of getNeighborPagesForPreload(
-        initialCompanionPage.page,
-        totalPages
-      )) {
-        targets.add(np);
+    const companionNum =
+      page % 2 === 1
+        ? page + 1 <= totalPages
+          ? page + 1
+          : null
+        : page - 1 >= 1
+          ? page - 1
+          : null;
+    if (companionNum !== null) {
+      for (const np of getBookPreloadWindow(companionNum, totalPages, 2)) {
+        dataTargets.add(np);
       }
     }
-    for (const p of targets) {
-      void loadPageFont(activeEdition.slug, p, pageFontBaseUrl).then(
-        (status) => {
-          if (!active || status !== "ready") return;
-          setLoadedPageFonts((prev) =>
-            prev.includes(p) ? prev : [...prev, p]
-          );
-        }
-      );
+
+    for (const p of dataTargets) {
+      void fetchAndCacheMushafPage(activeEdition.slug, p).then((loaded) => {
+        if (!active || !loaded || p !== companionNum) return;
+        setCompanionPage(loaded);
+      });
     }
+
+    if (pageFontBaseUrl) {
+      const fontTargets = new Set<number>(
+        getNeighborPagesForPreload(page, totalPages)
+      );
+      if (companionNum !== null) {
+        for (const np of getNeighborPagesForPreload(companionNum, totalPages)) {
+          fontTargets.add(np);
+        }
+      }
+      for (const p of fontTargets) {
+        void loadPageFont(activeEdition.slug, p, pageFontBaseUrl).then(
+          (status) => {
+            if (!active || status !== "ready") return;
+            setLoadedPageFonts((prev) =>
+              prev.includes(p) ? prev : [...prev, p]
+            );
+          }
+        );
+      }
+    }
+
     return () => {
       active = false;
     };
-  }, [
-    activeEdition.slug,
-    initialCompanionPage,
-    page,
-    pageFontBaseUrl,
-    totalPages,
-  ]);
+  }, [activeEdition.slug, page, pageFontBaseUrl, totalPages]);
+
+  const applyClientPage = (
+    safe: number,
+    payload: MushafPagePayload,
+    dir: "next" | "prev" | null,
+    verseKey?: string,
+    wordNumber?: number
+  ) => {
+    if (settleTimerRef.current) {
+      clearTimeout(settleTimerRef.current);
+      settleTimerRef.current = null;
+    }
+    setDragState({
+      active: false,
+      dx: 0,
+      settling: false,
+      targetPage: null,
+      dir: null,
+    });
+    setPage(safe);
+    setAyahs(payload.ayahs);
+    setMadaniLines(payload.madaniLines);
+    setPageInput(String(safe));
+    setTurnDirection(dir);
+    setTurnNonce((n) => n + 1);
+    setActiveHighlightVerseKey(verseKey ?? null);
+    if (verseKey && wordNumber && wordNumber >= 1) {
+      setHighlightedWordRef({ verseKey, wordNumber });
+    } else {
+      setHighlightedWordRef(null);
+    }
+
+    const companionNum =
+      safe % 2 === 1
+        ? safe + 1 <= totalPages
+          ? safe + 1
+          : null
+        : safe - 1 >= 1
+          ? safe - 1
+          : null;
+    if (companionNum !== null) {
+      const cachedComp = getCachedMushafPage(activeEdition.slug, companionNum);
+      if (cachedComp) {
+        setCompanionPage(cachedComp);
+      } else {
+        void fetchAndCacheMushafPage(activeEdition.slug, companionNum).then(
+          (c) => {
+            if (c) setCompanionPage(c);
+          }
+        );
+      }
+    } else {
+      setCompanionPage(null);
+    }
+
+    if (typeof window !== "undefined") {
+      const qs = new URLSearchParams({ page: String(safe) });
+      if (verseKey) qs.set("verse", verseKey);
+      if (wordNumber && wordNumber >= 1) qs.set("word", String(wordNumber));
+      if (activeRiwayaSlug && activeRiwayaSlug !== "hafs-default") {
+        qs.set("riwaya", activeRiwayaSlug);
+      }
+      if (activeEdition.slug && activeEdition.slug !== "hafs-default") {
+        qs.set("edition", activeEdition.slug);
+      }
+      window.history.replaceState(null, "", `/mushaf?${qs.toString()}`);
+    }
+  };
 
   const navigateToPage = (
     targetPage: number,
@@ -591,33 +725,77 @@ export function MushafReaderClient({
     editionSlugOverride?: string,
     wordNumber?: number
   ) => {
+    const rSlug = riwayaSlugOverride ?? activeRiwayaSlug;
+    const eSlug = editionSlugOverride ?? activeEdition.slug;
+
+    // Switching riwaya or edition requires reloading its full catalog via server route
+    if (rSlug !== activeRiwayaSlug || eSlug !== activeEdition.slug) {
+      const qs = new URLSearchParams({ page: String(Math.max(1, targetPage)) });
+      if (verseKey) qs.set("verse", verseKey);
+      if (wordNumber && wordNumber >= 1) qs.set("word", String(wordNumber));
+      if (rSlug && rSlug !== "hafs-default") qs.set("riwaya", rSlug);
+      if (eSlug && eSlug !== "hafs-default") qs.set("edition", eSlug);
+      startNavTransition(() => {
+        router.push(`/mushaf?${qs.toString()}`);
+      });
+      return;
+    }
+
     const safe = Math.max(1, Math.min(totalPages, targetPage));
     const dir: "next" | "prev" | null =
       safe > page ? "next" : safe < page ? "prev" : null;
-    if (dir) {
-      setTurnDirection(dir);
-      try {
-        sessionStorage.setItem("athar-mushaf-turn-dir", dir);
-      } catch {
-        // Ignore storage errors
+
+    const reqId = ++latestReqIdRef.current;
+    const cached = getCachedMushafPage(activeEdition.slug, safe);
+    if (cached) {
+      applyClientPage(safe, cached, dir, verseKey, wordNumber);
+      return;
+    }
+
+    // Fetch via cacheable read-only endpoint without full document navigation
+    void (async () => {
+      let payload = await fetchAndCacheMushafPage(activeEdition.slug, safe);
+      if (!payload) {
+        const pack = await getOfflineEditionPack(activeEdition.slug).catch(
+          () => null
+        );
+        if (pack) {
+          const rows = pack.ayahs
+            .filter((a) => a.page === safe)
+            .map<MushafAyahRecord>((a) => ({
+              ...a,
+              textUthmaniTajweed: a.textUthmani,
+              words: [],
+            }));
+          if (rows.length > 0) {
+            payload = { page: safe, ayahs: rows, madaniLines: [] };
+          }
+        }
       }
-    }
-    const rSlug = riwayaSlugOverride ?? activeRiwayaSlug;
-    const eSlug = editionSlugOverride ?? activeEdition.slug;
-    const qs = new URLSearchParams({ page: String(safe) });
-    if (verseKey) qs.set("verse", verseKey);
-    if (wordNumber && wordNumber >= 1) qs.set("word", String(wordNumber));
-    if (rSlug && rSlug !== "hafs-default") qs.set("riwaya", rSlug);
-    if (eSlug && eSlug !== "hafs-default") qs.set("edition", eSlug);
-    if (verseKey && wordNumber && wordNumber >= 1) {
-      setHighlightedWordRef({ verseKey, wordNumber });
-    } else {
-      setHighlightedWordRef(null);
-    }
-    startNavTransition(() => {
-      router.push(`/mushaf?${qs.toString()}`);
-    });
+      if (reqId !== latestReqIdRef.current || !payload) return;
+      applyClientPage(safe, payload, dir, verseKey, wordNumber);
+    })();
   };
+
+  // Keep browser Back / Forward synced with client-side replaceState URLs
+  useEffect(() => {
+    const onPopState = () => {
+      const sp = new URLSearchParams(window.location.search);
+      const rawP = Number.parseInt(sp.get("page") ?? "1", 10);
+      if (!Number.isFinite(rawP) || rawP === page) return;
+      const safe = Math.max(1, Math.min(totalPages, rawP));
+      const cached = getCachedMushafPage(activeEdition.slug, safe);
+      if (cached) {
+        applyClientPage(safe, cached, safe > page ? "next" : "prev");
+      } else {
+        void fetchAndCacheMushafPage(activeEdition.slug, safe).then((p) => {
+          if (p) applyClientPage(safe, p, safe > page ? "next" : "prev");
+        });
+      }
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  });
 
   // RTL Keyboard navigation (ArrowLeft = Next page, ArrowRight = Prev page, Escape = exit fullscreen)
   useEffect(() => {
@@ -784,7 +962,7 @@ export function MushafReaderClient({
     spreadEnabled &&
     readingMode === "page" &&
     !offlineFallbackAyahs &&
-    initialCompanionPage !== null;
+    companionPage !== null;
 
   const sliderPreviewMeta = useMemo(() => {
     const p = sliderPreviewPage;
@@ -807,25 +985,44 @@ export function MushafReaderClient({
       madaniLines,
       isPrimaryPage: true,
     };
-    if (!isSpreadActiveOnDesktop || !initialCompanionPage) {
+    if (!isSpreadActiveOnDesktop || !companionPage) {
       return [primaryEntry];
     }
     const companionEntry = {
-      pageNumber: initialCompanionPage.page,
-      ayahs: initialCompanionPage.ayahs,
-      madaniLines: initialCompanionPage.madaniLines,
+      pageNumber: companionPage.page,
+      ayahs: companionPage.ayahs,
+      madaniLines: companionPage.madaniLines,
       isPrimaryPage: false,
     };
     // RTL Arabic Mushaf: odd page always appears first (right side), even page second (left side)
     return page % 2 === 1
       ? [primaryEntry, companionEntry]
       : [companionEntry, primaryEntry];
+  }, [companionPage, displayAyahs, isSpreadActiveOnDesktop, madaniLines, page]);
+
+  const isReducedMotion =
+    typeof document !== "undefined" &&
+    (document.documentElement.dataset.motion === "off" ||
+      document.documentElement.dataset.motion === "reduced");
+
+  const dragPeekPage = useMemo(() => {
+    if (isSpreadActiveOnDesktop || Math.abs(dragState.dx) < 4) return null;
+    const targetNum =
+      dragState.dx > 0
+        ? page < totalPages
+          ? page + 1
+          : null
+        : page > 1
+          ? page - 1
+          : null;
+    if (targetNum === null) return null;
+    return getCachedMushafPage(activeEdition.slug, targetNum);
   }, [
-    displayAyahs,
-    initialCompanionPage,
+    activeEdition.slug,
+    dragState.dx,
     isSpreadActiveOnDesktop,
-    madaniLines,
     page,
+    totalPages,
   ]);
 
   return (
@@ -1815,9 +2012,58 @@ export function MushafReaderClient({
           className={
             isSpreadActiveOnDesktop
               ? "grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-5"
-              : "w-full"
+              : "relative w-full overflow-x-clip"
           }
         >
+          {/* Underlying revealed page sheet during finger drag (book curl effect) */}
+          {!isSpreadActiveOnDesktop && dragPeekPage && !isReducedMotion && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 z-0 opacity-95"
+            >
+              <MushafPageSurface
+                pageNumber={dragPeekPage.page}
+                totalPages={totalPages}
+                ayahs={dragPeekPage.ayahs}
+                madaniLines={dragPeekPage.madaniLines}
+                isPrimaryPage={false}
+                isSpreadView={false}
+                readingMode="page"
+                tajweedEnabled={tajweedEnabled}
+                offlineFallbackActive={false}
+                fontStep={fontStep}
+                perPageFontFamily={
+                  pageFontBaseUrl && loadedPageFonts.includes(dragPeekPage.page)
+                    ? getPageFontFamilyName(
+                        activeEdition.slug,
+                        dragPeekPage.page
+                      )
+                    : null
+                }
+                customFontStyle={customFontStyle}
+                readerArticleThemeClass={readerArticleThemeClass}
+                numeralStyle={numeralStyle}
+                bismillahText={bismillahText}
+                surahsMap={surahsMap}
+                selectedAyahId={null}
+                activeAudioAyahId={null}
+                activeWordHighlight={null}
+                memorizationMode={false}
+                hideTextForSelfTest={false}
+                revealedAyahIds={[]}
+                isLoadingMorePages={false}
+                continuousLastPage={dragPeekPage.page}
+                loadError={null}
+                onRetry={() => undefined}
+                onSelectAyah={() => undefined}
+                onPrevPage={() => undefined}
+                onNextPage={() => undefined}
+                onCenterTapToggleImmersive={() => undefined}
+                onTouchSwipePrevOrNext={() => false}
+              />
+            </div>
+          )}
+
           {orderedSpreadPages.map((entry) => {
             const perPageFontReady = Boolean(
               pageFontBaseUrl && loadedPageFonts.includes(entry.pageNumber)
@@ -1826,13 +2072,42 @@ export function MushafReaderClient({
               ? getPageFontFamilyName(activeEdition.slug, entry.pageNumber)
               : null;
 
+            const showDragTransform =
+              entry.isPrimaryPage &&
+              !isSpreadActiveOnDesktop &&
+              !isReducedMotion &&
+              (dragState.active || dragState.settling);
+
             return (
               <div
-                key={`surface-${entry.pageNumber}`}
+                key={`surface-${entry.isPrimaryPage ? "primary" : "comp"}-${entry.pageNumber}-${entry.isPrimaryPage ? turnNonce : 0}`}
+                style={
+                  showDragTransform
+                    ? {
+                        transform: `translate3d(${dragState.dx}px, 0, 0)`,
+                        transition: dragState.active
+                          ? "none"
+                          : "transform 220ms cubic-bezier(0.22, 1, 0.36, 1)",
+                      }
+                    : undefined
+                }
                 className={
-                  entry.isPrimaryPage ? "min-w-0" : "hidden min-w-0 lg:block"
+                  entry.isPrimaryPage
+                    ? "relative z-10 min-w-0"
+                    : "hidden min-w-0 lg:block"
                 }
               >
+                {/* Subtle RTL paper-edge shadow while dragging */}
+                {showDragTransform && Math.abs(dragState.dx) > 6 && (
+                  <div
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute inset-y-4 z-30 w-8 ${
+                      dragState.dx > 0
+                        ? "mushaf-curl-shadow-left left-0"
+                        : "mushaf-curl-shadow-right right-0"
+                    }`}
+                  />
+                )}
                 <MushafPageSurface
                   pageNumber={entry.pageNumber}
                   totalPages={totalPages}
@@ -1852,7 +2127,13 @@ export function MushafReaderClient({
                   perPageFontFamily={perPageFontFamily}
                   customFontStyle={customFontStyle}
                   readerArticleThemeClass={readerArticleThemeClass}
-                  turnDirection={entry.isPrimaryPage ? turnDirection : null}
+                  turnDirection={
+                    entry.isPrimaryPage &&
+                    !dragState.active &&
+                    !dragState.settling
+                      ? turnDirection
+                      : null
+                  }
                   numeralStyle={numeralStyle}
                   bismillahText={bismillahText}
                   surahsMap={surahsMap}
@@ -1886,6 +2167,99 @@ export function MushafReaderClient({
                   }}
                   onCenterTapToggleImmersive={() => setIsImmersive((v) => !v)}
                   onLoadNextContinuousPage={() => void loadNextContinuousPage()}
+                  onDragProgress={(dx, _dy, width, phase, dt = 300) => {
+                    if (readingMode !== "page" || isSpreadActiveOnDesktop) {
+                      return false;
+                    }
+                    if (phase === "move") {
+                      const canDragNext = dx > 0 && page < totalPages;
+                      const canDragPrev = dx < 0 && page > 1;
+                      const clampedDx =
+                        canDragNext || canDragPrev ? dx : dx * 0.18;
+                      setDragState({
+                        active: true,
+                        dx: clampedDx,
+                        settling: false,
+                        targetPage: null,
+                        dir: null,
+                      });
+                      return true;
+                    }
+                    if (phase === "cancel") {
+                      setDragState({
+                        active: false,
+                        dx: 0,
+                        settling: true,
+                        targetPage: null,
+                        dir: "snap",
+                      });
+                      if (settleTimerRef.current)
+                        clearTimeout(settleTimerRef.current);
+                      settleTimerRef.current = setTimeout(() => {
+                        setDragState({
+                          active: false,
+                          dx: 0,
+                          settling: false,
+                          targetPage: null,
+                          dir: null,
+                        });
+                      }, 220);
+                      return false;
+                    }
+
+                    const velocity = dt > 0 ? Math.abs(dx) / dt : 0;
+                    const passedThreshold =
+                      Math.abs(dx) >= Math.max(45, width * 0.2) ||
+                      (Math.abs(dx) >= 35 && velocity >= 0.45);
+                    const targetP =
+                      dx > 0 && page < totalPages
+                        ? page + 1
+                        : dx < 0 && page > 1
+                          ? page - 1
+                          : null;
+
+                    if (passedThreshold && targetP !== null) {
+                      if (isReducedMotion) {
+                        navigateToPage(targetP);
+                        return true;
+                      }
+                      const outX = dx > 0 ? width * 1.05 : -width * 1.05;
+                      setDragState({
+                        active: false,
+                        dx: outX,
+                        settling: true,
+                        targetPage: targetP,
+                        dir: dx > 0 ? "next" : "prev",
+                      });
+                      if (settleTimerRef.current)
+                        clearTimeout(settleTimerRef.current);
+                      settleTimerRef.current = setTimeout(() => {
+                        navigateToPage(targetP);
+                      }, 180);
+                      return true;
+                    }
+
+                    // Snap back smoothly when drag didn't pass threshold
+                    setDragState({
+                      active: false,
+                      dx: 0,
+                      settling: true,
+                      targetPage: null,
+                      dir: "snap",
+                    });
+                    if (settleTimerRef.current)
+                      clearTimeout(settleTimerRef.current);
+                    settleTimerRef.current = setTimeout(() => {
+                      setDragState({
+                        active: false,
+                        dx: 0,
+                        settling: false,
+                        targetPage: null,
+                        dir: null,
+                      });
+                    }, 220);
+                    return Math.abs(dx) >= 12;
+                  }}
                   onTouchSwipePrevOrNext={(dx, dy, dt) => {
                     if (
                       Math.abs(dx) >= 45 &&

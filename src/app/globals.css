@@ -315,6 +315,43 @@ html[data-motion="off"] .mushaf-turn-prev {
   transform: none !important;
 }
 
+/* Book-like page curl edge shadow during real-time drag / turn */
+.mushaf-curl-shadow-right {
+  background: linear-gradient(
+    to left,
+    rgba(0, 32, 87, 0.22),
+    rgba(0, 32, 87, 0.08) 42%,
+    transparent
+  );
+}
+
+.mushaf-curl-shadow-left {
+  background: linear-gradient(
+    to right,
+    rgba(0, 32, 87, 0.22),
+    rgba(0, 32, 87, 0.08) 42%,
+    transparent
+  );
+}
+
+.dark .mushaf-curl-shadow-right {
+  background: linear-gradient(
+    to left,
+    rgba(0, 0, 0, 0.55),
+    rgba(0, 0, 0, 0.18) 45%,
+    transparent
+  );
+}
+
+.dark .mushaf-curl-shadow-left {
+  background: linear-gradient(
+    to right,
+    rgba(0, 0, 0, 0.55),
+    rgba(0, 0, 0, 0.18) 45%,
+    transparent
+  );
+}
+
 /* Tajweed Color Classes (WCAG AA checked against #ffffff light & #061329 dark) */
 .tajweed-ghunnah {
   color: #11693a;

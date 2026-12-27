@@ -296,4 +296,69 @@ test.describe("Stage 2 Mushaf Reader (" + "Surah/Ayah App UX Bar" + ")", () => {
       });
     }
   });
+
+  test("Stage 1 book paging: 30 fast consecutive turns cause zero document navigations, no blank page, and no skipped page", async ({
+    page,
+    isMobile,
+  }) => {
+    test.setTimeout(120000);
+    await page.setViewportSize(
+      isMobile ? { width: 390, height: 844 } : { width: 1280, height: 860 }
+    );
+    await page.goto("/mushaf?page=1", { waitUntil: "networkidle" });
+    await expect(page.locator('[data-mushaf-page="1"]')).toBeVisible();
+
+    const docToken = `book-${Date.now()}`;
+    await page.evaluate((tok) => {
+      (
+        window as unknown as { __mushafBookDocToken?: string }
+      ).__mushafBookDocToken = tok;
+    }, docToken);
+
+    let documentNavigations = 0;
+    const onRequest = (req: import("@playwright/test").Request) => {
+      if (
+        req.isNavigationRequest() &&
+        req.frame() === page.mainFrame() &&
+        req.resourceType() === "document"
+      ) {
+        documentNavigations++;
+      }
+    };
+    page.on("request", onRequest);
+
+    try {
+      const nextBtn = page
+        .getByRole("navigation", {
+          name: "شريط التنقل السفلي بين صفحات المصحف",
+        })
+        .getByRole("button", { name: "التالية" });
+
+      for (let expected = 2; expected <= 31; expected++) {
+        await nextBtn.click();
+        await expect(
+          page.locator(`[data-mushaf-page="${expected}"]`).first()
+        ).toBeVisible({ timeout: 10000 });
+        await expect(page).toHaveURL(new RegExp(`/mushaf\\?page=${expected}$`));
+        const lineCount = await page
+          .locator(`[data-mushaf-page="${expected}"] [data-mushaf-line]`)
+          .count();
+        expect(
+          lineCount,
+          `Page ${expected} rendered blank without layout lines`
+        ).toBeGreaterThan(0);
+      }
+
+      // history.replaceState updates URL without triggering any full document navigation!
+      const tokenAfter = await page.evaluate(
+        () =>
+          (window as unknown as { __mushafBookDocToken?: string })
+            .__mushafBookDocToken
+      );
+      expect(tokenAfter).toBe(docToken);
+      expect(documentNavigations).toBe(0);
+    } finally {
+      page.off("request", onRequest);
+    }
+  });
 });
