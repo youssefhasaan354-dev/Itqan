@@ -132,6 +132,7 @@
     "title": "Admin Panel",
     "nav": {
       "overview": "Overview",
+      "academy": "Academy Hub",
       "mushafEditions": "Riwayat & Mushaf",
       "recitersAudio": "Reciters & Audio",
       "content": "Content & Media",
