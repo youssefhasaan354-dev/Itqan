@@ -19,6 +19,9 @@ export type VisibilityKey =
   | "page_faq"
   | "page_teachers"
   | "page_pricing"
+  | "page_admissions"
+  | "page_library"
+  | "page_ijazah"
   | "home_about"
   | "home_what_you_study"
   | "home_how_it_works"
@@ -33,6 +36,11 @@ export type VisibilityKey =
   | "module_khatma_plans"
   | "module_study_tools"
   | "module_course_reviews"
+  | "module_halaqat"
+  | "module_timetable"
+  | "module_assignments"
+  | "module_support_tickets"
+  | "module_surveys"
   | "online_payments_enabled"
   | "live_sessions_enabled";
 
@@ -59,6 +67,9 @@ export const LAUNCH_MODE_VISIBILITY_DEFAULTS: VisibilityRegistry = {
   page_faq: false,
   page_teachers: false,
   page_pricing: false,
+  page_admissions: false,
+  page_library: false,
+  page_ijazah: false,
   home_about: true,
   home_what_you_study: true,
   home_how_it_works: true,
@@ -73,6 +84,11 @@ export const LAUNCH_MODE_VISIBILITY_DEFAULTS: VisibilityRegistry = {
   module_khatma_plans: false,
   module_study_tools: false,
   module_course_reviews: false,
+  module_halaqat: false,
+  module_timetable: false,
+  module_assignments: false,
+  module_support_tickets: false,
+  module_surveys: false,
   online_payments_enabled: false,
   live_sessions_enabled: false,
 };
@@ -329,6 +345,66 @@ export const VISIBILITY_DEFINITIONS: VisibilityItemDefinition[] = [
     labelAr: "تقييمات ومراجعات الدورات",
     descriptionAr:
       "إتاحة تقييمات الطلاب المسجلين فعلياً بعد اعتمادها من الإدارة في صفحات الدورات.",
+  },
+  {
+    key: "page_admissions",
+    group: "pages",
+    groupLabelAr: "الصفحات العامة",
+    labelAr: "صفحة الالتحاق والتقديم (/admissions)",
+    descriptionAr:
+      "استقبال طلبات الالتحاق ومقابلات تحديد المستوى مع موافقة ولي الأمر للقاصرين.",
+  },
+  {
+    key: "page_library",
+    group: "pages",
+    groupLabelAr: "الصفحات العامة",
+    labelAr: "المكتبة الرقمية الخارجية (/library)",
+    descriptionAr:
+      "الكتب والمتون وملفات التجويد والصوتيات عبر روابط خارجية فقط.",
+  },
+  {
+    key: "page_ijazah",
+    group: "pages",
+    groupLabelAr: "الصفحات العامة",
+    labelAr: "طلبات والتحقق من الإجازة (/ijazah)",
+    descriptionAr: "تقديم طلبات الإجازة والتحقق العام برمز عشوائي آمن.",
+  },
+  {
+    key: "module_halaqat",
+    group: "modules",
+    groupLabelAr: "الوحدات المتقدمة",
+    labelAr: "الحلقات والمجموعات والحضور",
+    descriptionAr:
+      "إدارة الحلقات وروابط Zoom/Meet المحمية للأعضاء وسجل الحضور.",
+  },
+  {
+    key: "module_timetable",
+    group: "modules",
+    groupLabelAr: "الوحدات المتقدمة",
+    labelAr: "الجدول الأكاديمي والتقويم (/schedule)",
+    descriptionAr: "عرض جدول الحلقات والجلسات ومواعيد الواجبات بتوقيت القاهرة.",
+  },
+  {
+    key: "module_assignments",
+    group: "modules",
+    groupLabelAr: "الوحدات المتقدمة",
+    labelAr: "الواجبات والمتابعة (/assignments)",
+    descriptionAr: "تسليم الواجبات نصاً أو برابط خارجي فقط وتقييم المعلم.",
+  },
+  {
+    key: "module_support_tickets",
+    group: "modules",
+    groupLabelAr: "الوحدات المتقدمة",
+    labelAr: "تذاكر الدعم للإدارة (/support)",
+    descriptionAr:
+      "التواصل المباشر مع إدارة الأكاديمية فقط (لا محادثة خاصة بين الطالب والمعلم).",
+  },
+  {
+    key: "module_surveys",
+    group: "modules",
+    groupLabelAr: "الوحدات المتقدمة",
+    labelAr: "الاستبيانات وتزكيات الطلاب الاختيارية (/surveys)",
+    descriptionAr: "جمع آراء الطلاب وموافقتهم الصريحة قبل نشر أي شهادة رأي.",
   },
   {
     key: "online_payments_enabled",
