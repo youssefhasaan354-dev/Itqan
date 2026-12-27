@@ -4791,4 +4791,221 @@ describe("Supabase RLS Security Suite", () => {
       }
     }
   });
+
+  it("Stage 3 (Academy Hub): enforces admissions privacy, halaqa link protection, assignment grading integrity, library drafts, and support ticket isolation", async () => {
+    const anonClient = makeClient();
+    let appId = "";
+    let halaqaId = "";
+    let assignId = "";
+    let subId = "";
+    let libDraftId = "";
+    let libPubId = "";
+    let ticketId = "";
+    let ijazahReqId = "";
+
+    try {
+      // 1) admission_applications hidden from anon and studentA
+      const { data: app } = await adminService
+        .from("admission_applications")
+        .insert({
+          full_name: "متقدم اختباري",
+          email: `adm-${runTag}@example.com`,
+          birth_year: 2012,
+          is_minor: true,
+          guardian_name: "ولي الأمر",
+          guardian_phone: "+201000000000",
+          guardian_consent: true,
+        })
+        .select("id")
+        .single();
+      appId = app!.id;
+
+      for (const actor of [anonClient, studentA.client]) {
+        const { data: leaked } = await actor
+          .from("admission_applications")
+          .select("id")
+          .eq("id", appId);
+        expect(leaked ?? []).toHaveLength(0);
+      }
+
+      // 2) halaqat meeting_url/group_url hidden from non-member studentA
+      const { data: hal } = await adminService
+        .from("halaqat")
+        .insert({
+          slug: `hal-${runTag}`,
+          title_ar: "حلقة اختبارية",
+          teacher_id: teacherA.id,
+          meeting_url: "https://meet.google.com/secret-room-xyz",
+          group_url: "https://t.me/secret_halaqa",
+          status: "published",
+        })
+        .select("id")
+        .single();
+      halaqaId = hal!.id;
+
+      const { data: nonMemberRead } = await studentA.client
+        .from("halaqat")
+        .select("id, meeting_url, group_url")
+        .eq("id", halaqaId);
+      expect(nonMemberRead ?? []).toHaveLength(0);
+
+      const { data: pubView } = await anonClient
+        .from("public_halaqat_view")
+        .select("id, title_ar")
+        .eq("id", halaqaId);
+      expect(pubView ?? []).toHaveLength(1);
+
+      // 3) assignments & submissions: studentA cannot forge grade or read studentB submission
+      const { data: asg } = await adminService
+        .from("assignments")
+        .insert({
+          title_ar: "واجب اختباري",
+          teacher_id: teacherA.id,
+          status: "published",
+          max_score: 100,
+        })
+        .select("id")
+        .single();
+      assignId = asg!.id;
+
+      const { data: subB } = await adminService
+        .from("assignment_submissions")
+        .insert({
+          assignment_id: assignId,
+          user_id: studentB.id,
+          submission_text: "حل خاص بالطالب ب",
+        })
+        .select("id")
+        .single();
+      subId = subB!.id;
+
+      const { data: leakSub } = await studentA.client
+        .from("assignment_submissions")
+        .select("id")
+        .eq("id", subId);
+      expect(leakSub ?? []).toHaveLength(0);
+
+      const { error: forgeSubErr } = await studentA.client
+        .from("assignment_submissions")
+        .insert({
+          assignment_id: assignId,
+          user_id: studentA.id,
+          submission_text: "تزوير درجة",
+          status: "graded",
+          score: 100,
+        });
+      expect(forgeSubErr).not.toBeNull();
+
+      // 4) library_items: draft hidden from anon/studentA; published visible
+      const [{ data: libDraft }, { data: libPub }] = await Promise.all([
+        adminService
+          .from("library_items")
+          .insert({
+            title_ar: "كتاب مسودة",
+            external_url:
+              "https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUv/view",
+            provider: "google_drive",
+            status: "draft",
+          })
+          .select("id")
+          .single(),
+        adminService
+          .from("library_items")
+          .insert({
+            title_ar: "كتاب منشور",
+            external_url:
+              "https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUv/view",
+            provider: "google_drive",
+            status: "published",
+          })
+          .select("id")
+          .single(),
+      ]);
+      libDraftId = libDraft!.id;
+      libPubId = libPub!.id;
+
+      const { data: draftLeak } = await anonClient
+        .from("library_items")
+        .select("id")
+        .eq("id", libDraftId);
+      expect(draftLeak ?? []).toHaveLength(0);
+
+      const { data: pubSeen } = await anonClient
+        .from("library_items")
+        .select("id")
+        .eq("id", libPubId);
+      expect(pubSeen ?? []).toHaveLength(1);
+
+      // 5) support_tickets isolated strictly between owner and admin (teacherA CANNOT read!)
+      const { data: tk } = await adminService
+        .from("support_tickets")
+        .insert({
+          user_id: studentB.id,
+          subject: "تذكرة خاصة",
+          message: "تفاصيل إدارية خاصة",
+        })
+        .select("id")
+        .single();
+      ticketId = tk!.id;
+
+      for (const actor of [anonClient, studentA.client, teacherA.client]) {
+        const { data: tkLeak } = await actor
+          .from("support_tickets")
+          .select("id")
+          .eq("id", ticketId);
+        expect(tkLeak ?? []).toHaveLength(0);
+      }
+
+      // 6) ijazah_requests isolated from other students
+      const { data: ijReq } = await adminService
+        .from("ijazah_requests")
+        .insert({
+          user_id: studentB.id,
+          riwaya_label_ar: "حفص عن عاصم",
+        })
+        .select("id")
+        .single();
+      ijazahReqId = ijReq!.id;
+
+      const { data: ijLeak } = await studentA.client
+        .from("ijazah_requests")
+        .select("id")
+        .eq("id", ijazahReqId);
+      expect(ijLeak ?? []).toHaveLength(0);
+    } finally {
+      if (ijazahReqId) {
+        await adminService
+          .from("ijazah_requests")
+          .delete()
+          .eq("id", ijazahReqId);
+      }
+      if (ticketId) {
+        await adminService.from("support_tickets").delete().eq("id", ticketId);
+      }
+      if (libDraftId || libPubId) {
+        await adminService
+          .from("library_items")
+          .delete()
+          .in("id", [libDraftId, libPubId].filter(Boolean));
+      }
+      if (subId) {
+        await adminService
+          .from("assignment_submissions")
+          .delete()
+          .eq("id", subId);
+      }
+      if (assignId) {
+        await adminService.from("assignments").delete().eq("id", assignId);
+      }
+      if (halaqaId) {
+        await adminService.from("halaqat").delete().eq("id", halaqaId);
+      }
+      if (appId) {
+        await adminService
+          .from("admission_applications")
+          .delete()
+          .eq("id", appId);
+      }
+    }
+  });
 });

@@ -1639,6 +1639,8 @@ export type Database = {
           status: "draft" | "published" | "scheduled" | "archived";
           approval_status: "pending" | "approved" | "rejected";
           is_demo: boolean;
+          user_id: string | null;
+          is_opt_in: boolean;
           created_by: string | null;
           created_at: string;
           updated_at: string;
@@ -1656,6 +1658,8 @@ export type Database = {
           status?: "draft" | "published" | "scheduled" | "archived";
           approval_status?: "pending" | "approved" | "rejected";
           is_demo?: boolean;
+          user_id?: string | null;
+          is_opt_in?: boolean;
           created_by?: string | null;
           created_at?: string;
           updated_at?: string;
@@ -2226,6 +2230,8 @@ export type Database = {
           title_ar: string;
           body_ar: string;
           target_role_id: string | null;
+          course_id: string | null;
+          halaqa_id: string | null;
           is_banner: boolean;
           starts_at: string | null;
           ends_at: string | null;
@@ -2240,6 +2246,8 @@ export type Database = {
           title_ar: string;
           body_ar: string;
           target_role_id?: string | null;
+          course_id?: string | null;
+          halaqa_id?: string | null;
           is_banner?: boolean;
           starts_at?: string | null;
           ends_at?: string | null;
@@ -2251,6 +2259,8 @@ export type Database = {
           title_ar?: string;
           body_ar?: string;
           target_role_id?: string | null;
+          course_id?: string | null;
+          halaqa_id?: string | null;
           is_banner?: boolean;
           starts_at?: string | null;
           ends_at?: string | null;
@@ -2949,6 +2959,462 @@ export type Database = {
         };
         Relationships: [];
       };
+      admission_applications: {
+        Row: {
+          id: string;
+          full_name: string;
+          email: string;
+          phone: string | null;
+          birth_year: number | null;
+          is_minor: boolean;
+          guardian_name: string | null;
+          guardian_phone: string | null;
+          guardian_consent: boolean;
+          desired_track_slug: string | null;
+          level: "beginner" | "intermediate" | "advanced";
+          notes: string | null;
+          placement_test_url: string | null;
+          placement_test_at: string | null;
+          status:
+            "pending" | "interview" | "accepted" | "rejected" | "converted";
+          review_notes: string | null;
+          reviewed_by: string | null;
+          converted_user_id: string | null;
+          created_at: string;
+          updated_at: string;
+          deleted_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          full_name: string;
+          email: string;
+          phone?: string | null;
+          birth_year?: number | null;
+          is_minor?: boolean;
+          guardian_name?: string | null;
+          guardian_phone?: string | null;
+          guardian_consent?: boolean;
+          desired_track_slug?: string | null;
+          level?: "beginner" | "intermediate" | "advanced";
+          notes?: string | null;
+          placement_test_url?: string | null;
+          placement_test_at?: string | null;
+          status?:
+            "pending" | "interview" | "accepted" | "rejected" | "converted";
+          review_notes?: string | null;
+          reviewed_by?: string | null;
+          converted_user_id?: string | null;
+          deleted_at?: string | null;
+        };
+        Update: {
+          status?:
+            "pending" | "interview" | "accepted" | "rejected" | "converted";
+          review_notes?: string | null;
+          placement_test_url?: string | null;
+          placement_test_at?: string | null;
+          reviewed_by?: string | null;
+          converted_user_id?: string | null;
+          deleted_at?: string | null;
+        };
+        Relationships: [];
+      };
+      halaqat: {
+        Row: {
+          id: string;
+          slug: string;
+          title_ar: string;
+          description_ar: string | null;
+          teacher_id: string | null;
+          capacity: number;
+          schedule_ar: string | null;
+          timezone: string;
+          days_of_week: number[];
+          start_time_local: string | null;
+          duration_minutes: number;
+          meeting_url: string | null;
+          group_url: string | null;
+          status: "draft" | "published" | "archived";
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+          deleted_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          slug: string;
+          title_ar: string;
+          description_ar?: string | null;
+          teacher_id?: string | null;
+          capacity?: number;
+          schedule_ar?: string | null;
+          timezone?: string;
+          days_of_week?: number[];
+          start_time_local?: string | null;
+          duration_minutes?: number;
+          meeting_url?: string | null;
+          group_url?: string | null;
+          status?: "draft" | "published" | "archived";
+          created_by?: string | null;
+          deleted_at?: string | null;
+        };
+        Update: {
+          slug?: string;
+          title_ar?: string;
+          description_ar?: string | null;
+          teacher_id?: string | null;
+          capacity?: number;
+          schedule_ar?: string | null;
+          timezone?: string;
+          days_of_week?: number[];
+          start_time_local?: string | null;
+          duration_minutes?: number;
+          meeting_url?: string | null;
+          group_url?: string | null;
+          status?: "draft" | "published" | "archived";
+          deleted_at?: string | null;
+        };
+        Relationships: [];
+      };
+      halaqa_members: {
+        Row: {
+          id: string;
+          halaqa_id: string;
+          user_id: string;
+          status: "active" | "paused" | "left";
+          joined_at: string;
+        };
+        Insert: {
+          id?: string;
+          halaqa_id: string;
+          user_id: string;
+          status?: "active" | "paused" | "left";
+          joined_at?: string;
+        };
+        Update: {
+          status?: "active" | "paused" | "left";
+        };
+        Relationships: [];
+      };
+      halaqa_attendance: {
+        Row: {
+          id: string;
+          halaqa_id: string;
+          session_date: string;
+          user_id: string;
+          status: "present" | "absent" | "excused" | "late";
+          note: string | null;
+          recorded_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          halaqa_id: string;
+          session_date: string;
+          user_id: string;
+          status: "present" | "absent" | "excused" | "late";
+          note?: string | null;
+          recorded_by?: string | null;
+        };
+        Update: {
+          status?: "present" | "absent" | "excused" | "late";
+          note?: string | null;
+          recorded_by?: string | null;
+        };
+        Relationships: [];
+      };
+      assignments: {
+        Row: {
+          id: string;
+          title_ar: string;
+          description_ar: string | null;
+          course_id: string | null;
+          halaqa_id: string | null;
+          teacher_id: string | null;
+          due_at: string | null;
+          max_score: number;
+          attachment_url: string | null;
+          status: "draft" | "published" | "archived";
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+          deleted_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          title_ar: string;
+          description_ar?: string | null;
+          course_id?: string | null;
+          halaqa_id?: string | null;
+          teacher_id?: string | null;
+          due_at?: string | null;
+          max_score?: number;
+          attachment_url?: string | null;
+          status?: "draft" | "published" | "archived";
+          created_by?: string | null;
+          deleted_at?: string | null;
+        };
+        Update: {
+          title_ar?: string;
+          description_ar?: string | null;
+          course_id?: string | null;
+          halaqa_id?: string | null;
+          teacher_id?: string | null;
+          due_at?: string | null;
+          max_score?: number;
+          attachment_url?: string | null;
+          status?: "draft" | "published" | "archived";
+          deleted_at?: string | null;
+        };
+        Relationships: [];
+      };
+      assignment_submissions: {
+        Row: {
+          id: string;
+          assignment_id: string;
+          user_id: string;
+          submission_text: string | null;
+          submission_url: string | null;
+          status: "submitted" | "graded" | "resubmit";
+          score: number | null;
+          teacher_note: string | null;
+          graded_by: string | null;
+          graded_at: string | null;
+          submitted_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          assignment_id: string;
+          user_id: string;
+          submission_text?: string | null;
+          submission_url?: string | null;
+          status?: "submitted" | "graded" | "resubmit";
+          score?: number | null;
+          teacher_note?: string | null;
+          graded_by?: string | null;
+          graded_at?: string | null;
+        };
+        Update: {
+          submission_text?: string | null;
+          submission_url?: string | null;
+          status?: "submitted" | "graded" | "resubmit";
+          score?: number | null;
+          teacher_note?: string | null;
+          graded_by?: string | null;
+          graded_at?: string | null;
+        };
+        Relationships: [];
+      };
+      library_items: {
+        Row: {
+          id: string;
+          title_ar: string;
+          author_ar: string | null;
+          category: "books" | "mutun" | "tajweed" | "audio" | "other";
+          description_ar: string | null;
+          external_url: string;
+          provider: string | null;
+          source_license_note: string;
+          status: "draft" | "published" | "archived";
+          sort_order: number;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+          deleted_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          title_ar: string;
+          author_ar?: string | null;
+          category?: "books" | "mutun" | "tajweed" | "audio" | "other";
+          description_ar?: string | null;
+          external_url: string;
+          provider?: string | null;
+          source_license_note?: string;
+          status?: "draft" | "published" | "archived";
+          sort_order?: number;
+          created_by?: string | null;
+          deleted_at?: string | null;
+        };
+        Update: {
+          title_ar?: string;
+          author_ar?: string | null;
+          category?: "books" | "mutun" | "tajweed" | "audio" | "other";
+          description_ar?: string | null;
+          external_url?: string;
+          provider?: string | null;
+          source_license_note?: string;
+          status?: "draft" | "published" | "archived";
+          sort_order?: number;
+          deleted_at?: string | null;
+        };
+        Relationships: [];
+      };
+      ijazah_requests: {
+        Row: {
+          id: string;
+          user_id: string;
+          riwaya_label_ar: string;
+          requirements_note: string | null;
+          status: "pending" | "reviewing" | "approved" | "rejected" | "issued";
+          teacher_id: string | null;
+          admin_notes: string | null;
+          created_at: string;
+          updated_at: string;
+          deleted_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          riwaya_label_ar: string;
+          requirements_note?: string | null;
+          status?: "pending" | "reviewing" | "approved" | "rejected" | "issued";
+          teacher_id?: string | null;
+          admin_notes?: string | null;
+          deleted_at?: string | null;
+        };
+        Update: {
+          status?: "pending" | "reviewing" | "approved" | "rejected" | "issued";
+          teacher_id?: string | null;
+          admin_notes?: string | null;
+          deleted_at?: string | null;
+        };
+        Relationships: [];
+      };
+      ijazah_records: {
+        Row: {
+          id: string;
+          request_id: string | null;
+          user_id: string;
+          verification_code: string;
+          student_name_snapshot: string;
+          hide_student_name: boolean;
+          riwaya_label_ar: string;
+          issuer_name_ar: string;
+          issued_at: string;
+          revoked_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          request_id?: string | null;
+          user_id: string;
+          verification_code: string;
+          student_name_snapshot: string;
+          hide_student_name?: boolean;
+          riwaya_label_ar: string;
+          issuer_name_ar: string;
+          issued_at?: string;
+          revoked_at?: string | null;
+        };
+        Update: {
+          hide_student_name?: boolean;
+          revoked_at?: string | null;
+        };
+        Relationships: [];
+      };
+      support_tickets: {
+        Row: {
+          id: string;
+          user_id: string;
+          subject: string;
+          category:
+            "general" | "technical" | "academic" | "admissions" | "billing";
+          message: string;
+          status: "open" | "in_progress" | "resolved" | "closed";
+          assigned_to: string | null;
+          created_at: string;
+          updated_at: string;
+          deleted_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          subject: string;
+          category?:
+            "general" | "technical" | "academic" | "admissions" | "billing";
+          message: string;
+          status?: "open" | "in_progress" | "resolved" | "closed";
+          assigned_to?: string | null;
+          deleted_at?: string | null;
+        };
+        Update: {
+          status?: "open" | "in_progress" | "resolved" | "closed";
+          assigned_to?: string | null;
+          deleted_at?: string | null;
+        };
+        Relationships: [];
+      };
+      support_ticket_replies: {
+        Row: {
+          id: string;
+          ticket_id: string;
+          author_id: string;
+          author_is_admin: boolean;
+          body: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          ticket_id: string;
+          author_id: string;
+          author_is_admin?: boolean;
+          body: string;
+        };
+        Update: {
+          body?: string;
+        };
+        Relationships: [];
+      };
+      surveys: {
+        Row: {
+          id: string;
+          title_ar: string;
+          description_ar: string | null;
+          questions_json: Json;
+          status: "draft" | "published" | "closed";
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+          deleted_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          title_ar: string;
+          description_ar?: string | null;
+          questions_json?: Json;
+          status?: "draft" | "published" | "closed";
+          created_by?: string | null;
+          deleted_at?: string | null;
+        };
+        Update: {
+          title_ar?: string;
+          description_ar?: string | null;
+          questions_json?: Json;
+          status?: "draft" | "published" | "closed";
+          deleted_at?: string | null;
+        };
+        Relationships: [];
+      };
+      survey_responses: {
+        Row: {
+          id: string;
+          survey_id: string;
+          user_id: string;
+          answers_json: Json;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          survey_id: string;
+          user_id: string;
+          answers_json?: Json;
+        };
+        Update: {
+          answers_json?: Json;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       public_site_settings_view: {
@@ -3023,6 +3489,24 @@ export type Database = {
           bio_ar: string | null;
           teacher_title_ar: string | null;
           teacher_specialties: string[];
+        };
+        Relationships: [];
+      };
+      public_halaqat_view: {
+        Row: {
+          id: string;
+          slug: string;
+          title_ar: string;
+          description_ar: string | null;
+          teacher_id: string | null;
+          capacity: number;
+          schedule_ar: string | null;
+          timezone: string;
+          days_of_week: number[];
+          start_time_local: string | null;
+          duration_minutes: number;
+          status: string;
+          created_at: string;
         };
         Relationships: [];
       };
