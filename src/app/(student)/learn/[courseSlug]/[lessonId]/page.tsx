@@ -12,6 +12,7 @@ import {
 import type { StudentQuizPayload } from "@/features/learn/quiz-engine-client";
 import type { QuestionType } from "@/features/learn/quiz-grading";
 import { getAuthSessionContext, hasPermission } from "@/lib/auth/session";
+import { normalizeExternalLink } from "@/lib/links/external-links";
 import { resolveLessonVideoPlayback } from "@/lib/media/provider";
 import { getAuthorizedLessonMediaUrl } from "@/lib/media/signed-url";
 import {
@@ -206,7 +207,9 @@ export default async function LearnLessonPage({
     resolveLessonAyahGroups(parseAyahRefsJson(lesson.ayah_refs)),
     admin
       .from("lesson_resources")
-      .select("id, title_ar, media_id, sort_order")
+      .select(
+        "id, title_ar, media_id, external_url, provider, resource_kind, sort_order"
+      )
       .eq("lesson_id", lesson.id)
       .is("deleted_at", null)
       .order("sort_order", { ascending: true }),
@@ -253,8 +256,10 @@ export default async function LearnLessonPage({
       .is("deleted_at", null),
   ]);
 
-  // Resolve resource metadata
-  const resMediaIds = (resourcesRes.data ?? []).map((r) => r.media_id);
+  // Resolve resource metadata (supports both external links and legacy private media_assets)
+  const resMediaIds = (resourcesRes.data ?? [])
+    .map((r) => r.media_id)
+    .filter((id): id is string => Boolean(id));
   const resMediaRows =
     resMediaIds.length > 0
       ? await admin
@@ -265,18 +270,38 @@ export default async function LearnLessonPage({
           .is("deleted_at", null)
       : { data: [] };
   const resMediaMap = new Map((resMediaRows.data ?? []).map((m) => [m.id, m]));
-  const resources: LessonResourceItem[] = (resourcesRes.data ?? [])
-    .filter((r) => resMediaMap.has(r.media_id))
-    .map((r) => {
+  const resources: LessonResourceItem[] = [];
+  for (const r of resourcesRes.data ?? []) {
+    if (r.external_url) {
+      const norm = normalizeExternalLink(r.external_url);
+      if (norm.ok) {
+        resources.push({
+          id: r.id,
+          mediaId: null,
+          titleAr: r.title_ar,
+          mimeType: norm.data.providerLabelAr,
+          sizeBytes: 0,
+          externalUrl: norm.data.url,
+          providerLabelAr: norm.data.providerLabelAr,
+          embedUrl: norm.data.embedMode === "embed" ? norm.data.embedUrl : null,
+        });
+      }
+      continue;
+    }
+    if (r.media_id && resMediaMap.has(r.media_id)) {
       const m = resMediaMap.get(r.media_id)!;
-      return {
+      resources.push({
         id: r.id,
         mediaId: r.media_id,
         titleAr: r.title_ar,
         mimeType: m.mime_type,
         sizeBytes: m.size_bytes,
-      };
-    });
+        externalUrl: null,
+        providerLabelAr: null,
+        embedUrl: null,
+      });
+    }
+  }
 
   // Load quizzes cleanly using student_quiz_options_view (NEVER exposing answer keys or pre-submission explanations!)
   const quizzesPayload: StudentQuizPayload[] = [];
@@ -424,6 +449,16 @@ export default async function LearnLessonPage({
         sanitizedHtml: sanitizeRichHtml(lesson.content_html ?? ""),
         videoMediaId: lesson.video_media_id,
         audioMediaId: lesson.audio_media_id,
+        externalAudioUrl: (() => {
+          if (!lesson.external_audio_url) return null;
+          const norm = normalizeExternalLink(lesson.external_audio_url);
+          return norm.ok
+            ? {
+                url: norm.data.url,
+                providerLabelAr: norm.data.providerLabelAr,
+              }
+            : null;
+        })(),
         durationSeconds: lesson.duration_seconds,
         isFreePreview: lesson.is_free_preview,
       }}

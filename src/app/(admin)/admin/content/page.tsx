@@ -16,46 +16,67 @@ export default async function AdminContentPage() {
   const supabaseBase =
     pubEnv.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/+$/, "") ?? "";
 
-  const [tracksRes, coursesRes, modulesRes, lessonsRes, mediaRes, teachersRes] =
-    await Promise.all([
-      admin
-        .from("tracks")
-        .select("*")
-        .is("deleted_at", null)
-        .order("sort_order", { ascending: true })
-        .order("created_at", { ascending: true }),
-      admin
-        .from("courses")
-        .select("*")
-        .is("deleted_at", null)
-        .order("sort_order", { ascending: true })
-        .order("created_at", { ascending: true }),
-      admin
-        .from("modules")
-        .select("*")
-        .is("deleted_at", null)
-        .order("sort_order", { ascending: true })
-        .order("created_at", { ascending: true }),
-      admin
-        .from("lessons")
-        .select("*")
-        .is("deleted_at", null)
-        .order("sort_order", { ascending: true })
-        .order("created_at", { ascending: true }),
-      admin
-        .from("media_assets")
-        .select("*")
-        .is("deleted_at", null)
-        .eq("status", "ready")
-        .order("created_at", { ascending: false })
-        .limit(120),
-      admin
-        .from("profiles")
-        .select("id, full_name, is_teacher, teacher_title_ar")
-        .is("deleted_at", null)
-        .eq("is_suspended", false)
-        .order("created_at", { ascending: true }),
-    ]);
+  const [
+    tracksRes,
+    coursesRes,
+    modulesRes,
+    lessonsRes,
+    resourcesRes,
+    mediaRes,
+    teachersRes,
+    brokenLinksRes,
+  ] = await Promise.all([
+    admin
+      .from("tracks")
+      .select("*")
+      .is("deleted_at", null)
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: true }),
+    admin
+      .from("courses")
+      .select("*")
+      .is("deleted_at", null)
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: true }),
+    admin
+      .from("modules")
+      .select("*")
+      .is("deleted_at", null)
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: true }),
+    admin
+      .from("lessons")
+      .select("*")
+      .is("deleted_at", null)
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: true }),
+    admin
+      .from("lesson_resources")
+      .select(
+        "id, lesson_id, title_ar, external_url, provider, resource_kind, sort_order"
+      )
+      .is("deleted_at", null)
+      .not("external_url", "is", null)
+      .order("sort_order", { ascending: true }),
+    admin
+      .from("media_assets")
+      .select("*")
+      .is("deleted_at", null)
+      .eq("status", "ready")
+      .order("created_at", { ascending: false })
+      .limit(120),
+    admin
+      .from("profiles")
+      .select("id, full_name, is_teacher, teacher_title_ar")
+      .is("deleted_at", null)
+      .eq("is_suspended", false)
+      .order("created_at", { ascending: true }),
+    admin
+      .from("broken_link_checks")
+      .select("*")
+      .order("checked_at", { ascending: false })
+      .limit(60),
+  ]);
 
   const tracks = (tracksRes.data ?? []).map((t) => ({
     id: t.id,
@@ -109,6 +130,7 @@ export default async function AdminContentPage() {
     lessonType: l.lesson_type,
     contentHtml: l.content_html,
     externalVideoUrl: l.external_video_url ?? "",
+    externalAudioUrl: l.external_audio_url ?? "",
     audioMediaId: l.audio_media_id,
     durationSeconds: l.duration_seconds,
     isFreePreview: l.is_free_preview,
@@ -143,6 +165,31 @@ export default async function AdminContentPage() {
     isTeacher: p.is_teacher,
   }));
 
+  const lessonExternalResources = (resourcesRes.data ?? [])
+    .filter((r) => Boolean(r.external_url))
+    .map((r) => ({
+      id: r.id,
+      lessonId: r.lesson_id,
+      titleAr: r.title_ar,
+      externalUrl: r.external_url ?? "",
+      provider: r.provider ?? "link",
+      resourceKind: r.resource_kind,
+      sortOrder: r.sort_order,
+    }));
+
+  const brokenLinkChecks = (brokenLinksRes.data ?? []).map((b) => ({
+    id: b.id,
+    sourceTable: b.source_table,
+    sourceTitleAr: b.source_title_ar,
+    fieldName: b.field_name,
+    url: b.url,
+    provider: b.provider,
+    httpStatus: b.http_status,
+    ok: b.ok,
+    errorMessage: b.error_message,
+    checkedAt: b.checked_at,
+  }));
+
   const canWriteCourses = hasPermission(authCtx.effectiveUser, "courses.write");
   const canWriteMedia = hasPermission(authCtx.effectiveUser, "media.write");
 
@@ -152,7 +199,9 @@ export default async function AdminContentPage() {
       initialCourses={courses}
       initialModules={modules}
       initialLessons={lessons}
+      initialExternalResources={lessonExternalResources}
       initialMedia={mediaAssets}
+      initialBrokenLinks={brokenLinkChecks}
       teachers={teachers}
       canWriteCourses={canWriteCourses}
       canWriteMedia={canWriteMedia}

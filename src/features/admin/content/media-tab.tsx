@@ -1,25 +1,28 @@
 "use client";
 
 import {
+  AlertTriangle,
+  CheckCircle2,
   ExternalLink,
   FileAudio,
   Image as ImageIcon,
+  Link2,
+  RefreshCw,
   Trash2,
-  Upload,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useMemo, useState, useTransition } from "react";
 import { EmptyState } from "@/components/shared/empty-state";
 import type { NumeralStyle } from "@/config/site";
+import { runBrokenLinksCheckAction } from "@/features/admin/content-actions";
 import {
   deleteMediaAssetAction,
-  finalizeMediaUploadAction,
   getAdminMediaPreviewUrlAction,
-  prepareMediaUploadAction,
 } from "@/features/admin/media-actions";
-import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { getExternalProviderLabelAr } from "@/lib/links/external-links";
 import {
   formatFileSize,
+  type BrokenLinkCheckItem,
   type ContentFeedback,
   type MediaAssetItem,
   type NotifyContentResult,
@@ -27,7 +30,9 @@ import {
 
 interface MediaTabProps {
   mediaAssets: MediaAssetItem[];
+  brokenLinks: BrokenLinkCheckItem[];
   canWriteMedia: boolean;
+  canWriteCourses: boolean;
   numeralStyle: NumeralStyle;
   setFeedback: (next: ContentFeedback | null) => void;
   notifyResult: NotifyContentResult;
@@ -35,7 +40,9 @@ interface MediaTabProps {
 
 export function MediaTab({
   mediaAssets,
+  brokenLinks,
   canWriteMedia,
+  canWriteCourses,
   numeralStyle,
   setFeedback,
   notifyResult,
@@ -43,15 +50,9 @@ export function MediaTab({
   const t = useTranslations("admin.content");
   const [isPending, startTransition] = useTransition();
 
-  const [mediaBucket, setMediaBucket] = useState<
-    "public-assets" | "lesson-media"
-  >("public-assets");
-  const [mediaFolder, setMediaFolder] = useState("/courses");
-  const [mediaAltAr, setMediaAltAr] = useState("");
-  const [mediaTagsText, setMediaTagsText] = useState("");
   const [mediaSearch, setMediaSearch] = useState("");
   const [mediaBucketFilter, setMediaBucketFilter] = useState<string>("all");
-  const [uploadingMedia, setUploadingMedia] = useState(false);
+  const [showOnlyBroken, setShowOnlyBroken] = useState(true);
 
   const filteredMedia = useMemo(() => {
     const q = mediaSearch.trim().toLowerCase();
@@ -68,64 +69,15 @@ export function MediaTab({
     });
   }, [mediaAssets, mediaBucketFilter, mediaSearch]);
 
-  const handleMediaUpload = async (file: File | undefined) => {
-    if (!file) return;
-    setUploadingMedia(true);
-    setFeedback(null);
-    try {
-      const tags = mediaTagsText
-        .split(",")
-        .map((s) => s.trim())
-        .filter(Boolean);
+  const displayedLinks = useMemo(
+    () => (showOnlyBroken ? brokenLinks.filter((b) => !b.ok) : brokenLinks),
+    [brokenLinks, showOnlyBroken]
+  );
 
-      const prep = await prepareMediaUploadAction({
-        bucket: mediaBucket,
-        fileName: file.name,
-        mimeType: file.type || "application/octet-stream",
-        sizeBytes: file.size,
-        folderPath: mediaFolder || "/",
-        altTextAr: mediaAltAr,
-        tags,
-      });
-
-      if (!prep.ok) {
-        setFeedback({ type: "error", text: prep.error });
-        return;
-      }
-
-      const supabase = createSupabaseBrowserClient();
-      if (!supabase) {
-        setFeedback({ type: "error", text: "عميل التخزين غير مهيأ." });
-        return;
-      }
-
-      const { error: uploadErr } = await supabase.storage
-        .from(prep.data.bucket)
-        .uploadToSignedUrl(prep.data.storagePath, prep.data.token, file, {
-          contentType: file.type || "application/octet-stream",
-        });
-
-      if (uploadErr) {
-        await finalizeMediaUploadAction({ mediaId: prep.data.mediaId });
-        setFeedback({
-          type: "error",
-          text: `فشل رفع الملف إلى التخزين: ${uploadErr.message}`,
-        });
-        return;
-      }
-
-      const fin = await finalizeMediaUploadAction({
-        mediaId: prep.data.mediaId,
-      });
-      if (fin.ok) {
-        setMediaAltAr("");
-        setMediaTagsText("");
-      }
-      notifyResult(fin);
-    } finally {
-      setUploadingMedia(false);
-    }
-  };
+  const brokenCount = useMemo(
+    () => brokenLinks.filter((b) => !b.ok).length,
+    [brokenLinks]
+  );
 
   const handlePreviewPrivateMedia = (media: MediaAssetItem) => {
     if (media.publicUrl) {
@@ -144,80 +96,128 @@ export function MediaTab({
 
   return (
     <div className="space-y-6">
-      {canWriteMedia && (
-        <div className="space-y-4 rounded-2xl border border-[var(--border-gold)] bg-[var(--bg-elevated)] p-5">
-          <h2 className="font-display text-lg font-bold text-[var(--accent-gold)]">
-            رفع ملف موثّق (Signed Upload + Magic Bytes)
-          </h2>
-          <p className="text-xs text-[var(--text-muted)]">
-            الصور العامة (JPEG/PNG/WebP/AVIF/ICO حتى 5MB بدون SVG) في{" "}
-            <code dir="ltr">public-assets</code>، والصوتيات وملفات PDF (حتى
-            50MB) في الحاوية الخاصة <code dir="ltr">lesson-media</code>.
-          </p>
-
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <select
-              value={mediaBucket}
-              onChange={(e) =>
-                setMediaBucket(
-                  e.target.value as "public-assets" | "lesson-media"
-                )
-              }
-              aria-label="حاوية التخزين"
-              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-sm"
-            >
-              <option value="public-assets">صور عامة (public-assets)</option>
-              <option value="lesson-media">
-                وسائط دروس خاصة (lesson-media)
-              </option>
-            </select>
-            <input
-              type="text"
-              dir="ltr"
-              value={mediaFolder}
-              onChange={(e) => setMediaFolder(e.target.value)}
-              placeholder="/courses"
-              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-sm"
-            />
-            <input
-              type="text"
-              value={mediaAltAr}
-              onChange={(e) => setMediaAltAr(e.target.value)}
-              placeholder="وصف بديل للملف"
-              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-sm"
-            />
-            <input
-              type="text"
-              value={mediaTagsText}
-              onChange={(e) => setMediaTagsText(e.target.value)}
-              placeholder="وسوم مفصولة بفاصلة"
-              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-sm"
-            />
+      <div className="space-y-3 rounded-2xl border border-[var(--border-gold)] bg-[var(--bg-elevated)] p-5">
+        <div className="flex items-start gap-2.5">
+          <Link2 className="mt-0.5 h-5 w-5 shrink-0 text-[var(--accent-gold)]" />
+          <div className="space-y-1">
+            <h2 className="font-display text-lg font-bold text-[var(--accent-gold)]">
+              سياسة الروابط فقط (تقليل التكلفة والاستضافة)
+            </h2>
+            <p className="text-xs leading-relaxed text-[var(--text-muted)]">
+              تم إيقاف رفع الفيديوهات والصوتيات وملفات PDF من لوحة الإدارة؛ تُدار
+              الدروس والمرفقات الآن عبر روابط خارجية آمنة فقط (YouTube، Google
+              Drive، Zoom، Google Meet، Telegram، SoundCloud). تُبقي المنصة فقط
+              على الرفع الضروري الصغير: الشعارات (إعدادات الموقع)، الصور الشخصية
+              (مع نزع EXIF)، وإيصالات الدفع اليدوي. تبقى الملفات القديمة أدناه
+              متاحة للقراءة دون أي حذف تلقائي.
+            </p>
           </div>
-
-          <label className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[var(--accent-primary)] px-6 py-2.5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90">
-            <Upload className="h-4 w-4" />
-            <span>
-              {uploadingMedia ? "جارٍ الرفع والتحقق..." : "اختر ملفاً للرفع"}
-            </span>
-            <input
-              type="file"
-              disabled={uploadingMedia}
-              accept={
-                mediaBucket === "public-assets"
-                  ? "image/jpeg,image/png,image/webp,image/avif,image/x-icon"
-                  : "audio/*,application/pdf,image/jpeg,image/png,image/webp"
-              }
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                e.target.value = "";
-                void handleMediaUpload(file);
-              }}
-              className="sr-only"
-            />
-          </label>
         </div>
-      )}
+      </div>
+
+      {/* Daily Broken Links Check Report */}
+      <section className="space-y-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="font-display text-base font-bold text-[var(--text-primary)]">
+              فحص الروابط المعطلة اليومي
+            </h3>
+            <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+              يعمل تلقائياً يومياً ضمن مهمة الصيانة المجدولة؛ المعطل في آخر سجل:{" "}
+              <strong>{brokenCount}</strong>
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="inline-flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
+              <input
+                type="checkbox"
+                checked={showOnlyBroken}
+                onChange={(e) => setShowOnlyBroken(e.target.checked)}
+              />
+              <span>إظهار المعطلة فقط</span>
+            </label>
+            {canWriteCourses && (
+              <button
+                type="button"
+                disabled={isPending}
+                onClick={() =>
+                  startTransition(async () => {
+                    const res = await runBrokenLinksCheckAction();
+                    notifyResult(res);
+                  })
+                }
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] disabled:opacity-50"
+              >
+                <RefreshCw
+                  className={`h-3.5 w-3.5 ${isPending ? "animate-spin" : ""}`}
+                />
+                <span>تشغيل الفحص الآن</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {displayedLinks.length === 0 ? (
+          <div className="flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-4 py-3 text-xs text-[var(--text-muted)]">
+            <CheckCircle2 className="h-4 w-4 text-[var(--status-success-text)]" />
+            <span>
+              {showOnlyBroken
+                ? "لا توجد روابط معطلة مسجلة حالياً."
+                : "لم يُسجَّل فحص روابط بعد."}
+            </span>
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {displayedLinks.map((b) => (
+              <div
+                key={b.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-4 py-3 text-xs"
+              >
+                <div className="min-w-0 space-y-0.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {b.ok ? (
+                      <CheckCircle2 className="h-3.5 w-3.5 text-[var(--status-success-text)]" />
+                    ) : (
+                      <AlertTriangle className="h-3.5 w-3.5 text-amber-600" />
+                    )}
+                    <span className="font-semibold text-[var(--text-primary)]">
+                      {b.sourceTitleAr}
+                    </span>
+                    <span className="rounded bg-[var(--bg-muted)] px-1.5 py-0.5 text-[10px]">
+                      {getExternalProviderLabelAr(b.provider)}
+                    </span>
+                    {b.httpStatus !== null && (
+                      <span className="font-mono text-[10px] text-[var(--text-muted)]">
+                        HTTP {b.httpStatus}
+                      </span>
+                    )}
+                  </div>
+                  <p
+                    dir="ltr"
+                    className="truncate font-mono text-[11px] text-[var(--text-muted)]"
+                  >
+                    {b.url}
+                  </p>
+                  {b.errorMessage && (
+                    <p className="text-[11px] text-amber-700 dark:text-amber-300">
+                      {b.errorMessage}
+                    </p>
+                  )}
+                </div>
+                <a
+                  href={b.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-gold)] px-2.5 py-1 text-[11px] text-[var(--accent-gold)]"
+                >
+                  <ExternalLink className="h-3 w-3" />
+                  <span>فحص</span>
+                </a>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
 
       <div className="grid gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4 sm:grid-cols-2">
         <input
@@ -235,7 +235,8 @@ export function MediaTab({
         >
           <option value="all">كل الحاويات</option>
           <option value="public-assets">صور عامة (public-assets)</option>
-          <option value="lesson-media">وسائط خاصة (lesson-media)</option>
+          <option value="lesson-media">وسائط سابقة (lesson-media)</option>
+          <option value="user-avatars">صور شخصية (user-avatars)</option>
         </select>
       </div>
 

@@ -913,6 +913,13 @@ export function RecitersAdminClient({
 
       {tab === "uploader" && (
         <div className="space-y-6">
+          <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-xs leading-relaxed text-amber-900 dark:text-amber-200">
+            <strong>تنبيه سياسة الروابط فقط:</strong> للحفاظ على تكلفة التخزين
+            والباندويث عند الحد الأدنى، يُفضَّل استخدام روابط CDN خارجية أو
+            Cloudflare R2 / Bunny / SoundCloud بدلاً من رفع ملفات صوتية كبيرة إلى
+            حاوية Supabase المجانية. تبقى البيانات والتغطية الحالية محفوظة
+            بالكامل.
+          </div>
           <div className="space-y-4 rounded-2xl border border-[var(--border-gold)] bg-[var(--bg-elevated)] p-5">
             <select
               value={selectedSetId}
