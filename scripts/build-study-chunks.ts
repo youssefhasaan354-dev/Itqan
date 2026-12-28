@@ -70,8 +70,6 @@ interface CatalogBook {
   versionText: string;
   sourceUrl: string;
   attributionAr: string;
-  permissionStatus: PermissionStatus;
-  defaultPublished: boolean;
   sortOrder: number;
   ayahCoverageCount: number;
   surahCount: number;
@@ -882,8 +880,6 @@ function main() {
       versionText: spec.versionText,
       sourceUrl: spec.sourceUrl,
       attributionAr: spec.attributionAr,
-      permissionStatus: spec.permissionStatus,
-      defaultPublished: true, // OWNER DECISION: all verified books published by default
       sortOrder: spec.sortOrder,
       ayahCoverageCount: coveredAyahs.size,
       surahCount: bySurah.size,
