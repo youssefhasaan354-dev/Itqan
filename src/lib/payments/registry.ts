@@ -1,9 +1,7 @@
 import { ManualPaymentProvider } from "@/lib/payments/providers/manual-provider";
 import { MockPaymentProvider } from "@/lib/payments/providers/mock-provider";
-import {
-  PaymobStubProvider,
-  StripeStubProvider,
-} from "@/lib/payments/providers/external-stubs";
+import { PaymobSandboxProvider } from "@/lib/payments/providers/paymob-provider";
+import { StripeStubProvider } from "@/lib/payments/providers/external-stubs";
 import type {
   PaymentProvider,
   PaymentProviderId,
@@ -15,7 +13,7 @@ const PROVIDER_REGISTRY: Record<
 > = {
   mock: new MockPaymentProvider(),
   manual: new ManualPaymentProvider(),
-  paymob: PaymobStubProvider,
+  paymob: new PaymobSandboxProvider(),
   stripe: StripeStubProvider,
 };
 
