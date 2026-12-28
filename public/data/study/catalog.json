@@ -380,27 +380,6 @@
       "totalGzipBytes": 237665,
       "sha256": "6dc496633264e38cc7438c4814bdc4e499004d0ec2f26c2ccc8112a3b5618528",
       "chunksBasePath": "books/ibn-al-jawzi-gharib"
-    },
-    {
-      "id": "quranpedia-tadabbur-notes",
-      "kind": "benefits",
-      "titleAr": "الوقفات التدبرية والفوائد",
-      "authorAr": "مؤلفون متعددون (مجمع عبر الموسوعة القرآنية)",
-      "eraAr": "متنوع",
-      "publisherAr": "الموسوعة القرآنية — quranpedia.net",
-      "editionText": "تجميعة الوقفات التدبرية",
-      "versionText": "2026-12-28",
-      "sourceUrl": "https://quranpedia.net/dumps",
-      "attributionAr": "الوقفات التدبرية والفوائد — منسوبة لمؤلفيها عبر الموسوعة القرآنية (quranpedia.net)",
-      "permissionStatus": "published_owner_decision_pending",
-      "defaultPublished": true,
-      "sortOrder": 190,
-      "ayahCoverageCount": 5653,
-      "surahCount": 114,
-      "totalBytes": 24535179,
-      "totalGzipBytes": 5550217,
-      "sha256": "5a82d268c6719b9cb83a0e4fa36eca1d5c7dcab90f228b8e8cbb4408bd174147",
-      "chunksBasePath": "books/quranpedia-tadabbur-notes"
     }
   ],
   "riwayat": [

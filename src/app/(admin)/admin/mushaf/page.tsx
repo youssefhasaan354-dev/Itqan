@@ -9,7 +9,7 @@ export default async function AdminMushafPage() {
   await requireAdminPageAccess("mushaf.write");
   const admin = createSupabaseAdminClient();
 
-  const [riwayatRes, editionsRes, importsRes, studyBooksRes] =
+  const [riwayatRes, editionsRes, importsRes, studyBooksRes, settingsRes] =
     await Promise.all([
       admin
         .from("riwayat")
@@ -29,9 +29,14 @@ export default async function AdminMushafPage() {
       admin
         .from("tafsir_sources")
         .select(
-          "id, kind, title_ar, author_ar, publisher_ar, edition_text, version_text, source_url, permission_status, is_published, sort_order"
+          "id, kind, title_ar, author_ar, publisher_ar, edition_text, version_text, source_url, rights_status, cache_version, is_published, sort_order"
         )
         .order("sort_order", { ascending: true }),
+      admin
+        .from("site_settings")
+        .select("publish_uncleared_books_in_production")
+        .limit(1)
+        .maybeSingle(),
     ]);
 
   return (
@@ -99,10 +104,14 @@ export default async function AdminMushafPage() {
         editionText: b.edition_text ?? "",
         versionText: b.version_text ?? "",
         sourceUrl: b.source_url,
-        permissionStatus: b.permission_status ?? "cleared",
+        rightsStatus: b.rights_status ?? "unknown",
+        cacheVersion: b.cache_version ?? 1,
         isPublished: b.is_published === true,
         sortOrder: b.sort_order,
       }))}
+      initialPublishUnclearedInProd={
+        settingsRes.data?.publish_uncleared_books_in_production === true
+      }
     />
   );
 }

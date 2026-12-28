@@ -149,17 +149,19 @@ export async function loadStudyCatalog(): Promise<{
 export async function loadStudySurahChunk(
   bookId: string,
   surahNumber: number,
-  chunksBasePath?: string
+  chunksBasePath?: string,
+  cacheVersion?: number
 ): Promise<StudySurahChunk | null> {
   if (surahNumber < 1 || surahNumber > 114) return null;
-  const key = `${bookId}:${surahNumber}`;
+  const v = cacheVersion ?? 1;
+  const key = `${bookId}:${surahNumber}:v${v}`;
   const hit = chunkMemCache.get(key);
   if (hit) return hit;
 
   const base = getStudyChunksBaseUrl();
   if (!base) return null;
   const rel = `${chunksBasePath ?? `books/${bookId}`}/${surahNumber}.json`;
-  const url = `${base}/${rel}`;
+  const url = v > 1 ? `${base}/${rel}?v=${v}` : `${base}/${rel}`;
 
   try {
     const res = await fetch(url, { cache: "force-cache" });

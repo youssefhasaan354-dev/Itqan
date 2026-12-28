@@ -10,6 +10,10 @@ import {
   type EditionImportValidationSummary,
 } from "@/lib/quran/edition-importer";
 import { normalizeArabicQuranForSearch } from "@/lib/quran/search-normalize";
+import {
+  PROD_UNCLEARED_CONFIRM_PHRASE,
+  type BookRightsStatus,
+} from "@/lib/quran/rights-gate";
 import { consumeRateLimit } from "@/lib/security/rate-limit";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import type { Json } from "@/lib/supabase/types";
@@ -804,7 +808,9 @@ export async function toggleDeleteEditionAction(
 export async function toggleStudyBookPublishedAction(input: {
   bookId: string;
   isPublished: boolean;
-}): Promise<ActionResult<{ id: string; isPublished: boolean }>> {
+}): Promise<
+  ActionResult<{ id: string; isPublished: boolean; cacheVersion: number }>
+> {
   const auth = await assertActionPermission("mushaf.write");
   if (!auth.ok) return { ok: false, error: auth.error };
 
@@ -829,7 +835,7 @@ export async function toggleStudyBookPublishedAction(input: {
   const admin = createSupabaseAdminClient();
   const { data: beforeRow, error: readErr } = await admin
     .from("tafsir_sources")
-    .select("id, title_ar, is_published, permission_status")
+    .select("id, title_ar, is_published, rights_status, cache_version")
     .eq("id", parsed.data.bookId)
     .maybeSingle();
 
@@ -837,10 +843,22 @@ export async function toggleStudyBookPublishedAction(input: {
     return { ok: false, error: "الكتاب غير موجود في قاعدة البيانات." };
   }
 
+  if (
+    parsed.data.isPublished &&
+    (beforeRow.rights_status as BookRightsStatus) === "restricted"
+  ) {
+    return {
+      ok: false,
+      error: "لا يمكن نشر كتاب حالته مقيّدة (restricted).",
+    };
+  }
+
+  const nextCacheVersion = (beforeRow.cache_version ?? 1) + 1;
   const { error: updErr } = await admin
     .from("tafsir_sources")
     .update({
       is_published: parsed.data.isPublished,
+      cache_version: nextCacheVersion,
       updated_at: new Date().toISOString(),
     })
     .eq("id", parsed.data.bookId);
@@ -855,16 +873,98 @@ export async function toggleStudyBookPublishedAction(input: {
     action: parsed.data.isPublished ? "publish_book" : "unpublish_book",
     entityType: "tafsir_sources",
     entityId: parsed.data.bookId,
-    beforeData: { is_published: beforeRow.is_published },
-    afterData: { is_published: parsed.data.isPublished },
+    beforeData: {
+      is_published: beforeRow.is_published,
+      cache_version: beforeRow.cache_version ?? 1,
+    },
+    afterData: {
+      is_published: parsed.data.isPublished,
+      cache_version: nextCacheVersion,
+    },
   });
 
   revalidateMushafRoutes();
   return {
     ok: true,
-    data: { id: parsed.data.bookId, isPublished: parsed.data.isPublished },
+    data: {
+      id: parsed.data.bookId,
+      isPublished: parsed.data.isPublished,
+      cacheVersion: nextCacheVersion,
+    },
     message: parsed.data.isPublished
-      ? `تم تفعيل «${beforeRow.title_ar}» للقرّاء.`
-      : `تم إخفاء «${beforeRow.title_ar}» فوراً من الواجهة العامة.`,
+      ? `تم تفعيل «${beforeRow.title_ar}» وترقية نسخة الكاش إلى v${nextCacheVersion}.`
+      : `تم إخفاء «${beforeRow.title_ar}» فوراً وترقية نسخة الكاش إلى v${nextCacheVersion}.`,
+  };
+}
+
+export async function setPublishUnclearedBooksInProdAction(input: {
+  enabled: boolean;
+  confirmationText: string;
+}): Promise<ActionResult<{ enabled: boolean }>> {
+  const auth = await assertActionPermission("mushaf.write");
+  if (!auth.ok) return { ok: false, error: auth.error };
+
+  const schema = z.object({
+    enabled: z.boolean(),
+    confirmationText: z.string(),
+  });
+  const parsed = schema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, error: "مدخلات غير صالحة." };
+  }
+
+  if (
+    parsed.data.enabled &&
+    parsed.data.confirmationText.trim() !== PROD_UNCLEARED_CONFIRM_PHRASE
+  ) {
+    return {
+      ok: false,
+      error: `يرجى كتابة عبارة التأكيد المطابقة تماماً: "${PROD_UNCLEARED_CONFIRM_PHRASE}"`,
+    };
+  }
+
+  const admin = createSupabaseAdminClient();
+  const { data: settingsRow } = await admin
+    .from("site_settings")
+    .select("id, publish_uncleared_books_in_production")
+    .limit(1)
+    .maybeSingle();
+
+  if (!settingsRow) {
+    return { ok: false, error: "إعدادات الموقع غير موجودة." };
+  }
+
+  const { error } = await admin
+    .from("site_settings")
+    .update({ publish_uncleared_books_in_production: parsed.data.enabled })
+    .eq("id", settingsRow.id);
+
+  if (error) {
+    return { ok: false, error: "تعذر تحديث إعداد الإنتاج." };
+  }
+
+  await writeAuditLog({
+    actorId: auth.ctx.realUser.userId,
+    impersonatorId: auth.ctx.isImpersonating ? auth.ctx.realUser.userId : null,
+    action: "update_prod_book_gate",
+    entityType: "site_settings",
+    entityId: String(settingsRow.id),
+    beforeData: {
+      publish_uncleared_books_in_production:
+        settingsRow.publish_uncleared_books_in_production,
+    },
+    afterData: {
+      publish_uncleared_books_in_production: parsed.data.enabled,
+      confirmation_provided: parsed.data.enabled,
+    },
+  });
+
+  revalidateMushafRoutes();
+  return {
+    ok: true,
+    data: { enabled: parsed.data.enabled },
+    message: parsed.data.enabled
+      ? "تم تفعيل نشر الكتب بحالة owner_decision_permission_pending في الإنتاج وتسجيل ذلك في سجل التدقيق."
+      : "تم إغلاق نشر الكتب غير المرخصة في الإنتاج (ستظهر الكتب cleared فقط).",
   };
 }

@@ -16,6 +16,7 @@ import {
   OFFICIAL_KFGQPC_PORTAL_URL,
   type VerifiedPdfDownload,
 } from "@/lib/quran/mushaf-downloads";
+import { OfflineBooksPanel } from "@/features/mushaf/offline-books-panel";
 
 interface MushafDownloadsClientProps {
   riwayat: RiwayaCatalogMeta[];
@@ -179,6 +180,9 @@ export function MushafDownloadsClient({
           })}
         </div>
       </section>
+
+      {/* Per-book Offline Download & Delete with exact compressed sizes */}
+      <OfflineBooksPanel />
 
       {/* Verified External PDF Links */}
       <section className="space-y-4">

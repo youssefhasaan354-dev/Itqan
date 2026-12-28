@@ -168,6 +168,7 @@ export type Database = {
           default_locale: string;
           numeral_style: "western" | "arabic_indic";
           project_environment: "development" | "staging" | "production";
+          publish_uncleared_books_in_production: boolean;
           visibility_registry: Json;
           whatsapp_number: string;
           whatsapp_message_template: string;
@@ -207,6 +208,7 @@ export type Database = {
           default_locale?: string;
           numeral_style?: "western" | "arabic_indic";
           project_environment?: "development" | "staging" | "production";
+          publish_uncleared_books_in_production?: boolean;
           visibility_registry?: Json;
           whatsapp_number?: string;
           whatsapp_message_template?: string;
@@ -244,6 +246,7 @@ export type Database = {
           default_locale?: string;
           numeral_style?: "western" | "arabic_indic";
           project_environment?: "development" | "staging" | "production";
+          publish_uncleared_books_in_production?: boolean;
           visibility_registry?: Json;
           whatsapp_number?: string;
           whatsapp_message_template?: string;
@@ -2653,6 +2656,12 @@ export type Database = {
           source_url: string;
           permission_status:
             "cleared" | "published_owner_decision_pending" | "pending_review";
+          rights_status:
+            | "cleared"
+            | "owner_decision_permission_pending"
+            | "unknown"
+            | "restricted";
+          cache_version: number;
           chunks_base_path: string | null;
           ayah_coverage_count: number;
           total_gzip_bytes: number;
@@ -2677,6 +2686,12 @@ export type Database = {
           source_url: string;
           permission_status?:
             "cleared" | "published_owner_decision_pending" | "pending_review";
+          rights_status?:
+            | "cleared"
+            | "owner_decision_permission_pending"
+            | "unknown"
+            | "restricted";
+          cache_version?: number;
           chunks_base_path?: string | null;
           ayah_coverage_count?: number;
           total_gzip_bytes?: number;
@@ -2690,6 +2705,12 @@ export type Database = {
           updated_at?: string;
           permission_status?:
             "cleared" | "published_owner_decision_pending" | "pending_review";
+          rights_status?:
+            | "cleared"
+            | "owner_decision_permission_pending"
+            | "unknown"
+            | "restricted";
+          cache_version?: number;
           chunks_base_path?: string | null;
           ayah_coverage_count?: number;
           total_gzip_bytes?: number;

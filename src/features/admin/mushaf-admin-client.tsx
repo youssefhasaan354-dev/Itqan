@@ -19,6 +19,7 @@ import {
   commitImportEditionAction,
   dryRunImportEditionAction,
   rollbackEditionImportAction,
+  setPublishUnclearedBooksInProdAction,
   toggleDeleteEditionAction,
   toggleDeleteRiwayaAction,
   toggleStudyBookPublishedAction,
@@ -26,6 +27,7 @@ import {
   upsertRiwayaAction,
   verifyAndPublishEditionAction,
 } from "@/features/admin/mushaf-actions";
+import { PROD_UNCLEARED_CONFIRM_PHRASE } from "@/lib/quran/rights-gate";
 import {
   generateEditionCsvTemplate,
   generateEditionJsonTemplate,
@@ -103,7 +105,9 @@ export interface AdminStudyBookRow {
   editionText: string;
   versionText: string;
   sourceUrl: string;
-  permissionStatus: string;
+  rightsStatus:
+    "cleared" | "owner_decision_permission_pending" | "unknown" | "restricted";
+  cacheVersion: number;
   isPublished: boolean;
   sortOrder: number;
 }
@@ -113,11 +117,13 @@ export function MushafAdminClient({
   initialEditions,
   initialImports,
   initialStudyBooks = [],
+  initialPublishUnclearedInProd = false,
 }: {
   initialRiwayat: AdminRiwayaRow[];
   initialEditions: AdminEditionRow[];
   initialImports: AdminEditionImportRow[];
   initialStudyBooks?: AdminStudyBookRow[];
+  initialPublishUnclearedInProd?: boolean;
 }) {
   const router = useRouter();
   const [tab, setTab] = useState<
@@ -125,6 +131,10 @@ export function MushafAdminClient({
   >("riwayat");
   const [studyBooks, setStudyBooks] =
     useState<AdminStudyBookRow[]>(initialStudyBooks);
+  const [publishUnclearedInProd, setPublishUnclearedInProd] = useState(
+    initialPublishUnclearedInProd
+  );
+  const [prodConfirmText, setProdConfirmText] = useState("");
   const [feedback, setFeedback] = useState<{
     type: "ok" | "err";
     text: string;
@@ -1198,10 +1208,103 @@ export function MushafAdminClient({
               إدارة كتب التفسير والإعراب والمعاني (تفعيل/إيقاف فوري)
             </h2>
             <p className="text-xs text-[var(--text-muted)]">
-              تُخزَّن نصوص الكتب كملفات JSON ثابتة مضغوطة في التخزين (دون تضخيم
-              قاعدة البيانات). يمكنك إخفاء أي كتاب فوراً من المصحف العام دون
-              إعادة نشر الموقع؛ ويُسجَّل كل تغيير في سجل التدقيق.
+              حقل حالة الحقوق (rights_status) يظهر هنا للمشرفين فقط ولا يُرسل
+              للمتصفح العام. كل تبديل يرفع رقم نسخة الكاش (cache_version) ويُسجَّل
+              في سجل التدقيق. النسخ التي يحفظها المستخدم دون إنترنت لا يمكن
+              سحبها بعد التحميل.
             </p>
+          </div>
+
+          {/* Global Production Override Gate */}
+          <div className="space-y-3 rounded-2xl border border-amber-500/40 bg-amber-500/5 p-4 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="font-bold text-[var(--text-primary)]">
+                  بوابة الإنتاج للكتب غير المصرَّح بها بعد
+                  (publish_uncleared_books_in_production)
+                </p>
+                <p className="text-[11px] text-[var(--text-muted)]">
+                  في بيئة المعاينة والتجريب تُنشر الكتب المفعّلة افتراضياً. في
+                  الإنتاج تُخفى الكتب غير cleared تلقائياً ما لم يُفعَّل هذا المفتاح
+                  بعبارة تأكيد صريحة ومسجَّلة في audit_log.
+                </p>
+              </div>
+              <span
+                className={`rounded-full border px-2.5 py-0.5 font-semibold ${
+                  publishUnclearedInProd
+                    ? "border-amber-600/50 bg-amber-500/20 text-amber-900 dark:text-amber-200"
+                    : "border-[var(--border-gold)] bg-[var(--bg-secondary)] text-[var(--accent-gold)]"
+                }`}
+              >
+                {publishUnclearedInProd
+                  ? "مفعّل في الإنتاج"
+                  : "مغلق (الافتراضي الآمن)"}
+              </span>
+            </div>
+
+            {!publishUnclearedInProd ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  type="text"
+                  value={prodConfirmText}
+                  onChange={(e) => setProdConfirmText(e.target.value)}
+                  placeholder={`اكتب عبارة التأكيد: ${PROD_UNCLEARED_CONFIRM_PHRASE}`}
+                  aria-label="عبارة تأكيد نشر الكتب غير المرخصة في الإنتاج"
+                  className="min-w-[260px] flex-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-xs"
+                />
+                <button
+                  type="button"
+                  disabled={
+                    isPending ||
+                    prodConfirmText.trim() !== PROD_UNCLEARED_CONFIRM_PHRASE
+                  }
+                  onClick={() => {
+                    setFeedback(null);
+                    startTransition(async () => {
+                      const res = await setPublishUnclearedBooksInProdAction({
+                        enabled: true,
+                        confirmationText: prodConfirmText,
+                      });
+                      if (!res.ok) {
+                        setFeedback({ type: "err", text: res.error });
+                        return;
+                      }
+                      setPublishUnclearedInProd(true);
+                      setProdConfirmText("");
+                      setFeedback({ type: "ok", text: res.message });
+                      router.refresh();
+                    });
+                  }}
+                  className="rounded-xl bg-amber-700 px-3.5 py-2 font-semibold text-white disabled:opacity-40"
+                >
+                  تفعيل في الإنتاج (موثّق)
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                disabled={isPending}
+                onClick={() => {
+                  setFeedback(null);
+                  startTransition(async () => {
+                    const res = await setPublishUnclearedBooksInProdAction({
+                      enabled: false,
+                      confirmationText: "",
+                    });
+                    if (!res.ok) {
+                      setFeedback({ type: "err", text: res.error });
+                      return;
+                    }
+                    setPublishUnclearedInProd(false);
+                    setFeedback({ type: "ok", text: res.message });
+                    router.refresh();
+                  });
+                }}
+                className="rounded-xl border border-rose-500/40 bg-[var(--bg-primary)] px-3.5 py-2 font-semibold text-rose-700 dark:text-rose-300"
+              >
+                إغلاق فوراً (عرض cleared فقط في الإنتاج)
+              </button>
+            )}
           </div>
           {studyBooks.length === 0 ? (
             <EmptyState
@@ -1223,9 +1326,27 @@ export function MushafAdminClient({
                 </thead>
                 <tbody className="divide-y divide-[var(--border-subtle)]">
                   {studyBooks.map((book) => {
-                    const pendingPermission =
-                      book.permissionStatus ===
-                      "published_owner_decision_pending";
+                    const rightsBadge =
+                      book.rightsStatus === "cleared"
+                        ? {
+                            label: "cleared",
+                            cls: "border-[var(--border-gold)] bg-[var(--bg-secondary)] text-[var(--accent-gold)]",
+                          }
+                        : book.rightsStatus ===
+                            "owner_decision_permission_pending"
+                          ? {
+                              label: "owner_decision_permission_pending",
+                              cls: "border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300",
+                            }
+                          : book.rightsStatus === "restricted"
+                            ? {
+                                label: "restricted",
+                                cls: "border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-300",
+                              }
+                            : {
+                                label: "unknown",
+                                cls: "border-slate-400/40 bg-slate-500/10 text-slate-700 dark:text-slate-300",
+                              };
                     return (
                       <tr key={book.id}>
                         <td className="py-2.5">
@@ -1233,7 +1354,7 @@ export function MushafAdminClient({
                             {book.titleAr}
                           </p>
                           <p className="text-[11px] text-[var(--text-muted)]">
-                            {book.authorAr}
+                            {book.authorAr} · cache v{book.cacheVersion}
                           </p>
                         </td>
                         <td className="py-2.5">
@@ -1255,15 +1376,11 @@ export function MushafAdminClient({
                           </p>
                         </td>
                         <td className="py-2.5">
-                          {pendingPermission ? (
-                            <span className="inline-flex rounded-full border border-amber-500/40 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 dark:text-amber-300">
-                              قرار المالك — الإذن قيد الطلب
-                            </span>
-                          ) : (
-                            <span className="inline-flex rounded-full border border-[var(--border-gold)] bg-[var(--bg-secondary)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--accent-gold)]">
-                              تراث إسلامي موثّق
-                            </span>
-                          )}
+                          <span
+                            className={`inline-flex rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold ${rightsBadge.cls}`}
+                          >
+                            {rightsBadge.label}
+                          </span>
                         </td>
                         <td className="py-2.5 font-semibold">
                           {book.isPublished ? "مفعّل للقرّاء" : "مخفي"}
@@ -1271,7 +1388,11 @@ export function MushafAdminClient({
                         <td className="py-2.5">
                           <button
                             type="button"
-                            disabled={isPending}
+                            disabled={
+                              isPending ||
+                              (!book.isPublished &&
+                                book.rightsStatus === "restricted")
+                            }
                             onClick={() => {
                               setFeedback(null);
                               startTransition(async () => {
@@ -1293,6 +1414,7 @@ export function MushafAdminClient({
                                       ? {
                                           ...row,
                                           isPublished: res.data.isPublished,
+                                          cacheVersion: res.data.cacheVersion,
                                         }
                                       : row
                                   )

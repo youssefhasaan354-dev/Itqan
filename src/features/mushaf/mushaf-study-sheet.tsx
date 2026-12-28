@@ -45,8 +45,8 @@ export interface EnabledStudyBook {
   versionText: string;
   attributionAr: string;
   sourceUrl: string;
-  permissionStatus: string;
   chunksBasePath: string | null;
+  cacheVersion?: number;
   sortOrder: number;
 }
 
@@ -160,8 +160,8 @@ export function MushafStudySheet({
             versionText: b.versionText,
             attributionAr: b.attributionAr,
             sourceUrl: b.sourceUrl,
-            permissionStatus: b.permissionStatus,
             chunksBasePath: b.chunksBasePath,
+            cacheVersion: 1,
             sortOrder: b.sortOrder,
           }))
         );
@@ -258,7 +258,8 @@ export function MushafStudySheet({
         const chunk = await loadStudySurahChunk(
           id,
           lookupSurah,
-          meta?.chunksBasePath ?? undefined
+          meta?.chunksBasePath ?? undefined,
+          meta?.cacheVersion
         );
         return { key: `${id}:${lookupSurah}`, chunk };
       })
@@ -359,11 +360,20 @@ export function MushafStudySheet({
 
   useEffect(() => {
     if (variant !== "sheet" || !open || !onClose) return;
+    const prevFocused =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      if (prevFocused && prevFocused.isConnected) {
+        prevFocused.focus();
+      }
+    };
   }, [onClose, open, variant]);
 
   if ((variant === "sheet" && !open) || !ayah) return null;
@@ -372,20 +382,10 @@ export function MushafStudySheet({
 
   const renderBookAttribution = (book: EnabledStudyBook | undefined) => {
     if (!book) return null;
-    const isPending =
-      book.permissionStatus === "published_owner_decision_pending";
+    // Addendum A: rights_status is strictly admin-only; show ONLY author, publisher, edition, version, and source publicly.
     return (
       <div className="space-y-1 border-b border-[var(--border-subtle)] pb-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-bold text-[var(--text-primary)]">
-            {book.titleAr}
-          </h3>
-          {isPending && (
-            <span className="rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-amber-800 dark:text-amber-300">
-              بقرار المالك
-            </span>
-          )}
-        </div>
+        <h3 className="font-bold text-[var(--text-primary)]">{book.titleAr}</h3>
         <p className="text-[11px] text-[var(--text-muted)]">
           المؤلف: {book.authorAr}
           {book.eraAr ? ` (${book.eraAr})` : ""}

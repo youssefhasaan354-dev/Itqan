@@ -1,0 +1,2976 @@
+{
+  "version": "2026-12-28",
+  "source": "https://quranpedia.net/dumps",
+  "samplePagesChecked": [
+    1, 2, 3, 21, 42, 62, 82, 102, 121, 142, 162, 182, 201, 222, 242, 255, 282,
+    302, 322, 342, 362, 382, 402, 422, 442, 462, 482, 502, 542, 604
+  ],
+  "riwayat": [
+    {
+      "slug": "hafs",
+      "qpMushafId": 1,
+      "nameAr": "حفص عن عاصم",
+      "ayahCountSystem": "كوفي",
+      "expectedAyahCount": 6236,
+      "actualAyahCount": 6236,
+      "pagesCount": 604,
+      "sourceSha256": "be0362809feed21a9e03e93c1f5eceba8f08bdde73df5e1306dfe1256bb1194c",
+      "unmappedCount": 0,
+      "diffCountVsHafs": 0,
+      "multiAyahMergeCount": 0,
+      "surahsWithMismatchCount": 0,
+      "mismatchRangesBySurah": [],
+      "independentCrossCheck": "verified_against_tanzil_and_alquran_cloud",
+      "humanReviewSheet": "docs/riwayat-review/hafs.md",
+      "publicStatus": "published"
+    },
+    {
+      "slug": "shubah",
+      "qpMushafId": 9,
+      "nameAr": "شعبة عن عاصم",
+      "ayahCountSystem": "كوفي",
+      "expectedAyahCount": 6236,
+      "actualAyahCount": 6236,
+      "pagesCount": 604,
+      "sourceSha256": "e891c8dc1e060e77278b28b8bd8df19b984b2744afe2532c90b00245822b53ad",
+      "unmappedCount": 0,
+      "diffCountVsHafs": 0,
+      "multiAyahMergeCount": 0,
+      "surahsWithMismatchCount": 0,
+      "mismatchRangesBySurah": [],
+      "independentCrossCheck": "pending_second_independent_source",
+      "humanReviewSheet": "docs/riwayat-review/shubah.md",
+      "publicStatus": "awaiting_human_review"
+    },
+    {
+      "slug": "warsh",
+      "qpMushafId": 4,
+      "nameAr": "ورش عن نافع",
+      "ayahCountSystem": "مدني أخير",
+      "expectedAyahCount": 6214,
+      "actualAyahCount": 6214,
+      "pagesCount": 604,
+      "sourceSha256": "00b494ec645009084517bde7e25ab6a4bd12a8ebda66bc61bcbcb9a025c7ee5a",
+      "unmappedCount": 0,
+      "diffCountVsHafs": 2879,
+      "multiAyahMergeCount": 78,
+      "surahsWithMismatchCount": 59,
+      "mismatchRangesBySurah": [
+        {
+          "surah": 1,
+          "surahName": "سورة الفاتحة",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 6,
+          "count": 6,
+          "multiCount": 1
+        },
+        {
+          "surah": 2,
+          "surahName": "سورة البقرة",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 285,
+          "count": 285,
+          "multiCount": 2
+        },
+        {
+          "surah": 3,
+          "surahName": "سورة آل عمران",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 91,
+          "count": 47,
+          "multiCount": 2
+        },
+        {
+          "surah": 4,
+          "surahName": "سورة النساء",
+          "firstDiffAyah": 44,
+          "lastDiffAyah": 175,
+          "count": 132,
+          "multiCount": 1
+        },
+        {
+          "surah": 5,
+          "surahName": "سورة المائدة",
+          "firstDiffAyah": 2,
+          "lastDiffAyah": 122,
+          "count": 121,
+          "multiCount": 0
+        },
+        {
+          "surah": 6,
+          "surahName": "سورة الأنعام",
+          "firstDiffAyah": 2,
+          "lastDiffAyah": 167,
+          "count": 160,
+          "multiCount": 1
+        },
+        {
+          "surah": 7,
+          "surahName": "سورة الأعراف",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 136,
+          "count": 136,
+          "multiCount": 2
+        },
+        {
+          "surah": 8,
+          "surahName": "سورة الأنفال",
+          "firstDiffAyah": 43,
+          "lastDiffAyah": 76,
+          "count": 34,
+          "multiCount": 0
+        },
+        {
+          "surah": 9,
+          "surahName": "سورة التوبة",
+          "firstDiffAyah": 71,
+          "lastDiffAyah": 130,
+          "count": 60,
+          "multiCount": 0
+        },
+        {
+          "surah": 11,
+          "surahName": "سورة هود",
+          "firstDiffAyah": 54,
+          "lastDiffAyah": 121,
+          "count": 36,
+          "multiCount": 4
+        },
+        {
+          "surah": 13,
+          "surahName": "سورة الرعد",
+          "firstDiffAyah": 6,
+          "lastDiffAyah": 44,
+          "count": 39,
+          "multiCount": 1
+        },
+        {
+          "surah": 14,
+          "surahName": "سورة إبراهيم",
+          "firstDiffAyah": 2,
+          "lastDiffAyah": 54,
+          "count": 53,
+          "multiCount": 1
+        },
+        {
+          "surah": 17,
+          "surahName": "سورة الإسراء",
+          "firstDiffAyah": 107,
+          "lastDiffAyah": 110,
+          "count": 4,
+          "multiCount": 1
+        },
+        {
+          "surah": 18,
+          "surahName": "سورة الكهف",
+          "firstDiffAyah": 23,
+          "lastDiffAyah": 105,
+          "count": 73,
+          "multiCount": 6
+        },
+        {
+          "surah": 19,
+          "surahName": "سورة مريم",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 99,
+          "count": 64,
+          "multiCount": 1
+        },
+        {
+          "surah": 20,
+          "surahName": "سورة طه",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 134,
+          "count": 132,
+          "multiCount": 6
+        },
+        {
+          "surah": 21,
+          "surahName": "سورة الأنبياء",
+          "firstDiffAyah": 66,
+          "lastDiffAyah": 111,
+          "count": 46,
+          "multiCount": 1
+        },
+        {
+          "surah": 22,
+          "surahName": "سورة الحج",
+          "firstDiffAyah": 19,
+          "lastDiffAyah": 76,
+          "count": 58,
+          "multiCount": 1
+        },
+        {
+          "surah": 23,
+          "surahName": "سورة المؤمنون",
+          "firstDiffAyah": 46,
+          "lastDiffAyah": 119,
+          "count": 74,
+          "multiCount": 0
+        },
+        {
+          "surah": 24,
+          "surahName": "سورة النور",
+          "firstDiffAyah": 36,
+          "lastDiffAyah": 62,
+          "count": 27,
+          "multiCount": 2
+        },
+        {
+          "surah": 26,
+          "surahName": "سورة الشعراء",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 226,
+          "count": 65,
+          "multiCount": 2
+        },
+        {
+          "surah": 27,
+          "surahName": "سورة النمل",
+          "firstDiffAyah": 34,
+          "lastDiffAyah": 95,
+          "count": 62,
+          "multiCount": 0
+        },
+        {
+          "surah": 28,
+          "surahName": "سورة القصص",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 22,
+          "count": 22,
+          "multiCount": 1
+        },
+        {
+          "surah": 29,
+          "surahName": "سورة العنكبوت",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 28,
+          "count": 28,
+          "multiCount": 1
+        },
+        {
+          "surah": 30,
+          "surahName": "سورة الروم",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 59,
+          "count": 59,
+          "multiCount": 1
+        },
+        {
+          "surah": 31,
+          "surahName": "سورة لقمان",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 33,
+          "count": 33,
+          "multiCount": 1
+        },
+        {
+          "surah": 32,
+          "surahName": "سورة السجدة",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 9,
+          "count": 9,
+          "multiCount": 1
+        },
+        {
+          "surah": 35,
+          "surahName": "سورة فاطر",
+          "firstDiffAyah": 44,
+          "lastDiffAyah": 46,
+          "count": 3,
+          "multiCount": 0
+        },
+        {
+          "surah": 36,
+          "surahName": "سورة يس",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 82,
+          "count": 82,
+          "multiCount": 1
+        },
+        {
+          "surah": 38,
+          "surahName": "سورة ص",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 86,
+          "count": 86,
+          "multiCount": 2
+        },
+        {
+          "surah": 39,
+          "surahName": "سورة الزمر",
+          "firstDiffAyah": 4,
+          "lastDiffAyah": 72,
+          "count": 68,
+          "multiCount": 4
+        },
+        {
+          "surah": 40,
+          "surahName": "سورة غافر",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 84,
+          "count": 34,
+          "multiCount": 3
+        },
+        {
+          "surah": 41,
+          "surahName": "سورة فصلت",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 53,
+          "count": 53,
+          "multiCount": 1
+        },
+        {
+          "surah": 42,
+          "surahName": "سورة الشورى",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 50,
+          "count": 50,
+          "multiCount": 2
+        },
+        {
+          "surah": 43,
+          "surahName": "سورة الزخرف",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 51,
+          "count": 51,
+          "multiCount": 1
+        },
+        {
+          "surah": 44,
+          "surahName": "سورة الدخان",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 56,
+          "count": 56,
+          "multiCount": 3
+        },
+        {
+          "surah": 45,
+          "surahName": "سورة الجاثية",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 36,
+          "count": 36,
+          "multiCount": 1
+        },
+        {
+          "surah": 46,
+          "surahName": "سورة الأحقاف",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 34,
+          "count": 34,
+          "multiCount": 1
+        },
+        {
+          "surah": 47,
+          "surahName": "سورة محمد",
+          "firstDiffAyah": 5,
+          "lastDiffAyah": 39,
+          "count": 35,
+          "multiCount": 0
+        },
+        {
+          "surah": 52,
+          "surahName": "سورة الطور",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 47,
+          "count": 47,
+          "multiCount": 2
+        },
+        {
+          "surah": 53,
+          "surahName": "سورة النجم",
+          "firstDiffAyah": 28,
+          "lastDiffAyah": 61,
+          "count": 34,
+          "multiCount": 1
+        },
+        {
+          "surah": 55,
+          "surahName": "سورة الرحمن",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 77,
+          "count": 77,
+          "multiCount": 2
+        },
+        {
+          "surah": 56,
+          "surahName": "سورة الواقعة",
+          "firstDiffAyah": 9,
+          "lastDiffAyah": 99,
+          "count": 91,
+          "multiCount": 2
+        },
+        {
+          "surah": 57,
+          "surahName": "سورة الحديد",
+          "firstDiffAyah": 13,
+          "lastDiffAyah": 28,
+          "count": 16,
+          "multiCount": 1
+        },
+        {
+          "surah": 58,
+          "surahName": "سورة المجادلة",
+          "firstDiffAyah": 20,
+          "lastDiffAyah": 21,
+          "count": 2,
+          "multiCount": 1
+        },
+        {
+          "surah": 67,
+          "surahName": "سورة الملك",
+          "firstDiffAyah": 10,
+          "lastDiffAyah": 31,
+          "count": 22,
+          "multiCount": 0
+        },
+        {
+          "surah": 69,
+          "surahName": "سورة الحاقة",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 24,
+          "count": 24,
+          "multiCount": 1
+        },
+        {
+          "surah": 71,
+          "surahName": "سورة نوح",
+          "firstDiffAyah": 24,
+          "lastDiffAyah": 30,
+          "count": 7,
+          "multiCount": 0
+        },
+        {
+          "surah": 73,
+          "surahName": "سورة المزمل",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 18,
+          "count": 18,
+          "multiCount": 2
+        },
+        {
+          "surah": 74,
+          "surahName": "سورة المدثر",
+          "firstDiffAyah": 40,
+          "lastDiffAyah": 55,
+          "count": 16,
+          "multiCount": 1
+        },
+        {
+          "surah": 75,
+          "surahName": "سورة القيامة",
+          "firstDiffAyah": 16,
+          "lastDiffAyah": 39,
+          "count": 24,
+          "multiCount": 1
+        },
+        {
+          "surah": 79,
+          "surahName": "سورة النازعات",
+          "firstDiffAyah": 37,
+          "lastDiffAyah": 45,
+          "count": 9,
+          "multiCount": 1
+        },
+        {
+          "surah": 89,
+          "surahName": "سورة الفجر",
+          "firstDiffAyah": 16,
+          "lastDiffAyah": 32,
+          "count": 17,
+          "multiCount": 1
+        },
+        {
+          "surah": 96,
+          "surahName": "سورة العلق",
+          "firstDiffAyah": 16,
+          "lastDiffAyah": 20,
+          "count": 5,
+          "multiCount": 0
+        },
+        {
+          "surah": 99,
+          "surahName": "سورة الزلزلة",
+          "firstDiffAyah": 7,
+          "lastDiffAyah": 9,
+          "count": 3,
+          "multiCount": 0
+        },
+        {
+          "surah": 101,
+          "surahName": "سورة القارعة",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 10,
+          "count": 10,
+          "multiCount": 1
+        },
+        {
+          "surah": 103,
+          "surahName": "سورة العصر",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 2,
+          "count": 2,
+          "multiCount": 1
+        },
+        {
+          "surah": 106,
+          "surahName": "سورة قريش",
+          "firstDiffAyah": 5,
+          "lastDiffAyah": 5,
+          "count": 1,
+          "multiCount": 0
+        },
+        {
+          "surah": 107,
+          "surahName": "سورة الماعون",
+          "firstDiffAyah": 6,
+          "lastDiffAyah": 6,
+          "count": 1,
+          "multiCount": 1
+        }
+      ],
+      "independentCrossCheck": "pending_second_independent_source",
+      "humanReviewSheet": "docs/riwayat-review/warsh.md",
+      "publicStatus": "awaiting_human_review"
+    },
+    {
+      "slug": "qalun",
+      "qpMushafId": 7,
+      "nameAr": "قالون عن نافع",
+      "ayahCountSystem": "مدني أخير",
+      "expectedAyahCount": 6214,
+      "actualAyahCount": 6214,
+      "pagesCount": 604,
+      "sourceSha256": "323f84676a30518054d4ca666e9cc33aff05c64523806279f91d64e3b15bb519",
+      "unmappedCount": 0,
+      "diffCountVsHafs": 2879,
+      "multiAyahMergeCount": 78,
+      "surahsWithMismatchCount": 59,
+      "mismatchRangesBySurah": [
+        {
+          "surah": 1,
+          "surahName": "سورة الفاتحة",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 6,
+          "count": 6,
+          "multiCount": 1
+        },
+        {
+          "surah": 2,
+          "surahName": "سورة البقرة",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 285,
+          "count": 285,
+          "multiCount": 2
+        },
+        {
+          "surah": 3,
+          "surahName": "سورة آل عمران",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 91,
+          "count": 47,
+          "multiCount": 2
+        },
+        {
+          "surah": 4,
+          "surahName": "سورة النساء",
+          "firstDiffAyah": 44,
+          "lastDiffAyah": 175,
+          "count": 132,
+          "multiCount": 1
+        },
+        {
+          "surah": 5,
+          "surahName": "سورة المائدة",
+          "firstDiffAyah": 2,
+          "lastDiffAyah": 122,
+          "count": 121,
+          "multiCount": 0
+        },
+        {
+          "surah": 6,
+          "surahName": "سورة الأنعام",
+          "firstDiffAyah": 2,
+          "lastDiffAyah": 167,
+          "count": 160,
+          "multiCount": 1
+        },
+        {
+          "surah": 7,
+          "surahName": "سورة الأعراف",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 136,
+          "count": 136,
+          "multiCount": 2
+        },
+        {
+          "surah": 8,
+          "surahName": "سورة الأنفال",
+          "firstDiffAyah": 43,
+          "lastDiffAyah": 76,
+          "count": 34,
+          "multiCount": 0
+        },
+        {
+          "surah": 9,
+          "surahName": "سورة التوبة",
+          "firstDiffAyah": 71,
+          "lastDiffAyah": 130,
+          "count": 60,
+          "multiCount": 0
+        },
+        {
+          "surah": 11,
+          "surahName": "سورة هود",
+          "firstDiffAyah": 54,
+          "lastDiffAyah": 121,
+          "count": 36,
+          "multiCount": 4
+        },
+        {
+          "surah": 13,
+          "surahName": "سورة الرعد",
+          "firstDiffAyah": 6,
+          "lastDiffAyah": 44,
+          "count": 39,
+          "multiCount": 1
+        },
+        {
+          "surah": 14,
+          "surahName": "سورة إبراهيم",
+          "firstDiffAyah": 2,
+          "lastDiffAyah": 54,
+          "count": 53,
+          "multiCount": 1
+        },
+        {
+          "surah": 17,
+          "surahName": "سورة الإسراء",
+          "firstDiffAyah": 107,
+          "lastDiffAyah": 110,
+          "count": 4,
+          "multiCount": 1
+        },
+        {
+          "surah": 18,
+          "surahName": "سورة الكهف",
+          "firstDiffAyah": 23,
+          "lastDiffAyah": 105,
+          "count": 73,
+          "multiCount": 6
+        },
+        {
+          "surah": 19,
+          "surahName": "سورة مريم",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 99,
+          "count": 64,
+          "multiCount": 1
+        },
+        {
+          "surah": 20,
+          "surahName": "سورة طه",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 134,
+          "count": 132,
+          "multiCount": 6
+        },
+        {
+          "surah": 21,
+          "surahName": "سورة الأنبياء",
+          "firstDiffAyah": 66,
+          "lastDiffAyah": 111,
+          "count": 46,
+          "multiCount": 1
+        },
+        {
+          "surah": 22,
+          "surahName": "سورة الحج",
+          "firstDiffAyah": 19,
+          "lastDiffAyah": 76,
+          "count": 58,
+          "multiCount": 1
+        },
+        {
+          "surah": 23,
+          "surahName": "سورة المؤمنون",
+          "firstDiffAyah": 46,
+          "lastDiffAyah": 119,
+          "count": 74,
+          "multiCount": 0
+        },
+        {
+          "surah": 24,
+          "surahName": "سورة النور",
+          "firstDiffAyah": 36,
+          "lastDiffAyah": 62,
+          "count": 27,
+          "multiCount": 2
+        },
+        {
+          "surah": 26,
+          "surahName": "سورة الشعراء",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 226,
+          "count": 65,
+          "multiCount": 2
+        },
+        {
+          "surah": 27,
+          "surahName": "سورة النمل",
+          "firstDiffAyah": 34,
+          "lastDiffAyah": 95,
+          "count": 62,
+          "multiCount": 0
+        },
+        {
+          "surah": 28,
+          "surahName": "سورة القصص",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 22,
+          "count": 22,
+          "multiCount": 1
+        },
+        {
+          "surah": 29,
+          "surahName": "سورة العنكبوت",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 28,
+          "count": 28,
+          "multiCount": 1
+        },
+        {
+          "surah": 30,
+          "surahName": "سورة الروم",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 59,
+          "count": 59,
+          "multiCount": 1
+        },
+        {
+          "surah": 31,
+          "surahName": "سورة لقمان",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 33,
+          "count": 33,
+          "multiCount": 1
+        },
+        {
+          "surah": 32,
+          "surahName": "سورة السجدة",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 9,
+          "count": 9,
+          "multiCount": 1
+        },
+        {
+          "surah": 35,
+          "surahName": "سورة فاطر",
+          "firstDiffAyah": 44,
+          "lastDiffAyah": 46,
+          "count": 3,
+          "multiCount": 0
+        },
+        {
+          "surah": 36,
+          "surahName": "سورة يس",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 82,
+          "count": 82,
+          "multiCount": 1
+        },
+        {
+          "surah": 38,
+          "surahName": "سورة ص",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 86,
+          "count": 86,
+          "multiCount": 2
+        },
+        {
+          "surah": 39,
+          "surahName": "سورة الزمر",
+          "firstDiffAyah": 4,
+          "lastDiffAyah": 72,
+          "count": 68,
+          "multiCount": 4
+        },
+        {
+          "surah": 40,
+          "surahName": "سورة غافر",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 84,
+          "count": 34,
+          "multiCount": 3
+        },
+        {
+          "surah": 41,
+          "surahName": "سورة فصلت",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 53,
+          "count": 53,
+          "multiCount": 1
+        },
+        {
+          "surah": 42,
+          "surahName": "سورة الشورى",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 50,
+          "count": 50,
+          "multiCount": 2
+        },
+        {
+          "surah": 43,
+          "surahName": "سورة الزخرف",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 51,
+          "count": 51,
+          "multiCount": 1
+        },
+        {
+          "surah": 44,
+          "surahName": "سورة الدخان",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 56,
+          "count": 56,
+          "multiCount": 3
+        },
+        {
+          "surah": 45,
+          "surahName": "سورة الجاثية",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 36,
+          "count": 36,
+          "multiCount": 1
+        },
+        {
+          "surah": 46,
+          "surahName": "سورة الأحقاف",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 34,
+          "count": 34,
+          "multiCount": 1
+        },
+        {
+          "surah": 47,
+          "surahName": "سورة محمد",
+          "firstDiffAyah": 5,
+          "lastDiffAyah": 39,
+          "count": 35,
+          "multiCount": 0
+        },
+        {
+          "surah": 52,
+          "surahName": "سورة الطور",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 47,
+          "count": 47,
+          "multiCount": 2
+        },
+        {
+          "surah": 53,
+          "surahName": "سورة النجم",
+          "firstDiffAyah": 28,
+          "lastDiffAyah": 61,
+          "count": 34,
+          "multiCount": 1
+        },
+        {
+          "surah": 55,
+          "surahName": "سورة الرحمن",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 77,
+          "count": 77,
+          "multiCount": 2
+        },
+        {
+          "surah": 56,
+          "surahName": "سورة الواقعة",
+          "firstDiffAyah": 9,
+          "lastDiffAyah": 99,
+          "count": 91,
+          "multiCount": 2
+        },
+        {
+          "surah": 57,
+          "surahName": "سورة الحديد",
+          "firstDiffAyah": 13,
+          "lastDiffAyah": 28,
+          "count": 16,
+          "multiCount": 1
+        },
+        {
+          "surah": 58,
+          "surahName": "سورة المجادلة",
+          "firstDiffAyah": 20,
+          "lastDiffAyah": 21,
+          "count": 2,
+          "multiCount": 1
+        },
+        {
+          "surah": 67,
+          "surahName": "سورة الملك",
+          "firstDiffAyah": 10,
+          "lastDiffAyah": 31,
+          "count": 22,
+          "multiCount": 0
+        },
+        {
+          "surah": 69,
+          "surahName": "سورة الحاقة",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 24,
+          "count": 24,
+          "multiCount": 1
+        },
+        {
+          "surah": 71,
+          "surahName": "سورة نوح",
+          "firstDiffAyah": 24,
+          "lastDiffAyah": 30,
+          "count": 7,
+          "multiCount": 0
+        },
+        {
+          "surah": 73,
+          "surahName": "سورة المزمل",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 18,
+          "count": 18,
+          "multiCount": 2
+        },
+        {
+          "surah": 74,
+          "surahName": "سورة المدثر",
+          "firstDiffAyah": 40,
+          "lastDiffAyah": 55,
+          "count": 16,
+          "multiCount": 1
+        },
+        {
+          "surah": 75,
+          "surahName": "سورة القيامة",
+          "firstDiffAyah": 16,
+          "lastDiffAyah": 39,
+          "count": 24,
+          "multiCount": 1
+        },
+        {
+          "surah": 79,
+          "surahName": "سورة النازعات",
+          "firstDiffAyah": 37,
+          "lastDiffAyah": 45,
+          "count": 9,
+          "multiCount": 1
+        },
+        {
+          "surah": 89,
+          "surahName": "سورة الفجر",
+          "firstDiffAyah": 16,
+          "lastDiffAyah": 32,
+          "count": 17,
+          "multiCount": 1
+        },
+        {
+          "surah": 96,
+          "surahName": "سورة العلق",
+          "firstDiffAyah": 16,
+          "lastDiffAyah": 20,
+          "count": 5,
+          "multiCount": 0
+        },
+        {
+          "surah": 99,
+          "surahName": "سورة الزلزلة",
+          "firstDiffAyah": 7,
+          "lastDiffAyah": 9,
+          "count": 3,
+          "multiCount": 0
+        },
+        {
+          "surah": 101,
+          "surahName": "سورة القارعة",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 10,
+          "count": 10,
+          "multiCount": 1
+        },
+        {
+          "surah": 103,
+          "surahName": "سورة العصر",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 2,
+          "count": 2,
+          "multiCount": 1
+        },
+        {
+          "surah": 106,
+          "surahName": "سورة قريش",
+          "firstDiffAyah": 5,
+          "lastDiffAyah": 5,
+          "count": 1,
+          "multiCount": 0
+        },
+        {
+          "surah": 107,
+          "surahName": "سورة الماعون",
+          "firstDiffAyah": 6,
+          "lastDiffAyah": 6,
+          "count": 1,
+          "multiCount": 1
+        }
+      ],
+      "independentCrossCheck": "pending_second_independent_source",
+      "humanReviewSheet": "docs/riwayat-review/qalun.md",
+      "publicStatus": "awaiting_human_review"
+    },
+    {
+      "slug": "duri",
+      "qpMushafId": 6,
+      "nameAr": "الدوري عن أبي عمرو",
+      "ayahCountSystem": "بصري",
+      "expectedAyahCount": 6218,
+      "actualAyahCount": 6218,
+      "pagesCount": 604,
+      "sourceSha256": "09a040627424e577c725d4170cede69de6ce9aabb53ed2535a476c197ed3798e",
+      "unmappedCount": 0,
+      "diffCountVsHafs": 2833,
+      "multiAyahMergeCount": 72,
+      "surahsWithMismatchCount": 56,
+      "mismatchRangesBySurah": [
+        {
+          "surah": 1,
+          "surahName": "سورة الفاتحة",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 6,
+          "count": 6,
+          "multiCount": 0
+        },
+        {
+          "surah": 2,
+          "surahName": "سورة البقرة",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 285,
+          "count": 285,
+          "multiCount": 3
+        },
+        {
+          "surah": 3,
+          "surahName": "سورة آل عمران",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 91,
+          "count": 47,
+          "multiCount": 2
+        },
+        {
+          "surah": 4,
+          "surahName": "سورة النساء",
+          "firstDiffAyah": 44,
+          "lastDiffAyah": 175,
+          "count": 132,
+          "multiCount": 1
+        },
+        {
+          "surah": 5,
+          "surahName": "سورة المائدة",
+          "firstDiffAyah": 2,
+          "lastDiffAyah": 122,
+          "count": 121,
+          "multiCount": 0
+        },
+        {
+          "surah": 6,
+          "surahName": "سورة الأنعام",
+          "firstDiffAyah": 2,
+          "lastDiffAyah": 167,
+          "count": 160,
+          "multiCount": 1
+        },
+        {
+          "surah": 7,
+          "surahName": "سورة الأعراف",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 136,
+          "count": 136,
+          "multiCount": 2
+        },
+        {
+          "surah": 8,
+          "surahName": "سورة الأنفال",
+          "firstDiffAyah": 43,
+          "lastDiffAyah": 76,
+          "count": 34,
+          "multiCount": 0
+        },
+        {
+          "surah": 9,
+          "surahName": "سورة التوبة",
+          "firstDiffAyah": 71,
+          "lastDiffAyah": 130,
+          "count": 60,
+          "multiCount": 0
+        },
+        {
+          "surah": 11,
+          "surahName": "سورة هود",
+          "firstDiffAyah": 54,
+          "lastDiffAyah": 122,
+          "count": 37,
+          "multiCount": 2
+        },
+        {
+          "surah": 13,
+          "surahName": "سورة الرعد",
+          "firstDiffAyah": 6,
+          "lastDiffAyah": 44,
+          "count": 39,
+          "multiCount": 1
+        },
+        {
+          "surah": 14,
+          "surahName": "سورة إبراهيم",
+          "firstDiffAyah": 2,
+          "lastDiffAyah": 54,
+          "count": 53,
+          "multiCount": 1
+        },
+        {
+          "surah": 17,
+          "surahName": "سورة الإسراء",
+          "firstDiffAyah": 107,
+          "lastDiffAyah": 110,
+          "count": 4,
+          "multiCount": 1
+        },
+        {
+          "surah": 18,
+          "surahName": "سورة الكهف",
+          "firstDiffAyah": 32,
+          "lastDiffAyah": 105,
+          "count": 74,
+          "multiCount": 5
+        },
+        {
+          "surah": 19,
+          "surahName": "سورة مريم",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 74,
+          "count": 74,
+          "multiCount": 1
+        },
+        {
+          "surah": 20,
+          "surahName": "سورة طه",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 134,
+          "count": 132,
+          "multiCount": 6
+        },
+        {
+          "surah": 21,
+          "surahName": "سورة الأنبياء",
+          "firstDiffAyah": 66,
+          "lastDiffAyah": 111,
+          "count": 46,
+          "multiCount": 1
+        },
+        {
+          "surah": 22,
+          "surahName": "سورة الحج",
+          "firstDiffAyah": 19,
+          "lastDiffAyah": 76,
+          "count": 58,
+          "multiCount": 1
+        },
+        {
+          "surah": 23,
+          "surahName": "سورة المؤمنون",
+          "firstDiffAyah": 46,
+          "lastDiffAyah": 119,
+          "count": 74,
+          "multiCount": 0
+        },
+        {
+          "surah": 24,
+          "surahName": "سورة النور",
+          "firstDiffAyah": 36,
+          "lastDiffAyah": 62,
+          "count": 27,
+          "multiCount": 2
+        },
+        {
+          "surah": 26,
+          "surahName": "سورة الشعراء",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 48,
+          "count": 48,
+          "multiCount": 1
+        },
+        {
+          "surah": 27,
+          "surahName": "سورة النمل",
+          "firstDiffAyah": 34,
+          "lastDiffAyah": 95,
+          "count": 62,
+          "multiCount": 0
+        },
+        {
+          "surah": 28,
+          "surahName": "سورة القصص",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 22,
+          "count": 22,
+          "multiCount": 1
+        },
+        {
+          "surah": 29,
+          "surahName": "سورة العنكبوت",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 28,
+          "count": 28,
+          "multiCount": 1
+        },
+        {
+          "surah": 30,
+          "surahName": "سورة الروم",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 54,
+          "count": 54,
+          "multiCount": 1
+        },
+        {
+          "surah": 31,
+          "surahName": "سورة لقمان",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 33,
+          "count": 33,
+          "multiCount": 1
+        },
+        {
+          "surah": 32,
+          "surahName": "سورة السجدة",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 9,
+          "count": 9,
+          "multiCount": 1
+        },
+        {
+          "surah": 36,
+          "surahName": "سورة يس",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 82,
+          "count": 82,
+          "multiCount": 1
+        },
+        {
+          "surah": 38,
+          "surahName": "سورة ص",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 86,
+          "count": 86,
+          "multiCount": 2
+        },
+        {
+          "surah": 39,
+          "surahName": "سورة الزمر",
+          "firstDiffAyah": 4,
+          "lastDiffAyah": 72,
+          "count": 68,
+          "multiCount": 5
+        },
+        {
+          "surah": 40,
+          "surahName": "سورة غافر",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 84,
+          "count": 30,
+          "multiCount": 3
+        },
+        {
+          "surah": 41,
+          "surahName": "سورة فصلت",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 53,
+          "count": 53,
+          "multiCount": 1
+        },
+        {
+          "surah": 42,
+          "surahName": "سورة الشورى",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 50,
+          "count": 50,
+          "multiCount": 2
+        },
+        {
+          "surah": 43,
+          "surahName": "سورة الزخرف",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 51,
+          "count": 51,
+          "multiCount": 1
+        },
+        {
+          "surah": 44,
+          "surahName": "سورة الدخان",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 56,
+          "count": 56,
+          "multiCount": 3
+        },
+        {
+          "surah": 45,
+          "surahName": "سورة الجاثية",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 36,
+          "count": 36,
+          "multiCount": 1
+        },
+        {
+          "surah": 46,
+          "surahName": "سورة الأحقاف",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 34,
+          "count": 34,
+          "multiCount": 1
+        },
+        {
+          "surah": 47,
+          "surahName": "سورة محمد",
+          "firstDiffAyah": 5,
+          "lastDiffAyah": 39,
+          "count": 35,
+          "multiCount": 0
+        },
+        {
+          "surah": 52,
+          "surahName": "سورة الطور",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 47,
+          "count": 47,
+          "multiCount": 2
+        },
+        {
+          "surah": 53,
+          "surahName": "سورة النجم",
+          "firstDiffAyah": 28,
+          "lastDiffAyah": 61,
+          "count": 34,
+          "multiCount": 1
+        },
+        {
+          "surah": 55,
+          "surahName": "سورة الرحمن",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 77,
+          "count": 77,
+          "multiCount": 2
+        },
+        {
+          "surah": 56,
+          "surahName": "سورة الواقعة",
+          "firstDiffAyah": 9,
+          "lastDiffAyah": 99,
+          "count": 91,
+          "multiCount": 1
+        },
+        {
+          "surah": 57,
+          "surahName": "سورة الحديد",
+          "firstDiffAyah": 13,
+          "lastDiffAyah": 28,
+          "count": 16,
+          "multiCount": 1
+        },
+        {
+          "surah": 65,
+          "surahName": "سورة الطلاق",
+          "firstDiffAyah": 2,
+          "lastDiffAyah": 9,
+          "count": 8,
+          "multiCount": 1
+        },
+        {
+          "surah": 67,
+          "surahName": "سورة الملك",
+          "firstDiffAyah": 10,
+          "lastDiffAyah": 31,
+          "count": 22,
+          "multiCount": 0
+        },
+        {
+          "surah": 69,
+          "surahName": "سورة الحاقة",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 24,
+          "count": 24,
+          "multiCount": 1
+        },
+        {
+          "surah": 71,
+          "surahName": "سورة نوح",
+          "firstDiffAyah": 24,
+          "lastDiffAyah": 30,
+          "count": 7,
+          "multiCount": 1
+        },
+        {
+          "surah": 75,
+          "surahName": "سورة القيامة",
+          "firstDiffAyah": 16,
+          "lastDiffAyah": 39,
+          "count": 24,
+          "multiCount": 1
+        },
+        {
+          "surah": 79,
+          "surahName": "سورة النازعات",
+          "firstDiffAyah": 37,
+          "lastDiffAyah": 45,
+          "count": 9,
+          "multiCount": 1
+        },
+        {
+          "surah": 86,
+          "surahName": "سورة الطارق",
+          "firstDiffAyah": 15,
+          "lastDiffAyah": 16,
+          "count": 2,
+          "multiCount": 1
+        },
+        {
+          "surah": 89,
+          "surahName": "سورة الفجر",
+          "firstDiffAyah": 16,
+          "lastDiffAyah": 32,
+          "count": 17,
+          "multiCount": 1
+        },
+        {
+          "surah": 91,
+          "surahName": "سورة الشمس",
+          "firstDiffAyah": 15,
+          "lastDiffAyah": 16,
+          "count": 2,
+          "multiCount": 0
+        },
+        {
+          "surah": 96,
+          "surahName": "سورة العلق",
+          "firstDiffAyah": 16,
+          "lastDiffAyah": 20,
+          "count": 5,
+          "multiCount": 0
+        },
+        {
+          "surah": 101,
+          "surahName": "سورة القارعة",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 10,
+          "count": 10,
+          "multiCount": 1
+        },
+        {
+          "surah": 106,
+          "surahName": "سورة قريش",
+          "firstDiffAyah": 5,
+          "lastDiffAyah": 5,
+          "count": 1,
+          "multiCount": 0
+        },
+        {
+          "surah": 107,
+          "surahName": "سورة الماعون",
+          "firstDiffAyah": 6,
+          "lastDiffAyah": 6,
+          "count": 1,
+          "multiCount": 1
+        }
+      ],
+      "independentCrossCheck": "pending_second_independent_source",
+      "humanReviewSheet": "docs/riwayat-review/duri.md",
+      "publicStatus": "awaiting_human_review"
+    },
+    {
+      "slug": "susi",
+      "qpMushafId": 10,
+      "nameAr": "السوسي عن أبي عمرو",
+      "ayahCountSystem": "بصري",
+      "expectedAyahCount": 6218,
+      "actualAyahCount": 6218,
+      "pagesCount": 604,
+      "sourceSha256": "8d2f6221033c51bb8e8dd1e5395e8d5f168d40c5db191b1e10e16ba208719b20",
+      "unmappedCount": 0,
+      "diffCountVsHafs": 2833,
+      "multiAyahMergeCount": 72,
+      "surahsWithMismatchCount": 56,
+      "mismatchRangesBySurah": [
+        {
+          "surah": 1,
+          "surahName": "سورة الفاتحة",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 6,
+          "count": 6,
+          "multiCount": 0
+        },
+        {
+          "surah": 2,
+          "surahName": "سورة البقرة",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 285,
+          "count": 285,
+          "multiCount": 3
+        },
+        {
+          "surah": 3,
+          "surahName": "سورة آل عمران",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 91,
+          "count": 47,
+          "multiCount": 2
+        },
+        {
+          "surah": 4,
+          "surahName": "سورة النساء",
+          "firstDiffAyah": 44,
+          "lastDiffAyah": 175,
+          "count": 132,
+          "multiCount": 1
+        },
+        {
+          "surah": 5,
+          "surahName": "سورة المائدة",
+          "firstDiffAyah": 2,
+          "lastDiffAyah": 122,
+          "count": 121,
+          "multiCount": 0
+        },
+        {
+          "surah": 6,
+          "surahName": "سورة الأنعام",
+          "firstDiffAyah": 2,
+          "lastDiffAyah": 167,
+          "count": 160,
+          "multiCount": 1
+        },
+        {
+          "surah": 7,
+          "surahName": "سورة الأعراف",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 136,
+          "count": 136,
+          "multiCount": 2
+        },
+        {
+          "surah": 8,
+          "surahName": "سورة الأنفال",
+          "firstDiffAyah": 43,
+          "lastDiffAyah": 76,
+          "count": 34,
+          "multiCount": 0
+        },
+        {
+          "surah": 9,
+          "surahName": "سورة التوبة",
+          "firstDiffAyah": 71,
+          "lastDiffAyah": 130,
+          "count": 60,
+          "multiCount": 0
+        },
+        {
+          "surah": 11,
+          "surahName": "سورة هود",
+          "firstDiffAyah": 54,
+          "lastDiffAyah": 122,
+          "count": 37,
+          "multiCount": 2
+        },
+        {
+          "surah": 13,
+          "surahName": "سورة الرعد",
+          "firstDiffAyah": 6,
+          "lastDiffAyah": 44,
+          "count": 39,
+          "multiCount": 1
+        },
+        {
+          "surah": 14,
+          "surahName": "سورة إبراهيم",
+          "firstDiffAyah": 2,
+          "lastDiffAyah": 54,
+          "count": 53,
+          "multiCount": 1
+        },
+        {
+          "surah": 17,
+          "surahName": "سورة الإسراء",
+          "firstDiffAyah": 107,
+          "lastDiffAyah": 110,
+          "count": 4,
+          "multiCount": 1
+        },
+        {
+          "surah": 18,
+          "surahName": "سورة الكهف",
+          "firstDiffAyah": 32,
+          "lastDiffAyah": 105,
+          "count": 74,
+          "multiCount": 5
+        },
+        {
+          "surah": 19,
+          "surahName": "سورة مريم",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 74,
+          "count": 74,
+          "multiCount": 1
+        },
+        {
+          "surah": 20,
+          "surahName": "سورة طه",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 134,
+          "count": 132,
+          "multiCount": 6
+        },
+        {
+          "surah": 21,
+          "surahName": "سورة الأنبياء",
+          "firstDiffAyah": 66,
+          "lastDiffAyah": 111,
+          "count": 46,
+          "multiCount": 1
+        },
+        {
+          "surah": 22,
+          "surahName": "سورة الحج",
+          "firstDiffAyah": 19,
+          "lastDiffAyah": 76,
+          "count": 58,
+          "multiCount": 1
+        },
+        {
+          "surah": 23,
+          "surahName": "سورة المؤمنون",
+          "firstDiffAyah": 46,
+          "lastDiffAyah": 119,
+          "count": 74,
+          "multiCount": 0
+        },
+        {
+          "surah": 24,
+          "surahName": "سورة النور",
+          "firstDiffAyah": 36,
+          "lastDiffAyah": 62,
+          "count": 27,
+          "multiCount": 2
+        },
+        {
+          "surah": 26,
+          "surahName": "سورة الشعراء",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 48,
+          "count": 48,
+          "multiCount": 1
+        },
+        {
+          "surah": 27,
+          "surahName": "سورة النمل",
+          "firstDiffAyah": 34,
+          "lastDiffAyah": 95,
+          "count": 62,
+          "multiCount": 0
+        },
+        {
+          "surah": 28,
+          "surahName": "سورة القصص",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 22,
+          "count": 22,
+          "multiCount": 1
+        },
+        {
+          "surah": 29,
+          "surahName": "سورة العنكبوت",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 28,
+          "count": 28,
+          "multiCount": 1
+        },
+        {
+          "surah": 30,
+          "surahName": "سورة الروم",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 54,
+          "count": 54,
+          "multiCount": 1
+        },
+        {
+          "surah": 31,
+          "surahName": "سورة لقمان",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 33,
+          "count": 33,
+          "multiCount": 1
+        },
+        {
+          "surah": 32,
+          "surahName": "سورة السجدة",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 9,
+          "count": 9,
+          "multiCount": 1
+        },
+        {
+          "surah": 36,
+          "surahName": "سورة يس",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 82,
+          "count": 82,
+          "multiCount": 1
+        },
+        {
+          "surah": 38,
+          "surahName": "سورة ص",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 86,
+          "count": 86,
+          "multiCount": 2
+        },
+        {
+          "surah": 39,
+          "surahName": "سورة الزمر",
+          "firstDiffAyah": 4,
+          "lastDiffAyah": 72,
+          "count": 68,
+          "multiCount": 5
+        },
+        {
+          "surah": 40,
+          "surahName": "سورة غافر",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 84,
+          "count": 30,
+          "multiCount": 3
+        },
+        {
+          "surah": 41,
+          "surahName": "سورة فصلت",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 53,
+          "count": 53,
+          "multiCount": 1
+        },
+        {
+          "surah": 42,
+          "surahName": "سورة الشورى",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 50,
+          "count": 50,
+          "multiCount": 2
+        },
+        {
+          "surah": 43,
+          "surahName": "سورة الزخرف",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 51,
+          "count": 51,
+          "multiCount": 1
+        },
+        {
+          "surah": 44,
+          "surahName": "سورة الدخان",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 56,
+          "count": 56,
+          "multiCount": 3
+        },
+        {
+          "surah": 45,
+          "surahName": "سورة الجاثية",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 36,
+          "count": 36,
+          "multiCount": 1
+        },
+        {
+          "surah": 46,
+          "surahName": "سورة الأحقاف",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 34,
+          "count": 34,
+          "multiCount": 1
+        },
+        {
+          "surah": 47,
+          "surahName": "سورة محمد",
+          "firstDiffAyah": 5,
+          "lastDiffAyah": 39,
+          "count": 35,
+          "multiCount": 0
+        },
+        {
+          "surah": 52,
+          "surahName": "سورة الطور",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 47,
+          "count": 47,
+          "multiCount": 2
+        },
+        {
+          "surah": 53,
+          "surahName": "سورة النجم",
+          "firstDiffAyah": 28,
+          "lastDiffAyah": 61,
+          "count": 34,
+          "multiCount": 1
+        },
+        {
+          "surah": 55,
+          "surahName": "سورة الرحمن",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 77,
+          "count": 77,
+          "multiCount": 2
+        },
+        {
+          "surah": 56,
+          "surahName": "سورة الواقعة",
+          "firstDiffAyah": 9,
+          "lastDiffAyah": 99,
+          "count": 91,
+          "multiCount": 1
+        },
+        {
+          "surah": 57,
+          "surahName": "سورة الحديد",
+          "firstDiffAyah": 13,
+          "lastDiffAyah": 28,
+          "count": 16,
+          "multiCount": 1
+        },
+        {
+          "surah": 65,
+          "surahName": "سورة الطلاق",
+          "firstDiffAyah": 2,
+          "lastDiffAyah": 9,
+          "count": 8,
+          "multiCount": 1
+        },
+        {
+          "surah": 67,
+          "surahName": "سورة الملك",
+          "firstDiffAyah": 10,
+          "lastDiffAyah": 31,
+          "count": 22,
+          "multiCount": 0
+        },
+        {
+          "surah": 69,
+          "surahName": "سورة الحاقة",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 24,
+          "count": 24,
+          "multiCount": 1
+        },
+        {
+          "surah": 71,
+          "surahName": "سورة نوح",
+          "firstDiffAyah": 24,
+          "lastDiffAyah": 30,
+          "count": 7,
+          "multiCount": 1
+        },
+        {
+          "surah": 75,
+          "surahName": "سورة القيامة",
+          "firstDiffAyah": 16,
+          "lastDiffAyah": 39,
+          "count": 24,
+          "multiCount": 1
+        },
+        {
+          "surah": 79,
+          "surahName": "سورة النازعات",
+          "firstDiffAyah": 37,
+          "lastDiffAyah": 45,
+          "count": 9,
+          "multiCount": 1
+        },
+        {
+          "surah": 86,
+          "surahName": "سورة الطارق",
+          "firstDiffAyah": 15,
+          "lastDiffAyah": 16,
+          "count": 2,
+          "multiCount": 1
+        },
+        {
+          "surah": 89,
+          "surahName": "سورة الفجر",
+          "firstDiffAyah": 16,
+          "lastDiffAyah": 32,
+          "count": 17,
+          "multiCount": 1
+        },
+        {
+          "surah": 91,
+          "surahName": "سورة الشمس",
+          "firstDiffAyah": 15,
+          "lastDiffAyah": 16,
+          "count": 2,
+          "multiCount": 0
+        },
+        {
+          "surah": 96,
+          "surahName": "سورة العلق",
+          "firstDiffAyah": 16,
+          "lastDiffAyah": 20,
+          "count": 5,
+          "multiCount": 0
+        },
+        {
+          "surah": 101,
+          "surahName": "سورة القارعة",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 10,
+          "count": 10,
+          "multiCount": 1
+        },
+        {
+          "surah": 106,
+          "surahName": "سورة قريش",
+          "firstDiffAyah": 5,
+          "lastDiffAyah": 5,
+          "count": 1,
+          "multiCount": 0
+        },
+        {
+          "surah": 107,
+          "surahName": "سورة الماعون",
+          "firstDiffAyah": 6,
+          "lastDiffAyah": 6,
+          "count": 1,
+          "multiCount": 1
+        }
+      ],
+      "independentCrossCheck": "pending_second_independent_source",
+      "humanReviewSheet": "docs/riwayat-review/susi.md",
+      "publicStatus": "awaiting_human_review"
+    },
+    {
+      "slug": "bazzi",
+      "qpMushafId": 5,
+      "nameAr": "البزي عن ابن كثير",
+      "ayahCountSystem": "مكي",
+      "expectedAyahCount": 6220,
+      "actualAyahCount": 6220,
+      "pagesCount": 604,
+      "sourceSha256": "2d3bc3b84ffd24f86e9974bb01069251b389085dcbf3b8553add0d85816e3b19",
+      "unmappedCount": 0,
+      "diffCountVsHafs": 2871,
+      "multiAyahMergeCount": 79,
+      "surahsWithMismatchCount": 61,
+      "mismatchRangesBySurah": [
+        {
+          "surah": 2,
+          "surahName": "سورة البقرة",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 285,
+          "count": 285,
+          "multiCount": 3
+        },
+        {
+          "surah": 3,
+          "surahName": "سورة آل عمران",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 91,
+          "count": 47,
+          "multiCount": 2
+        },
+        {
+          "surah": 4,
+          "surahName": "سورة النساء",
+          "firstDiffAyah": 44,
+          "lastDiffAyah": 175,
+          "count": 132,
+          "multiCount": 1
+        },
+        {
+          "surah": 5,
+          "surahName": "سورة المائدة",
+          "firstDiffAyah": 2,
+          "lastDiffAyah": 122,
+          "count": 121,
+          "multiCount": 0
+        },
+        {
+          "surah": 6,
+          "surahName": "سورة الأنعام",
+          "firstDiffAyah": 2,
+          "lastDiffAyah": 167,
+          "count": 160,
+          "multiCount": 1
+        },
+        {
+          "surah": 7,
+          "surahName": "سورة الأعراف",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 136,
+          "count": 136,
+          "multiCount": 2
+        },
+        {
+          "surah": 8,
+          "surahName": "سورة الأنفال",
+          "firstDiffAyah": 43,
+          "lastDiffAyah": 76,
+          "count": 34,
+          "multiCount": 0
+        },
+        {
+          "surah": 9,
+          "surahName": "سورة التوبة",
+          "firstDiffAyah": 71,
+          "lastDiffAyah": 130,
+          "count": 60,
+          "multiCount": 0
+        },
+        {
+          "surah": 11,
+          "surahName": "سورة هود",
+          "firstDiffAyah": 54,
+          "lastDiffAyah": 121,
+          "count": 36,
+          "multiCount": 4
+        },
+        {
+          "surah": 13,
+          "surahName": "سورة الرعد",
+          "firstDiffAyah": 6,
+          "lastDiffAyah": 44,
+          "count": 39,
+          "multiCount": 1
+        },
+        {
+          "surah": 14,
+          "surahName": "سورة إبراهيم",
+          "firstDiffAyah": 2,
+          "lastDiffAyah": 54,
+          "count": 53,
+          "multiCount": 1
+        },
+        {
+          "surah": 17,
+          "surahName": "سورة الإسراء",
+          "firstDiffAyah": 107,
+          "lastDiffAyah": 110,
+          "count": 4,
+          "multiCount": 1
+        },
+        {
+          "surah": 18,
+          "surahName": "سورة الكهف",
+          "firstDiffAyah": 32,
+          "lastDiffAyah": 105,
+          "count": 74,
+          "multiCount": 5
+        },
+        {
+          "surah": 19,
+          "surahName": "سورة مريم",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 99,
+          "count": 64,
+          "multiCount": 1
+        },
+        {
+          "surah": 20,
+          "surahName": "سورة طه",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 134,
+          "count": 132,
+          "multiCount": 6
+        },
+        {
+          "surah": 21,
+          "surahName": "سورة الأنبياء",
+          "firstDiffAyah": 66,
+          "lastDiffAyah": 111,
+          "count": 46,
+          "multiCount": 1
+        },
+        {
+          "surah": 22,
+          "surahName": "سورة الحج",
+          "firstDiffAyah": 19,
+          "lastDiffAyah": 77,
+          "count": 59,
+          "multiCount": 1
+        },
+        {
+          "surah": 23,
+          "surahName": "سورة المؤمنون",
+          "firstDiffAyah": 46,
+          "lastDiffAyah": 119,
+          "count": 74,
+          "multiCount": 0
+        },
+        {
+          "surah": 24,
+          "surahName": "سورة النور",
+          "firstDiffAyah": 36,
+          "lastDiffAyah": 62,
+          "count": 27,
+          "multiCount": 2
+        },
+        {
+          "surah": 26,
+          "surahName": "سورة الشعراء",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 226,
+          "count": 65,
+          "multiCount": 2
+        },
+        {
+          "surah": 27,
+          "surahName": "سورة النمل",
+          "firstDiffAyah": 34,
+          "lastDiffAyah": 95,
+          "count": 62,
+          "multiCount": 0
+        },
+        {
+          "surah": 28,
+          "surahName": "سورة القصص",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 22,
+          "count": 22,
+          "multiCount": 1
+        },
+        {
+          "surah": 29,
+          "surahName": "سورة العنكبوت",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 28,
+          "count": 28,
+          "multiCount": 1
+        },
+        {
+          "surah": 30,
+          "surahName": "سورة الروم",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 59,
+          "count": 59,
+          "multiCount": 1
+        },
+        {
+          "surah": 31,
+          "surahName": "سورة لقمان",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 33,
+          "count": 33,
+          "multiCount": 1
+        },
+        {
+          "surah": 32,
+          "surahName": "سورة السجدة",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 9,
+          "count": 9,
+          "multiCount": 1
+        },
+        {
+          "surah": 36,
+          "surahName": "سورة يس",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 82,
+          "count": 82,
+          "multiCount": 1
+        },
+        {
+          "surah": 38,
+          "surahName": "سورة ص",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 86,
+          "count": 86,
+          "multiCount": 2
+        },
+        {
+          "surah": 39,
+          "surahName": "سورة الزمر",
+          "firstDiffAyah": 4,
+          "lastDiffAyah": 72,
+          "count": 68,
+          "multiCount": 5
+        },
+        {
+          "surah": 40,
+          "surahName": "سورة غافر",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 84,
+          "count": 30,
+          "multiCount": 3
+        },
+        {
+          "surah": 41,
+          "surahName": "سورة فصلت",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 53,
+          "count": 53,
+          "multiCount": 1
+        },
+        {
+          "surah": 42,
+          "surahName": "سورة الشورى",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 50,
+          "count": 50,
+          "multiCount": 2
+        },
+        {
+          "surah": 43,
+          "surahName": "سورة الزخرف",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 51,
+          "count": 51,
+          "multiCount": 1
+        },
+        {
+          "surah": 44,
+          "surahName": "سورة الدخان",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 56,
+          "count": 56,
+          "multiCount": 3
+        },
+        {
+          "surah": 45,
+          "surahName": "سورة الجاثية",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 36,
+          "count": 36,
+          "multiCount": 1
+        },
+        {
+          "surah": 46,
+          "surahName": "سورة الأحقاف",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 34,
+          "count": 34,
+          "multiCount": 1
+        },
+        {
+          "surah": 47,
+          "surahName": "سورة محمد",
+          "firstDiffAyah": 5,
+          "lastDiffAyah": 39,
+          "count": 35,
+          "multiCount": 0
+        },
+        {
+          "surah": 52,
+          "surahName": "سورة الطور",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 47,
+          "count": 47,
+          "multiCount": 2
+        },
+        {
+          "surah": 53,
+          "surahName": "سورة النجم",
+          "firstDiffAyah": 28,
+          "lastDiffAyah": 61,
+          "count": 34,
+          "multiCount": 1
+        },
+        {
+          "surah": 55,
+          "surahName": "سورة الرحمن",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 77,
+          "count": 77,
+          "multiCount": 2
+        },
+        {
+          "surah": 56,
+          "surahName": "سورة الواقعة",
+          "firstDiffAyah": 9,
+          "lastDiffAyah": 99,
+          "count": 91,
+          "multiCount": 3
+        },
+        {
+          "surah": 57,
+          "surahName": "سورة الحديد",
+          "firstDiffAyah": 13,
+          "lastDiffAyah": 28,
+          "count": 16,
+          "multiCount": 1
+        },
+        {
+          "surah": 58,
+          "surahName": "سورة المجادلة",
+          "firstDiffAyah": 20,
+          "lastDiffAyah": 21,
+          "count": 2,
+          "multiCount": 1
+        },
+        {
+          "surah": 67,
+          "surahName": "سورة الملك",
+          "firstDiffAyah": 10,
+          "lastDiffAyah": 31,
+          "count": 22,
+          "multiCount": 0
+        },
+        {
+          "surah": 69,
+          "surahName": "سورة الحاقة",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 24,
+          "count": 24,
+          "multiCount": 1
+        },
+        {
+          "surah": 71,
+          "surahName": "سورة نوح",
+          "firstDiffAyah": 24,
+          "lastDiffAyah": 30,
+          "count": 7,
+          "multiCount": 1
+        },
+        {
+          "surah": 72,
+          "surahName": "سورة الجن",
+          "firstDiffAyah": 23,
+          "lastDiffAyah": 23,
+          "count": 1,
+          "multiCount": 1
+        },
+        {
+          "surah": 73,
+          "surahName": "سورة المزمل",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 14,
+          "count": 14,
+          "multiCount": 1
+        },
+        {
+          "surah": 74,
+          "surahName": "سورة المدثر",
+          "firstDiffAyah": 41,
+          "lastDiffAyah": 55,
+          "count": 15,
+          "multiCount": 1
+        },
+        {
+          "surah": 75,
+          "surahName": "سورة القيامة",
+          "firstDiffAyah": 16,
+          "lastDiffAyah": 39,
+          "count": 24,
+          "multiCount": 1
+        },
+        {
+          "surah": 78,
+          "surahName": "سورة النبأ",
+          "firstDiffAyah": 41,
+          "lastDiffAyah": 41,
+          "count": 1,
+          "multiCount": 0
+        },
+        {
+          "surah": 79,
+          "surahName": "سورة النازعات",
+          "firstDiffAyah": 37,
+          "lastDiffAyah": 45,
+          "count": 9,
+          "multiCount": 1
+        },
+        {
+          "surah": 89,
+          "surahName": "سورة الفجر",
+          "firstDiffAyah": 16,
+          "lastDiffAyah": 32,
+          "count": 17,
+          "multiCount": 1
+        },
+        {
+          "surah": 96,
+          "surahName": "سورة العلق",
+          "firstDiffAyah": 16,
+          "lastDiffAyah": 20,
+          "count": 5,
+          "multiCount": 0
+        },
+        {
+          "surah": 97,
+          "surahName": "سورة القدر",
+          "firstDiffAyah": 4,
+          "lastDiffAyah": 6,
+          "count": 3,
+          "multiCount": 0
+        },
+        {
+          "surah": 99,
+          "surahName": "سورة الزلزلة",
+          "firstDiffAyah": 7,
+          "lastDiffAyah": 9,
+          "count": 3,
+          "multiCount": 0
+        },
+        {
+          "surah": 101,
+          "surahName": "سورة القارعة",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 10,
+          "count": 10,
+          "multiCount": 1
+        },
+        {
+          "surah": 106,
+          "surahName": "سورة قريش",
+          "firstDiffAyah": 5,
+          "lastDiffAyah": 5,
+          "count": 1,
+          "multiCount": 0
+        },
+        {
+          "surah": 107,
+          "surahName": "سورة الماعون",
+          "firstDiffAyah": 6,
+          "lastDiffAyah": 6,
+          "count": 1,
+          "multiCount": 1
+        },
+        {
+          "surah": 112,
+          "surahName": "سورة الإخلاص",
+          "firstDiffAyah": 4,
+          "lastDiffAyah": 5,
+          "count": 2,
+          "multiCount": 0
+        },
+        {
+          "surah": 114,
+          "surahName": "سورة الناس",
+          "firstDiffAyah": 5,
+          "lastDiffAyah": 7,
+          "count": 3,
+          "multiCount": 0
+        }
+      ],
+      "independentCrossCheck": "pending_second_independent_source",
+      "humanReviewSheet": "docs/riwayat-review/bazzi.md",
+      "publicStatus": "awaiting_human_review"
+    },
+    {
+      "slug": "qunbul",
+      "qpMushafId": 8,
+      "nameAr": "قنبل عن ابن كثير",
+      "ayahCountSystem": "مكي",
+      "expectedAyahCount": 6220,
+      "actualAyahCount": 6220,
+      "pagesCount": 604,
+      "sourceSha256": "e2d21ad85b2e3f9e6a45291ebf37ef2c9f1480df3fe82bdc52eef3dc52cd361d",
+      "unmappedCount": 0,
+      "diffCountVsHafs": 2871,
+      "multiAyahMergeCount": 79,
+      "surahsWithMismatchCount": 61,
+      "mismatchRangesBySurah": [
+        {
+          "surah": 2,
+          "surahName": "سورة البقرة",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 285,
+          "count": 285,
+          "multiCount": 3
+        },
+        {
+          "surah": 3,
+          "surahName": "سورة آل عمران",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 91,
+          "count": 47,
+          "multiCount": 2
+        },
+        {
+          "surah": 4,
+          "surahName": "سورة النساء",
+          "firstDiffAyah": 44,
+          "lastDiffAyah": 175,
+          "count": 132,
+          "multiCount": 1
+        },
+        {
+          "surah": 5,
+          "surahName": "سورة المائدة",
+          "firstDiffAyah": 2,
+          "lastDiffAyah": 122,
+          "count": 121,
+          "multiCount": 0
+        },
+        {
+          "surah": 6,
+          "surahName": "سورة الأنعام",
+          "firstDiffAyah": 2,
+          "lastDiffAyah": 167,
+          "count": 160,
+          "multiCount": 1
+        },
+        {
+          "surah": 7,
+          "surahName": "سورة الأعراف",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 136,
+          "count": 136,
+          "multiCount": 2
+        },
+        {
+          "surah": 8,
+          "surahName": "سورة الأنفال",
+          "firstDiffAyah": 43,
+          "lastDiffAyah": 76,
+          "count": 34,
+          "multiCount": 0
+        },
+        {
+          "surah": 9,
+          "surahName": "سورة التوبة",
+          "firstDiffAyah": 71,
+          "lastDiffAyah": 130,
+          "count": 60,
+          "multiCount": 0
+        },
+        {
+          "surah": 11,
+          "surahName": "سورة هود",
+          "firstDiffAyah": 54,
+          "lastDiffAyah": 121,
+          "count": 36,
+          "multiCount": 4
+        },
+        {
+          "surah": 13,
+          "surahName": "سورة الرعد",
+          "firstDiffAyah": 6,
+          "lastDiffAyah": 44,
+          "count": 39,
+          "multiCount": 1
+        },
+        {
+          "surah": 14,
+          "surahName": "سورة إبراهيم",
+          "firstDiffAyah": 2,
+          "lastDiffAyah": 54,
+          "count": 53,
+          "multiCount": 1
+        },
+        {
+          "surah": 17,
+          "surahName": "سورة الإسراء",
+          "firstDiffAyah": 107,
+          "lastDiffAyah": 110,
+          "count": 4,
+          "multiCount": 1
+        },
+        {
+          "surah": 18,
+          "surahName": "سورة الكهف",
+          "firstDiffAyah": 32,
+          "lastDiffAyah": 105,
+          "count": 74,
+          "multiCount": 5
+        },
+        {
+          "surah": 19,
+          "surahName": "سورة مريم",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 99,
+          "count": 64,
+          "multiCount": 1
+        },
+        {
+          "surah": 20,
+          "surahName": "سورة طه",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 134,
+          "count": 132,
+          "multiCount": 6
+        },
+        {
+          "surah": 21,
+          "surahName": "سورة الأنبياء",
+          "firstDiffAyah": 66,
+          "lastDiffAyah": 111,
+          "count": 46,
+          "multiCount": 1
+        },
+        {
+          "surah": 22,
+          "surahName": "سورة الحج",
+          "firstDiffAyah": 19,
+          "lastDiffAyah": 77,
+          "count": 59,
+          "multiCount": 1
+        },
+        {
+          "surah": 23,
+          "surahName": "سورة المؤمنون",
+          "firstDiffAyah": 46,
+          "lastDiffAyah": 119,
+          "count": 74,
+          "multiCount": 0
+        },
+        {
+          "surah": 24,
+          "surahName": "سورة النور",
+          "firstDiffAyah": 36,
+          "lastDiffAyah": 62,
+          "count": 27,
+          "multiCount": 2
+        },
+        {
+          "surah": 26,
+          "surahName": "سورة الشعراء",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 226,
+          "count": 65,
+          "multiCount": 2
+        },
+        {
+          "surah": 27,
+          "surahName": "سورة النمل",
+          "firstDiffAyah": 34,
+          "lastDiffAyah": 95,
+          "count": 62,
+          "multiCount": 0
+        },
+        {
+          "surah": 28,
+          "surahName": "سورة القصص",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 22,
+          "count": 22,
+          "multiCount": 1
+        },
+        {
+          "surah": 29,
+          "surahName": "سورة العنكبوت",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 28,
+          "count": 28,
+          "multiCount": 1
+        },
+        {
+          "surah": 30,
+          "surahName": "سورة الروم",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 59,
+          "count": 59,
+          "multiCount": 1
+        },
+        {
+          "surah": 31,
+          "surahName": "سورة لقمان",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 33,
+          "count": 33,
+          "multiCount": 1
+        },
+        {
+          "surah": 32,
+          "surahName": "سورة السجدة",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 9,
+          "count": 9,
+          "multiCount": 1
+        },
+        {
+          "surah": 36,
+          "surahName": "سورة يس",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 82,
+          "count": 82,
+          "multiCount": 1
+        },
+        {
+          "surah": 38,
+          "surahName": "سورة ص",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 86,
+          "count": 86,
+          "multiCount": 2
+        },
+        {
+          "surah": 39,
+          "surahName": "سورة الزمر",
+          "firstDiffAyah": 4,
+          "lastDiffAyah": 72,
+          "count": 68,
+          "multiCount": 5
+        },
+        {
+          "surah": 40,
+          "surahName": "سورة غافر",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 84,
+          "count": 30,
+          "multiCount": 3
+        },
+        {
+          "surah": 41,
+          "surahName": "سورة فصلت",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 53,
+          "count": 53,
+          "multiCount": 1
+        },
+        {
+          "surah": 42,
+          "surahName": "سورة الشورى",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 50,
+          "count": 50,
+          "multiCount": 2
+        },
+        {
+          "surah": 43,
+          "surahName": "سورة الزخرف",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 51,
+          "count": 51,
+          "multiCount": 1
+        },
+        {
+          "surah": 44,
+          "surahName": "سورة الدخان",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 56,
+          "count": 56,
+          "multiCount": 3
+        },
+        {
+          "surah": 45,
+          "surahName": "سورة الجاثية",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 36,
+          "count": 36,
+          "multiCount": 1
+        },
+        {
+          "surah": 46,
+          "surahName": "سورة الأحقاف",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 34,
+          "count": 34,
+          "multiCount": 1
+        },
+        {
+          "surah": 47,
+          "surahName": "سورة محمد",
+          "firstDiffAyah": 5,
+          "lastDiffAyah": 39,
+          "count": 35,
+          "multiCount": 0
+        },
+        {
+          "surah": 52,
+          "surahName": "سورة الطور",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 47,
+          "count": 47,
+          "multiCount": 2
+        },
+        {
+          "surah": 53,
+          "surahName": "سورة النجم",
+          "firstDiffAyah": 28,
+          "lastDiffAyah": 61,
+          "count": 34,
+          "multiCount": 1
+        },
+        {
+          "surah": 55,
+          "surahName": "سورة الرحمن",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 77,
+          "count": 77,
+          "multiCount": 2
+        },
+        {
+          "surah": 56,
+          "surahName": "سورة الواقعة",
+          "firstDiffAyah": 9,
+          "lastDiffAyah": 99,
+          "count": 91,
+          "multiCount": 3
+        },
+        {
+          "surah": 57,
+          "surahName": "سورة الحديد",
+          "firstDiffAyah": 13,
+          "lastDiffAyah": 28,
+          "count": 16,
+          "multiCount": 1
+        },
+        {
+          "surah": 58,
+          "surahName": "سورة المجادلة",
+          "firstDiffAyah": 20,
+          "lastDiffAyah": 21,
+          "count": 2,
+          "multiCount": 1
+        },
+        {
+          "surah": 67,
+          "surahName": "سورة الملك",
+          "firstDiffAyah": 10,
+          "lastDiffAyah": 31,
+          "count": 22,
+          "multiCount": 0
+        },
+        {
+          "surah": 69,
+          "surahName": "سورة الحاقة",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 24,
+          "count": 24,
+          "multiCount": 1
+        },
+        {
+          "surah": 71,
+          "surahName": "سورة نوح",
+          "firstDiffAyah": 24,
+          "lastDiffAyah": 30,
+          "count": 7,
+          "multiCount": 1
+        },
+        {
+          "surah": 72,
+          "surahName": "سورة الجن",
+          "firstDiffAyah": 23,
+          "lastDiffAyah": 23,
+          "count": 1,
+          "multiCount": 1
+        },
+        {
+          "surah": 73,
+          "surahName": "سورة المزمل",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 14,
+          "count": 14,
+          "multiCount": 1
+        },
+        {
+          "surah": 74,
+          "surahName": "سورة المدثر",
+          "firstDiffAyah": 41,
+          "lastDiffAyah": 55,
+          "count": 15,
+          "multiCount": 1
+        },
+        {
+          "surah": 75,
+          "surahName": "سورة القيامة",
+          "firstDiffAyah": 16,
+          "lastDiffAyah": 39,
+          "count": 24,
+          "multiCount": 1
+        },
+        {
+          "surah": 78,
+          "surahName": "سورة النبأ",
+          "firstDiffAyah": 41,
+          "lastDiffAyah": 41,
+          "count": 1,
+          "multiCount": 0
+        },
+        {
+          "surah": 79,
+          "surahName": "سورة النازعات",
+          "firstDiffAyah": 37,
+          "lastDiffAyah": 45,
+          "count": 9,
+          "multiCount": 1
+        },
+        {
+          "surah": 89,
+          "surahName": "سورة الفجر",
+          "firstDiffAyah": 16,
+          "lastDiffAyah": 32,
+          "count": 17,
+          "multiCount": 1
+        },
+        {
+          "surah": 96,
+          "surahName": "سورة العلق",
+          "firstDiffAyah": 16,
+          "lastDiffAyah": 20,
+          "count": 5,
+          "multiCount": 0
+        },
+        {
+          "surah": 97,
+          "surahName": "سورة القدر",
+          "firstDiffAyah": 4,
+          "lastDiffAyah": 6,
+          "count": 3,
+          "multiCount": 0
+        },
+        {
+          "surah": 99,
+          "surahName": "سورة الزلزلة",
+          "firstDiffAyah": 7,
+          "lastDiffAyah": 9,
+          "count": 3,
+          "multiCount": 0
+        },
+        {
+          "surah": 101,
+          "surahName": "سورة القارعة",
+          "firstDiffAyah": 1,
+          "lastDiffAyah": 10,
+          "count": 10,
+          "multiCount": 1
+        },
+        {
+          "surah": 106,
+          "surahName": "سورة قريش",
+          "firstDiffAyah": 5,
+          "lastDiffAyah": 5,
+          "count": 1,
+          "multiCount": 0
+        },
+        {
+          "surah": 107,
+          "surahName": "سورة الماعون",
+          "firstDiffAyah": 6,
+          "lastDiffAyah": 6,
+          "count": 1,
+          "multiCount": 1
+        },
+        {
+          "surah": 112,
+          "surahName": "سورة الإخلاص",
+          "firstDiffAyah": 4,
+          "lastDiffAyah": 5,
+          "count": 2,
+          "multiCount": 0
+        },
+        {
+          "surah": 114,
+          "surahName": "سورة الناس",
+          "firstDiffAyah": 5,
+          "lastDiffAyah": 7,
+          "count": 3,
+          "multiCount": 0
+        }
+      ],
+      "independentCrossCheck": "pending_second_independent_source",
+      "humanReviewSheet": "docs/riwayat-review/qunbul.md",
+      "publicStatus": "awaiting_human_review"
+    }
+  ]
+}
