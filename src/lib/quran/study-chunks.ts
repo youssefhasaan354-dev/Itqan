@@ -26,8 +26,6 @@ export interface StudyCatalogBook {
   versionText: string;
   sourceUrl: string;
   attributionAr: string;
-  permissionStatus: StudyPermissionStatus;
-  defaultPublished: boolean;
   sortOrder: number;
   ayahCoverageCount: number;
   surahCount: number;

@@ -35,9 +35,21 @@ export function OfflineBooksPanel() {
   useEffect(() => {
     let active = true;
     void (async () => {
-      const cat = await loadStudyCatalog();
+      const [cat, apiAllowed] = await Promise.all([
+        loadStudyCatalog(),
+        fetch("/api/mushaf/study/books")
+          .then((r) => (r.ok ? r.json() : null))
+          .then((j: { books?: Array<{ id: string }> } | null) =>
+            j?.books ? new Set(j.books.map((b) => b.id)) : null
+          )
+          .catch(() => null),
+      ]);
       if (active && cat?.books) {
-        setBooks(cat.books);
+        // Respect server-side production publishing gate when online
+        const filtered = apiAllowed
+          ? cat.books.filter((b) => apiAllowed.has(b.id))
+          : cat.books;
+        setBooks(filtered);
       }
       try {
         const raw = localStorage.getItem(DOWNLOADED_BOOKS_KEY);

@@ -161,7 +161,9 @@ test.describe("Mushaf Study Upgrade + Addendum A-F", () => {
           dPage.locator("[data-mushaf-gesture-hint='true']")
         ).toBeVisible();
 
-        // Live Web Worker search (diacritic-insensitive)
+        // Live Web Worker search under REAL 4x CPU throttling (Addendum E: target < 100 ms per query)
+        const cdp = await dCtx.newCDPSession(dPage);
+        await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
         const searchBox = dPage.getByRole("searchbox", {
           name: /بحث فوري في آيات القرآن الكريم/,
         });
@@ -169,6 +171,20 @@ test.describe("Mushaf Study Upgrade + Addendum A-F", () => {
         await expect(dPage.getByText(/إجمالي النتائج:/)).toBeVisible({
           timeout: 15000,
         });
+        const timingText =
+          (await dPage
+            .locator("[data-mushaf-live-search='true']")
+            .textContent()) ?? "";
+        const msMatch = timingText.match(/\((\d+(?:\.\d+)?)\s*ms\)/);
+        if (msMatch) {
+          const workerMs = Number(msMatch[1]);
+          expect(workerMs).toBeLessThan(100);
+          await test.info().attach("4x-cpu-worker-search-ms", {
+            body: `${workerMs} ms`,
+            contentType: "text/plain",
+          });
+        }
+        await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
         await dPage.screenshot({
           path: path.join(ARTIFACT_DIR, "addendum-live-search-desktop.png"),
           fullPage: false,
@@ -199,6 +215,9 @@ test.describe("Mushaf Study Upgrade + Addendum A-F", () => {
         await firstWord.press("Enter");
         const wordDialog = dPage.getByRole("dialog", { name: /تحليل كلمة/ });
         await expect(wordDialog).toBeVisible({ timeout: 10000 });
+        await expect(wordDialog).not.toContainText("جارٍ جلب التحليل الصرفي", {
+          timeout: 15000,
+        });
         await dPage.screenshot({
           path: path.join(ARTIFACT_DIR, "addendum-word-panel-desktop.png"),
           fullPage: false,
@@ -223,11 +242,15 @@ test.describe("Mushaf Study Upgrade + Addendum A-F", () => {
         });
         await dPage.keyboard.press("Escape");
 
-        // Switch to Warsh -> flowing view, audio bar hidden!
+        // Switch to Warsh -> flowing view, audio bar hidden, wait for actual loaded Warsh text!
         await switcher.selectOption("warsh");
         await expect(dPage.getByText(/التلاوة الصوتية مخفية/)).toBeVisible({
           timeout: 15000,
         });
+        await expect(dPage.getByText(/جارٍ تحميل مصحف رواية ورش/)).toHaveCount(
+          0,
+          { timeout: 25000 }
+        );
         await dPage.screenshot({
           path: path.join(ARTIFACT_DIR, "addendum-riwaya-warsh-desktop.png"),
           fullPage: false,
@@ -263,11 +286,13 @@ test.describe("Mushaf Study Upgrade + Addendum A-F", () => {
           .analyze();
         expect(mAxe.violations).toEqual([]);
 
-        // Tap word -> word panel
+        // Tap word -> word panel (wait until real morphology / root data finishes loading!)
         await mPage.locator("[data-mushaf-word]").first().click();
-        await expect(
-          mPage.getByRole("dialog", { name: /تحليل كلمة/ })
-        ).toBeVisible();
+        const mWordDialog = mPage.getByRole("dialog", { name: /تحليل كلمة/ });
+        await expect(mWordDialog).toBeVisible();
+        await expect(mWordDialog).not.toContainText("جارٍ جلب التحليل الصرفي", {
+          timeout: 15000,
+        });
         await mPage.screenshot({
           path: path.join(ARTIFACT_DIR, "addendum-word-panel-mobile390.png"),
           fullPage: false,

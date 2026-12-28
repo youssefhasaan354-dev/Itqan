@@ -170,13 +170,16 @@ describe("Addendum E & F: Content-hashed search manifest integrity & notes exclu
     expect(sumAyahs).toBe(6236);
   });
 
-  it("excludes quranpedia-tadabbur-notes from offline public catalog.json", () => {
-    const cat = JSON.parse(
-      fs.readFileSync(
-        path.join(process.cwd(), "public/data/study/catalog.json"),
-        "utf8"
-      )
-    ) as { books: Array<{ id: string }> };
+  it("excludes quranpedia-tadabbur-notes and never leaks rights_status in public catalog.json", () => {
+    const raw = fs.readFileSync(
+      path.join(process.cwd(), "public/data/study/catalog.json"),
+      "utf8"
+    );
+    expect(raw).not.toContain("permissionStatus");
+    expect(raw).not.toContain("rightsStatus");
+    expect(raw).not.toContain("rights_status");
+    expect(raw).not.toContain("owner_decision_permission_pending");
+    const cat = JSON.parse(raw) as { books: Array<{ id: string }> };
     expect(cat.books.some((b) => b.id === "quranpedia-tadabbur-notes")).toBe(
       false
     );
