@@ -800,3 +800,71 @@ export async function toggleDeleteEditionAction(
     message: restore ? "تمت استعادة الطبعة." : "تم نقل الطبعة إلى المحذوفات.",
   };
 }
+
+export async function toggleStudyBookPublishedAction(input: {
+  bookId: string;
+  isPublished: boolean;
+}): Promise<ActionResult<{ id: string; isPublished: boolean }>> {
+  const auth = await assertActionPermission("mushaf.write");
+  if (!auth.ok) return { ok: false, error: auth.error };
+
+  const schema = z.object({
+    bookId: z.string().trim().min(2).max(120),
+    isPublished: z.boolean(),
+  });
+  const parsed = schema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, error: "معرّف الكتاب غير صالح." };
+  }
+
+  const rl = await consumeRateLimit({
+    bucketKey: `study-book-toggle:${auth.ctx.realUser.userId}`,
+    limit: 120,
+    windowSeconds: 3600,
+  });
+  if (!rl.allowed) {
+    return { ok: false, error: "تم تجاوز الحد المسموح لتعديل حالة الكتب." };
+  }
+
+  const admin = createSupabaseAdminClient();
+  const { data: beforeRow, error: readErr } = await admin
+    .from("tafsir_sources")
+    .select("id, title_ar, is_published, permission_status")
+    .eq("id", parsed.data.bookId)
+    .maybeSingle();
+
+  if (readErr || !beforeRow) {
+    return { ok: false, error: "الكتاب غير موجود في قاعدة البيانات." };
+  }
+
+  const { error: updErr } = await admin
+    .from("tafsir_sources")
+    .update({
+      is_published: parsed.data.isPublished,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", parsed.data.bookId);
+
+  if (updErr) {
+    return { ok: false, error: "تعذر تحديث حالة نشر الكتاب." };
+  }
+
+  await writeAuditLog({
+    actorId: auth.ctx.realUser.userId,
+    impersonatorId: auth.ctx.isImpersonating ? auth.ctx.realUser.userId : null,
+    action: parsed.data.isPublished ? "publish_book" : "unpublish_book",
+    entityType: "tafsir_sources",
+    entityId: parsed.data.bookId,
+    beforeData: { is_published: beforeRow.is_published },
+    afterData: { is_published: parsed.data.isPublished },
+  });
+
+  revalidateMushafRoutes();
+  return {
+    ok: true,
+    data: { id: parsed.data.bookId, isPublished: parsed.data.isPublished },
+    message: parsed.data.isPublished
+      ? `تم تفعيل «${beforeRow.title_ar}» للقرّاء.`
+      : `تم إخفاء «${beforeRow.title_ar}» فوراً من الواجهة العامة.`,
+  };
+}

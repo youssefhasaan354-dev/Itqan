@@ -2640,33 +2640,59 @@ export type Database = {
         Row: {
           id: string;
           book_id: number | null;
-          kind: "tafsir" | "irab" | "asbab" | "gharib";
+          kind:
+            "tafsir" | "irab" | "asbab" | "gharib" | "meanings" | "benefits";
           title_ar: string;
           author_ar: string;
           era_ar: string | null;
+          publisher_ar: string;
+          edition_text: string;
+          version_text: string;
           license_text: string;
           attribution_ar: string;
           source_url: string;
+          permission_status:
+            "cleared" | "published_owner_decision_pending" | "pending_review";
+          chunks_base_path: string | null;
+          ayah_coverage_count: number;
+          total_gzip_bytes: number;
           sort_order: number;
           is_published: boolean;
           created_at: string;
+          updated_at: string;
         };
         Insert: {
           id: string;
           book_id?: number | null;
-          kind: "tafsir" | "irab" | "asbab" | "gharib";
+          kind:
+            "tafsir" | "irab" | "asbab" | "gharib" | "meanings" | "benefits";
           title_ar: string;
           author_ar: string;
           era_ar?: string | null;
+          publisher_ar?: string;
+          edition_text?: string;
+          version_text?: string;
           license_text: string;
           attribution_ar: string;
           source_url: string;
+          permission_status?:
+            "cleared" | "published_owner_decision_pending" | "pending_review";
+          chunks_base_path?: string | null;
+          ayah_coverage_count?: number;
+          total_gzip_bytes?: number;
           sort_order?: number;
           is_published?: boolean;
           created_at?: string;
+          updated_at?: string;
         };
         Update: {
           is_published?: boolean;
+          updated_at?: string;
+          permission_status?:
+            "cleared" | "published_owner_decision_pending" | "pending_review";
+          chunks_base_path?: string | null;
+          ayah_coverage_count?: number;
+          total_gzip_bytes?: number;
           sort_order?: number;
         };
         Relationships: [];

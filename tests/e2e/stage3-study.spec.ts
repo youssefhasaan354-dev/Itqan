@@ -182,29 +182,24 @@ test.describe("Stage 3 Mushaf Study Tools & Search", () => {
             name: /نافذة دراسة الآية 1:3/,
           });
           await expect(studyDialog).toBeVisible();
-          await expect(studyDialog).toContainText("تفسير الجلالين");
-          await studyDialog
-            .getByRole("button", { name: /مقارنة مصدرين/ })
-            .click();
           await expect(studyDialog).toContainText(
-            "تفسير القرآن العظيم (ابن كثير)"
+            "المختصر في تفسير القرآن الكريم"
           );
+          await expect(studyDialog).toContainText("المؤلف:");
+          await studyDialog.getByRole("button", { name: /^مقارنة$/ }).click();
+          await expect(studyDialog).toContainText("التفسير الميسر");
           await page.screenshot({
             path: path.join(ARTIFACT_DIR, "stage3-study-sheet-desktop.png"),
           });
 
-          // Switch through I'rab -> Word Meanings -> Ten Qira'at (1:3 has مَالِكِ vs مَلِكِ!) -> Asbab
+          // Switch through I'rab -> Word Meanings -> Qira'at (empty tabs like Asbab on 1:3 are hidden dynamically!)
           await studyDialog.getByRole("tab", { name: "الإعراب" }).click();
-          await expect(studyDialog).toContainText("العكبري");
+          await expect(studyDialog).toContainText("الجدول في إعراب القرآن");
 
-          await studyDialog
-            .getByRole("tab", { name: "الكلمات والغريب" })
-            .click();
-          await expect(studyDialog).toContainText("نزهة القلوب للسجستاني");
+          await studyDialog.getByRole("tab", { name: "معاني الكلمات" }).click();
+          await expect(studyDialog).toContainText("السراج");
 
-          await studyDialog
-            .getByRole("tab", { name: "القراءات العشر" })
-            .click();
+          await studyDialog.getByRole("tab", { name: "القراءات" }).click();
           await expect(studyDialog).toContainText(/مَالِكِ|ملك/);
 
           await studyDialog.getByRole("tab", { name: "أسباب النزول" }).click();

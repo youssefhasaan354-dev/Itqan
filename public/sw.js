@@ -1,8 +1,9 @@
 /* Athar Al-Quran Service Worker (MIT License — custom lightweight zero-dep SW) */
 const CACHE_PREFIX = "athar-pwa-";
-const SHELL_CACHE = `${CACHE_PREFIX}shell-v2`;
-const MUSHAF_CACHE = `${CACHE_PREFIX}mushaf-v2`;
-const ASSET_CACHE = `${CACHE_PREFIX}assets-v2`;
+const SHELL_CACHE = `${CACHE_PREFIX}shell-v3`;
+const MUSHAF_CACHE = `${CACHE_PREFIX}mushaf-v3`;
+const ASSET_CACHE = `${CACHE_PREFIX}assets-v3`;
+const STUDY_CACHE = `${CACHE_PREFIX}study-v1`;
 // User-downloaded offline audio uses OFFLINE_AUDIO_CACHE ("athar-offline-audio-v1")
 // outside CACHE_PREFIX so cache version bumps never delete downloaded audio packs.
 
@@ -124,7 +125,12 @@ self.addEventListener("activate", (event) => {
       const killed = await checkRemoteKillSwitch();
       if (killed) return;
 
-      const validCaches = new Set([SHELL_CACHE, MUSHAF_CACHE, ASSET_CACHE]);
+      const validCaches = new Set([
+        SHELL_CACHE,
+        MUSHAF_CACHE,
+        ASSET_CACHE,
+        STUDY_CACHE,
+      ]);
       const keys = await caches.keys();
       await Promise.all(
         keys
@@ -152,13 +158,19 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) {
-    // Allow read-only offline caching for public edition & KFGQPC V2 .woff2 font binaries
+    // Allow read-only offline caching for public edition fonts, KFGQPC V2 .woff2,
+    // and immutable static study/riwaya JSON chunks from Supabase Storage.
     if (
-      url.pathname.includes("/storage/v1/object/public/mushaf-fonts/") &&
-      url.pathname.endsWith(".woff2")
+      (url.pathname.includes("/storage/v1/object/public/mushaf-fonts/") &&
+        url.pathname.endsWith(".woff2")) ||
+      (url.pathname.includes("/storage/v1/object/public/study-chunks/") &&
+        url.pathname.endsWith(".json"))
     ) {
+      const targetCache = url.pathname.includes("/study-chunks/")
+        ? STUDY_CACHE
+        : ASSET_CACHE;
       event.respondWith(
-        caches.open(ASSET_CACHE).then(async (cache) => {
+        caches.open(targetCache).then(async (cache) => {
           const cached = await cache.match(request, { ignoreVary: true });
           if (cached) return cached;
           try {
@@ -203,11 +215,13 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // 1) Public static assets & KFGQPC / brand icons
+  // 1) Public static assets, offline search index, study catalog & KFGQPC / riwayat fonts
   if (
     url.pathname.startsWith("/_next/static/") ||
     url.pathname.startsWith("/fonts/") ||
-    url.pathname.startsWith("/brand/")
+    url.pathname.startsWith("/brand/") ||
+    url.pathname.startsWith("/data/search/") ||
+    url.pathname.startsWith("/data/study/")
   ) {
     event.respondWith(
       caches.open(ASSET_CACHE).then(async (cache) => {

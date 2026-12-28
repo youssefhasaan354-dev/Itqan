@@ -32,6 +32,7 @@ Thumbs.db
 
 # Stage 1 raw source downloads (never commit)
 data/downloads/
+data/generated/
 
 # Supabase local temp
 supabase/.branches
