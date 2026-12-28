@@ -18,6 +18,7 @@ import {
   MessageSquareQuote,
   Mic,
   Newspaper,
+  Receipt,
   Search,
   Settings,
   Trash2,
@@ -53,6 +54,7 @@ interface NavItem {
     | "cms"
     | "sessions"
     | "commerce"
+    | "fees"
     | "communication"
     | "analytics"
     | "usersAndRoles"
@@ -122,6 +124,12 @@ const ADMIN_NAV_ITEMS: NavItem[] = [
     href: "/admin/commerce",
     labelKey: "commerce",
     icon: CreditCard,
+    requiredPerm: "commerce.read",
+  },
+  {
+    href: "/admin/fees",
+    labelKey: "fees",
+    icon: Receipt,
     requiredPerm: "commerce.read",
   },
   {

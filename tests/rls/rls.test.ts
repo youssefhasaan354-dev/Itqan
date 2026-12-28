@@ -5098,4 +5098,183 @@ describe("Supabase RLS Security Suite", () => {
       }
     }
   });
+
+  it("Extensions (0047-0050): enforces private competition results, teacher application protection, kids drafts, memorisation plan ownership, and fee invoice isolation", async () => {
+    const anonClient = makeClient();
+    let compId = "";
+    let compResId = "";
+    let tAppId = "";
+    let kidDraftId = "";
+    let kidPubId = "";
+    let planId = "";
+    let invId = "";
+
+    try {
+      const { data: comp } = await adminService
+        .from("competitions")
+        .insert({
+          slug: `comp-${runTag}`,
+          title_ar: "مسابقة اختبارية",
+          starts_at: new Date().toISOString(),
+          status: "published",
+        })
+        .select("id")
+        .single();
+      compId = comp!.id;
+
+      const { data: cr } = await adminService
+        .from("competition_results")
+        .insert({
+          competition_id: compId,
+          user_id: studentB.id,
+          result_label_ar: "متميز",
+          score: 95,
+        })
+        .select("id")
+        .single();
+      compResId = cr!.id;
+
+      for (const actor of [anonClient, studentA.client, teacherA.client]) {
+        const { data: leaked } = await actor
+          .from("competition_results")
+          .select("id")
+          .eq("id", compResId);
+        expect(leaked ?? []).toHaveLength(0);
+      }
+      const { data: ownerSeen } = await studentB.client
+        .from("competition_results")
+        .select("id")
+        .eq("id", compResId);
+      expect(ownerSeen ?? []).toHaveLength(1);
+
+      const { data: ta } = await adminService
+        .from("teacher_applications")
+        .insert({
+          full_name: "معلم متقدم",
+          email: `ta-${runTag}@example.com`,
+          specialties_ar: "تجويد",
+          bio_ar: "نبذة اختبارية طويلة بما يكفي",
+        })
+        .select("id")
+        .single();
+      tAppId = ta!.id;
+
+      for (const actor of [anonClient, studentA.client, teacherA.client]) {
+        const { data: leaked } = await actor
+          .from("teacher_applications")
+          .select("id")
+          .eq("id", tAppId);
+        expect(leaked ?? []).toHaveLength(0);
+      }
+
+      const [{ data: kd }, { data: kp }] = await Promise.all([
+        adminService
+          .from("kids_resources")
+          .insert({
+            title_ar: "مسودة أطفال",
+            external_url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+            status: "draft",
+          })
+          .select("id")
+          .single(),
+        adminService
+          .from("kids_resources")
+          .insert({
+            title_ar: "منشور أطفال",
+            external_url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+            status: "published",
+          })
+          .select("id")
+          .single(),
+      ]);
+      kidDraftId = kd!.id;
+      kidPubId = kp!.id;
+
+      const { data: kdLeak } = await anonClient
+        .from("kids_resources")
+        .select("id")
+        .eq("id", kidDraftId);
+      expect(kdLeak ?? []).toHaveLength(0);
+      const { data: kpSeen } = await anonClient
+        .from("kids_resources")
+        .select("id")
+        .eq("id", kidPubId);
+      expect(kpSeen ?? []).toHaveLength(1);
+
+      const { data: pl } = await adminService
+        .from("student_memorisation_plans")
+        .insert({
+          student_id: studentB.id,
+          plan_date: "2026-12-27",
+          new_hifz_target: "نصف وجه",
+        })
+        .select("id")
+        .single();
+      planId = pl!.id;
+
+      const { data: plLeak } = await studentA.client
+        .from("student_memorisation_plans")
+        .select("id")
+        .eq("id", planId);
+      expect(plLeak ?? []).toHaveLength(0);
+
+      const { data: inv } = await adminService
+        .from("student_fee_invoices")
+        .insert({
+          invoice_number: `INV-RLS-${runTag}`,
+          user_id: studentB.id,
+          label_ar: "اشتراك شهري",
+          amount_cents: 20000,
+          due_date: "2026-12-30",
+        })
+        .select("id")
+        .single();
+      invId = inv!.id;
+
+      const { data: invLeak } = await studentA.client
+        .from("student_fee_invoices")
+        .select("id")
+        .eq("id", invId);
+      expect(invLeak ?? []).toHaveLength(0);
+      const { data: invOwn } = await studentB.client
+        .from("student_fee_invoices")
+        .select("id")
+        .eq("id", invId);
+      expect(invOwn ?? []).toHaveLength(1);
+    } finally {
+      if (invId) {
+        await adminService
+          .from("student_fee_invoices")
+          .delete()
+          .eq("id", invId);
+      }
+      if (planId) {
+        await adminService
+          .from("student_memorisation_plans")
+          .delete()
+          .eq("id", planId);
+      }
+      if (kidDraftId || kidPubId) {
+        await adminService
+          .from("kids_resources")
+          .delete()
+          .in("id", [kidDraftId, kidPubId].filter(Boolean));
+      }
+      if (tAppId) {
+        await adminService
+          .from("teacher_applications")
+          .delete()
+          .eq("id", tAppId);
+      }
+      if (compResId) {
+        await adminService
+          .from("competition_results")
+          .delete()
+          .eq("id", compResId);
+      }
+      if (compId) {
+        await adminService.from("competitions").delete().eq("id", compId);
+      }
+    }
+  });
 });

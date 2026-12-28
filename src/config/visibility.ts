@@ -23,6 +23,12 @@ export type VisibilityKey =
   | "page_library"
   | "page_ijazah"
   | "page_parent_portal"
+  | "page_placement_test"
+  | "page_events"
+  | "page_competitions"
+  | "page_join_teacher"
+  | "page_prayer_times"
+  | "page_kids_corner"
   | "home_about"
   | "home_what_you_study"
   | "home_how_it_works"
@@ -42,6 +48,8 @@ export type VisibilityKey =
   | "module_assignments"
   | "module_support_tickets"
   | "module_surveys"
+  | "module_memorisation_plan"
+  | "module_fees_ledger"
   | "online_payments_enabled"
   | "live_sessions_enabled";
 
@@ -72,6 +80,12 @@ export const LAUNCH_MODE_VISIBILITY_DEFAULTS: VisibilityRegistry = {
   page_library: false,
   page_ijazah: false,
   page_parent_portal: false,
+  page_placement_test: false,
+  page_events: false,
+  page_competitions: false,
+  page_join_teacher: false,
+  page_prayer_times: false,
+  page_kids_corner: false,
   home_about: true,
   home_what_you_study: true,
   home_how_it_works: true,
@@ -91,6 +105,8 @@ export const LAUNCH_MODE_VISIBILITY_DEFAULTS: VisibilityRegistry = {
   module_assignments: false,
   module_support_tickets: false,
   module_surveys: false,
+  module_memorisation_plan: false,
+  module_fees_ledger: false,
   online_payments_enabled: false,
   live_sessions_enabled: false,
 };
@@ -378,6 +394,66 @@ export const VISIBILITY_DEFINITIONS: VisibilityItemDefinition[] = [
     labelAr: "بوابة ولي الأمر (/parent)",
     descriptionAr:
       "عرض للقراءة فقط لحضور وواجبات وحفظ وإعلانات ورسوم الأبناء المرتبطين بموافقة الإدارة أو رمز دعوة.",
+  },
+  {
+    key: "page_placement_test",
+    group: "pages",
+    groupLabelAr: "الصفحات العامة",
+    labelAr: "اختبار تحديد المستوى (/placement)",
+    descriptionAr: "ربط اختبار قائم لاقتراح مستوى وحلقة مع اعتماد الإدارة.",
+  },
+  {
+    key: "page_events",
+    group: "pages",
+    groupLabelAr: "الصفحات العامة",
+    labelAr: "الفعاليات والندوات (/events)",
+    descriptionAr: "فعاليات بسعة محددة وروابط خارجية آمنة.",
+  },
+  {
+    key: "page_competitions",
+    group: "pages",
+    groupLabelAr: "الصفحات العامة",
+    labelAr: "المسابقات (/competitions)",
+    descriptionAr:
+      "نتائج خاصة بالمتسابق والإدارة فقط دون ترتيب عام بين الطلاب.",
+  },
+  {
+    key: "page_join_teacher",
+    group: "pages",
+    groupLabelAr: "الصفحات العامة",
+    labelAr: "انضم كمعلم (/join-teacher)",
+    descriptionAr: "نموذج تقديم المعلمين دون منح أي صلاحية قبل موافقة الإدارة.",
+  },
+  {
+    key: "page_prayer_times",
+    group: "pages",
+    groupLabelAr: "الصفحات العامة",
+    labelAr: "مواقيت الصلاة والتاريخ الهجري (/prayer-times)",
+    descriptionAr:
+      "حساب محلي على الجهاز بطريقة الهيئة المصرية العامة للمساحة دون تخزين الموقع.",
+  },
+  {
+    key: "page_kids_corner",
+    group: "pages",
+    groupLabelAr: "الصفحات العامة",
+    labelAr: "ركن الأطفال (/kids)",
+    descriptionAr:
+      "روابط خارجية مختارة من الإدارة دون حسابات أطفال أو تعليقات أو إعلانات.",
+  },
+  {
+    key: "module_memorisation_plan",
+    group: "modules",
+    groupLabelAr: "الوحدات المتقدمة",
+    labelAr: "خطة الحفظ والورد اليومي (/plan)",
+    descriptionAr: "جديد + مراجعة + ورد يومي مع تأشير الإنجاز وملاحظات المعلم.",
+  },
+  {
+    key: "module_fees_ledger",
+    group: "commerce",
+    groupLabelAr: "المدفوعات والحلقات",
+    labelAr: "دفتر الرسوم والمدفوعات اليدوية (/admin/fees)",
+    descriptionAr:
+      "تسجيل النقد والمحافظ والتحويلات وإيصالات الطباعة والتقارير الشهرية.",
   },
   {
     key: "module_halaqat",

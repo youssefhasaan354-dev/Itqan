@@ -3479,6 +3479,385 @@ export type Database = {
         };
         Relationships: [];
       };
+      student_memorisation_plans: {
+        Row: {
+          id: string;
+          student_id: string;
+          teacher_id: string | null;
+          plan_date: string;
+          new_hifz_target: string;
+          review_target: string;
+          daily_wird_target: string;
+          new_hifz_done: boolean;
+          review_done: boolean;
+          daily_wird_done: boolean;
+          teacher_note: string | null;
+          checked_off_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          student_id: string;
+          teacher_id?: string | null;
+          plan_date?: string;
+          new_hifz_target?: string;
+          review_target?: string;
+          daily_wird_target?: string;
+          new_hifz_done?: boolean;
+          review_done?: boolean;
+          daily_wird_done?: boolean;
+          teacher_note?: string | null;
+          checked_off_at?: string | null;
+        };
+        Update: {
+          new_hifz_target?: string;
+          review_target?: string;
+          daily_wird_target?: string;
+          new_hifz_done?: boolean;
+          review_done?: boolean;
+          daily_wird_done?: boolean;
+          teacher_note?: string | null;
+          checked_off_at?: string | null;
+        };
+        Relationships: [];
+      };
+      placement_results: {
+        Row: {
+          id: string;
+          user_id: string;
+          quiz_id: string | null;
+          attempt_id: string | null;
+          score_percentage: number;
+          suggested_level: "beginner" | "intermediate" | "advanced";
+          suggested_halaqa_id: string | null;
+          confirmed_level: "beginner" | "intermediate" | "advanced" | null;
+          confirmed_halaqa_id: string | null;
+          status: "suggested" | "confirmed";
+          confirmed_by: string | null;
+          confirmed_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          quiz_id?: string | null;
+          attempt_id?: string | null;
+          score_percentage?: number;
+          suggested_level: "beginner" | "intermediate" | "advanced";
+          suggested_halaqa_id?: string | null;
+          confirmed_level?: "beginner" | "intermediate" | "advanced" | null;
+          confirmed_halaqa_id?: string | null;
+          status?: "suggested" | "confirmed";
+          confirmed_by?: string | null;
+          confirmed_at?: string | null;
+        };
+        Update: {
+          confirmed_level?: "beginner" | "intermediate" | "advanced" | null;
+          confirmed_halaqa_id?: string | null;
+          status?: "suggested" | "confirmed";
+          confirmed_by?: string | null;
+          confirmed_at?: string | null;
+        };
+        Relationships: [];
+      };
+      events: {
+        Row: {
+          id: string;
+          slug: string;
+          title_ar: string;
+          description_ar: string | null;
+          starts_at: string;
+          ends_at: string | null;
+          capacity: number;
+          external_url: string | null;
+          provider: string | null;
+          status: "draft" | "published" | "archived";
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+          deleted_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          slug: string;
+          title_ar: string;
+          description_ar?: string | null;
+          starts_at: string;
+          ends_at?: string | null;
+          capacity?: number;
+          external_url?: string | null;
+          provider?: string | null;
+          status?: "draft" | "published" | "archived";
+          created_by?: string | null;
+          deleted_at?: string | null;
+        };
+        Update: {
+          slug?: string;
+          title_ar?: string;
+          description_ar?: string | null;
+          starts_at?: string;
+          ends_at?: string | null;
+          capacity?: number;
+          external_url?: string | null;
+          provider?: string | null;
+          status?: "draft" | "published" | "archived";
+          deleted_at?: string | null;
+        };
+        Relationships: [];
+      };
+      event_registrations: {
+        Row: {
+          id: string;
+          event_id: string;
+          user_id: string;
+          status: "registered" | "cancelled";
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          event_id: string;
+          user_id: string;
+          status?: "registered" | "cancelled";
+        };
+        Update: {
+          status?: "registered" | "cancelled";
+        };
+        Relationships: [];
+      };
+      competitions: {
+        Row: {
+          id: string;
+          slug: string;
+          title_ar: string;
+          description_ar: string | null;
+          rules_ar: string | null;
+          starts_at: string;
+          ends_at: string | null;
+          external_url: string | null;
+          status: "draft" | "published" | "archived";
+          created_by: string | null;
+          created_at: string;
+          deleted_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          slug: string;
+          title_ar: string;
+          description_ar?: string | null;
+          rules_ar?: string | null;
+          starts_at: string;
+          ends_at?: string | null;
+          external_url?: string | null;
+          status?: "draft" | "published" | "archived";
+          created_by?: string | null;
+          deleted_at?: string | null;
+        };
+        Update: {
+          title_ar?: string;
+          description_ar?: string | null;
+          rules_ar?: string | null;
+          status?: "draft" | "published" | "archived";
+          deleted_at?: string | null;
+        };
+        Relationships: [];
+      };
+      competition_results: {
+        Row: {
+          id: string;
+          competition_id: string;
+          user_id: string;
+          result_label_ar: string;
+          score: number | null;
+          notes_ar: string | null;
+          published_at: string | null;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          competition_id: string;
+          user_id: string;
+          result_label_ar: string;
+          score?: number | null;
+          notes_ar?: string | null;
+          published_at?: string | null;
+          created_by?: string | null;
+        };
+        Update: {
+          result_label_ar?: string;
+          score?: number | null;
+          notes_ar?: string | null;
+          published_at?: string | null;
+        };
+        Relationships: [];
+      };
+      teacher_applications: {
+        Row: {
+          id: string;
+          full_name: string;
+          email: string;
+          phone: string | null;
+          specialties_ar: string;
+          bio_ar: string;
+          sample_url: string | null;
+          status:
+            "pending" | "reviewing" | "interview" | "approved" | "rejected";
+          review_notes: string | null;
+          reviewed_by: string | null;
+          converted_user_id: string | null;
+          created_at: string;
+          updated_at: string;
+          deleted_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          full_name: string;
+          email: string;
+          phone?: string | null;
+          specialties_ar: string;
+          bio_ar: string;
+          sample_url?: string | null;
+          status?:
+            "pending" | "reviewing" | "interview" | "approved" | "rejected";
+          review_notes?: string | null;
+          reviewed_by?: string | null;
+          converted_user_id?: string | null;
+          deleted_at?: string | null;
+        };
+        Update: {
+          status?:
+            "pending" | "reviewing" | "interview" | "approved" | "rejected";
+          review_notes?: string | null;
+          reviewed_by?: string | null;
+          converted_user_id?: string | null;
+          deleted_at?: string | null;
+        };
+        Relationships: [];
+      };
+      kids_resources: {
+        Row: {
+          id: string;
+          title_ar: string;
+          category: "stories" | "alphabet" | "recitation" | "games" | "videos";
+          age_group: string;
+          description_ar: string | null;
+          external_url: string;
+          provider: string | null;
+          source_note: string;
+          status: "draft" | "published" | "archived";
+          sort_order: number;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+          deleted_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          title_ar: string;
+          category?: "stories" | "alphabet" | "recitation" | "games" | "videos";
+          age_group?: string;
+          description_ar?: string | null;
+          external_url: string;
+          provider?: string | null;
+          source_note?: string;
+          status?: "draft" | "published" | "archived";
+          sort_order?: number;
+          created_by?: string | null;
+          deleted_at?: string | null;
+        };
+        Update: {
+          title_ar?: string;
+          category?: "stories" | "alphabet" | "recitation" | "games" | "videos";
+          age_group?: string;
+          description_ar?: string | null;
+          external_url?: string;
+          provider?: string | null;
+          source_note?: string;
+          status?: "draft" | "published" | "archived";
+          sort_order?: number;
+          deleted_at?: string | null;
+        };
+        Relationships: [];
+      };
+      student_fee_invoices: {
+        Row: {
+          id: string;
+          invoice_number: string;
+          user_id: string;
+          course_id: string | null;
+          fee_type: "monthly" | "course" | "other";
+          label_ar: string;
+          amount_cents: number;
+          discount_cents: number;
+          paid_cents: number;
+          currency: string;
+          due_date: string;
+          status: "due" | "partial" | "paid" | "overdue" | "waived";
+          notes: string | null;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+          deleted_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          invoice_number: string;
+          user_id: string;
+          course_id?: string | null;
+          fee_type?: "monthly" | "course" | "other";
+          label_ar: string;
+          amount_cents: number;
+          discount_cents?: number;
+          paid_cents?: number;
+          currency?: string;
+          due_date: string;
+          status?: "due" | "partial" | "paid" | "overdue" | "waived";
+          notes?: string | null;
+          created_by?: string | null;
+          deleted_at?: string | null;
+        };
+        Update: {
+          discount_cents?: number;
+          paid_cents?: number;
+          status?: "due" | "partial" | "paid" | "overdue" | "waived";
+          notes?: string | null;
+          deleted_at?: string | null;
+        };
+        Relationships: [];
+      };
+      manual_fee_payments: {
+        Row: {
+          id: string;
+          invoice_id: string;
+          user_id: string;
+          receipt_number: string;
+          amount_cents: number;
+          method: "cash" | "wallet" | "transfer";
+          reference_code: string | null;
+          paid_at: string;
+          recorded_by: string | null;
+          notes: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          invoice_id: string;
+          user_id: string;
+          receipt_number: string;
+          amount_cents: number;
+          method: "cash" | "wallet" | "transfer";
+          reference_code?: string | null;
+          paid_at?: string;
+          recorded_by?: string | null;
+          notes?: string | null;
+        };
+        Update: {
+          reference_code?: string | null;
+          notes?: string | null;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       public_site_settings_view: {

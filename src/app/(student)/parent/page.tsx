@@ -59,42 +59,63 @@ export default async function ParentPortalPage() {
 
   const childReports = await Promise.all(
     childIds.map(async (childId) => {
-      const [profileRes, attendanceRes, subsRes, hifzRes, ordersRes] =
-        await Promise.all([
-          admin
-            .from("profiles")
-            .select("id, full_name, streak_count")
-            .eq("id", childId)
-            .maybeSingle(),
-          admin
-            .from("halaqa_attendance")
-            .select("session_date, status")
-            .eq("user_id", childId)
-            .order("session_date", { ascending: false })
-            .limit(10),
-          admin
-            .from("assignment_submissions")
-            .select("id, status, score, submitted_at")
-            .eq("user_id", childId)
-            .order("submitted_at", { ascending: false })
-            .limit(10),
-          admin
-            .from("hifz_assignments")
-            .select("id, assignment_type, from_surah, to_surah, status")
-            .eq("student_id", childId)
-            .is("deleted_at", null)
-            .limit(10),
-          admin
-            .from("orders")
-            .select("id, total_cents, currency, status, created_at")
-            .eq("user_id", childId)
-            .order("created_at", { ascending: false })
-            .limit(10),
-        ]);
+      const [
+        profileRes,
+        attendanceRes,
+        subsRes,
+        hifzRes,
+        ordersRes,
+        invoicesRes,
+      ] = await Promise.all([
+        admin
+          .from("profiles")
+          .select("id, full_name, streak_count")
+          .eq("id", childId)
+          .maybeSingle(),
+        admin
+          .from("halaqa_attendance")
+          .select("session_date, status")
+          .eq("user_id", childId)
+          .order("session_date", { ascending: false })
+          .limit(10),
+        admin
+          .from("assignment_submissions")
+          .select("id, status, score, submitted_at")
+          .eq("user_id", childId)
+          .order("submitted_at", { ascending: false })
+          .limit(10),
+        admin
+          .from("hifz_assignments")
+          .select("id, assignment_type, from_surah, to_surah, status")
+          .eq("student_id", childId)
+          .is("deleted_at", null)
+          .limit(10),
+        admin
+          .from("orders")
+          .select("id, total_cents, currency, status, created_at")
+          .eq("user_id", childId)
+          .order("created_at", { ascending: false })
+          .limit(10),
+        admin
+          .from("student_fee_invoices")
+          .select("amount_cents, discount_cents, paid_cents, status")
+          .eq("user_id", childId)
+          .is("deleted_at", null),
+      ]);
 
-      const pendingFeesCents = (ordersRes.data ?? [])
+      const pendingOrdersCents = (ordersRes.data ?? [])
         .filter((o) => o.status === "pending" || o.status === "created")
         .reduce((sum, o) => sum + o.total_cents, 0);
+      const pendingFeesCents =
+        pendingOrdersCents +
+        (invoicesRes.data ?? [])
+          .filter((i) => i.status !== "paid" && i.status !== "waived")
+          .reduce(
+            (sum, i) =>
+              sum +
+              Math.max(0, i.amount_cents - i.discount_cents - i.paid_cents),
+            0
+          );
 
       return {
         childId,
