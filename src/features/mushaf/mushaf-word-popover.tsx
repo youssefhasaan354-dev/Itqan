@@ -4,6 +4,11 @@ import { useEffect, useState } from "react";
 import { BookOpen, ExternalLink, Loader2, Sparkles, X } from "lucide-react";
 import { formatDigits } from "@/lib/numerals";
 import type { NumeralStyle } from "@/config/site";
+import { normalizeArabicQuranForSearch } from "@/lib/quran/search-normalize";
+import {
+  findEntriesForAyah,
+  loadStudySurahChunk,
+} from "@/lib/quran/study-chunks";
 
 interface WordSegment {
   form: string;
@@ -70,21 +75,67 @@ export function MushafWordPopover({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [data, setData] = useState<WordStudyPayload | null>(null);
+  const [staticWordMeanings, setStaticWordMeanings] = useState<
+    Array<{ sourceTitleAr: string; word: string; meaning: string }>
+  >([]);
 
   useEffect(() => {
     if (!target) {
       setData(null);
       setError(null);
+      setStaticWordMeanings([]);
       return;
     }
     let active = true;
     setLoading(true);
     setError(null);
+    setStaticWordMeanings([]);
     const qs = new URLSearchParams({
       surah: String(target.surahNumber),
       ayah: String(target.ayahNumber),
       word: String(target.wordIndex),
     });
+
+    // Fetch static word meanings for THIS word only from enabled compressed chunks
+    const normTarget = normalizeArabicQuranForSearch(target.wordText);
+    const meaningBooks = [
+      { id: "al-siraj-meanings", titleAr: "السراج في بيان غريب القرآن" },
+      { id: "kalimat-al-quran", titleAr: "كلمات القرآن تفسير وبيان" },
+      { id: "ibn-al-jawzi-gharib", titleAr: "تذكرة الأريب في تفسير الغريب" },
+    ];
+    void Promise.all(
+      meaningBooks.map(async (mb) => {
+        const chunk = await loadStudySurahChunk(mb.id, target.surahNumber);
+        const entries = findEntriesForAyah(chunk, target.ayahNumber);
+        const matched: Array<{
+          sourceTitleAr: string;
+          word: string;
+          meaning: string;
+        }> = [];
+        for (const e of entries) {
+          for (const wm of e.w ?? []) {
+            const normW = normalizeArabicQuranForSearch(wm.word);
+            if (
+              normTarget &&
+              normW &&
+              (normW === normTarget ||
+                normW.includes(normTarget) ||
+                normTarget.includes(normW))
+            ) {
+              matched.push({
+                sourceTitleAr: mb.titleAr,
+                word: wm.word,
+                meaning: wm.meaning,
+              });
+            }
+          }
+        }
+        return matched;
+      })
+    ).then((lists) => {
+      if (active) setStaticWordMeanings(lists.flat().slice(0, 4));
+    });
+
     fetch(`/api/mushaf/study/word?${qs.toString()}`)
       .then(async (res) => {
         if (!res.ok) {
@@ -227,6 +278,37 @@ export function MushafWordPopover({
                         </div>
                       ))
                     )}
+                  </div>
+                </div>
+              )}
+
+              {/* Word-specific meanings from al-Siraj / Kalimat al-Quran / Ibn al-Jawzi */}
+              {staticWordMeanings.length > 0 && (
+                <div className="space-y-2 rounded-2xl border border-[var(--border-gold)] bg-[var(--bg-primary)] p-3.5">
+                  <h3 className="flex items-center gap-1.5 font-bold text-[var(--text-primary)]">
+                    <BookOpen
+                      className="h-3.5 w-3.5 text-[var(--accent-gold)]"
+                      aria-hidden="true"
+                    />
+                    <span>معنى الكلمة</span>
+                  </h3>
+                  <div className="space-y-2">
+                    {staticWordMeanings.map((wm, idx) => (
+                      <div
+                        key={`${wm.sourceTitleAr}-${idx}`}
+                        className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-2.5"
+                      >
+                        <p className="quran-text text-base font-bold text-[var(--accent-gold)]">
+                          {wm.word}
+                        </p>
+                        <p className="mt-0.5 leading-relaxed text-[var(--text-primary)]">
+                          {wm.meaning}
+                        </p>
+                        <p className="mt-1 text-[10px] text-[var(--text-muted)]">
+                          المصدر: {wm.sourceTitleAr}
+                        </p>
+                      </div>
+                    ))}
                   </div>
                 </div>
               )}

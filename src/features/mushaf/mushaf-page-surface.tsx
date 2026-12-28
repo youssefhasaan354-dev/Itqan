@@ -86,6 +86,8 @@ interface MushafPageSurfaceProps {
     wordIndex: number;
     wordText: string;
   }) => void;
+  /** Opens full ayah study sheet (phone long-press anywhere on an ayah) */
+  onLongPressAyah?: (ayahId: number) => void;
 }
 
 export function MushafPageSurface({
@@ -128,6 +130,7 @@ export function MushafPageSurface({
   highlightedWordRef = null,
   onOpenSurahInfo,
   onLongPressWord,
+  onLongPressAyah,
 }: MushafPageSurfaceProps) {
   const touchStartRef = useRef<{
     x: number;
@@ -156,17 +159,24 @@ export function MushafPageSurface({
     return () => clearLongPressTimer();
   }, []);
 
-  const startWordLongPress = (payload: {
-    surahNumber: number;
-    ayahNumber: number;
-    wordIndex: number;
-    wordText: string;
-  }) => {
-    if (!studyToolsEnabled || !onLongPressWord) return;
+  const startWordLongPress = (
+    payload: {
+      surahNumber: number;
+      ayahNumber: number;
+      wordIndex: number;
+      wordText: string;
+    },
+    ayahId?: number
+  ) => {
+    if (!studyToolsEnabled) return;
     clearLongPressTimer();
     longPressTimerRef.current = setTimeout(() => {
-      suppressClickUntilRef.current = Date.now() + 500;
-      onLongPressWord(payload);
+      suppressClickUntilRef.current = Date.now() + 550;
+      if (onLongPressAyah && ayahId !== undefined) {
+        onLongPressAyah(ayahId);
+      } else if (onLongPressWord) {
+        onLongPressWord(payload);
+      }
       longPressTimerRef.current = null;
     }, 450);
   };
@@ -359,7 +369,8 @@ export function MushafPageSurface({
           suppressClickUntilRef.current = Date.now() + 450;
         }
       }}
-      className={`group relative flex flex-col justify-between overflow-x-clip rounded-3xl border-2 border-[var(--border-gold)] p-3 shadow-md sm:p-5 ${readerArticleThemeClass} ${turnAnimClass}`}
+      style={{ WebkitTouchCallout: "none" }}
+      className={`group relative flex flex-col justify-between overflow-x-clip rounded-3xl border-2 border-[var(--border-gold)] p-3 shadow-md select-none sm:p-5 ${readerArticleThemeClass} ${turnAnimClass}`}
     >
       {/* RTL Edge Tap Zones (active on touch phones AND desktop): right = previous, left = next */}
       {readingMode === "page" && (
@@ -613,19 +624,39 @@ export function MushafPageSurface({
                               data-mushaf-interactive="true"
                               data-mushaf-word={`${item.verseKey}:${item.token.wordIndex + 1}`}
                               onPointerDown={() =>
-                                startWordLongPress({
-                                  surahNumber: item.surahNumber,
-                                  ayahNumber: item.ayahNumber,
-                                  wordIndex: item.token.wordIndex + 1,
-                                  wordText: item.token.textUthmani,
-                                })
+                                startWordLongPress(
+                                  {
+                                    surahNumber: item.surahNumber,
+                                    ayahNumber: item.ayahNumber,
+                                    wordIndex: item.token.wordIndex + 1,
+                                    wordText: item.token.textUthmani,
+                                  },
+                                  item.ayahId
+                                )
                               }
                               onPointerUp={clearLongPressTimer}
                               onPointerLeave={clearLongPressTimer}
                               onPointerCancel={clearLongPressTimer}
                               onContextMenu={(e) => {
-                                if (studyToolsEnabled && onLongPressWord) {
+                                if (studyToolsEnabled) {
                                   e.preventDefault();
+                                  if (onLongPressAyah) {
+                                    onLongPressAyah(item.ayahId);
+                                  } else if (onLongPressWord) {
+                                    onLongPressWord({
+                                      surahNumber: item.surahNumber,
+                                      ayahNumber: item.ayahNumber,
+                                      wordIndex: item.token.wordIndex + 1,
+                                      wordText: item.token.textUthmani,
+                                    });
+                                  }
+                                }
+                              }}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                if (isClickSuppressed()) return;
+                                onSelectAyah(item.ayahId);
+                                if (studyToolsEnabled && onLongPressWord) {
                                   onLongPressWord({
                                     surahNumber: item.surahNumber,
                                     ayahNumber: item.ayahNumber,
@@ -633,11 +664,6 @@ export function MushafPageSurface({
                                     wordText: item.token.textUthmani,
                                   });
                                 }
-                              }}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                if (isClickSuppressed()) return;
-                                onSelectAyah(item.ayahId);
                               }}
                               className={`cursor-pointer rounded-sm px-0.5 transition-colors ${
                                 isWordMasked
@@ -784,19 +810,40 @@ export function MushafPageSurface({
                                         key={`w-${ayah.id}-${pIdx}`}
                                         data-mushaf-word={`${ayah.verseKey}:${currWordIdx}`}
                                         onPointerDown={() =>
-                                          startWordLongPress({
-                                            surahNumber: ayah.surahNumber,
-                                            ayahNumber: ayah.ayahNumber,
-                                            wordIndex: currWordIdx,
-                                            wordText: part,
-                                          })
+                                          startWordLongPress(
+                                            {
+                                              surahNumber: ayah.surahNumber,
+                                              ayahNumber: ayah.ayahNumber,
+                                              wordIndex: currWordIdx,
+                                              wordText: part,
+                                            },
+                                            ayah.id
+                                          )
                                         }
                                         onPointerUp={clearLongPressTimer}
                                         onPointerLeave={clearLongPressTimer}
                                         onPointerCancel={clearLongPressTimer}
                                         onContextMenu={(e) => {
-                                          if (onLongPressWord) {
-                                            e.preventDefault();
+                                          e.preventDefault();
+                                          if (onLongPressAyah) {
+                                            onLongPressAyah(ayah.id);
+                                          } else if (onLongPressWord) {
+                                            onLongPressWord({
+                                              surahNumber: ayah.surahNumber,
+                                              ayahNumber: ayah.ayahNumber,
+                                              wordIndex: currWordIdx,
+                                              wordText: part,
+                                            });
+                                          }
+                                        }}
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          if (isClickSuppressed()) return;
+                                          onSelectAyah(ayah.id);
+                                          if (
+                                            studyToolsEnabled &&
+                                            onLongPressWord
+                                          ) {
                                             onLongPressWord({
                                               surahNumber: ayah.surahNumber,
                                               ayahNumber: ayah.ayahNumber,

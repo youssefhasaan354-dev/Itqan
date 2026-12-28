@@ -21,6 +21,7 @@ import {
   rollbackEditionImportAction,
   toggleDeleteEditionAction,
   toggleDeleteRiwayaAction,
+  toggleStudyBookPublishedAction,
   upsertMushafEditionAction,
   upsertRiwayaAction,
   verifyAndPublishEditionAction,
@@ -93,19 +94,37 @@ function downloadTextFile(filename: string, content: string, mime: string) {
   URL.revokeObjectURL(url);
 }
 
+export interface AdminStudyBookRow {
+  id: string;
+  kind: string;
+  titleAr: string;
+  authorAr: string;
+  publisherAr: string;
+  editionText: string;
+  versionText: string;
+  sourceUrl: string;
+  permissionStatus: string;
+  isPublished: boolean;
+  sortOrder: number;
+}
+
 export function MushafAdminClient({
   initialRiwayat,
   initialEditions,
   initialImports,
+  initialStudyBooks = [],
 }: {
   initialRiwayat: AdminRiwayaRow[];
   initialEditions: AdminEditionRow[];
   initialImports: AdminEditionImportRow[];
+  initialStudyBooks?: AdminStudyBookRow[];
 }) {
   const router = useRouter();
   const [tab, setTab] = useState<
-    "riwayat" | "editions" | "importer" | "readiness"
+    "riwayat" | "editions" | "books" | "importer" | "readiness"
   >("riwayat");
+  const [studyBooks, setStudyBooks] =
+    useState<AdminStudyBookRow[]>(initialStudyBooks);
   const [feedback, setFeedback] = useState<{
     type: "ok" | "err";
     text: string;
@@ -371,6 +390,10 @@ export function MushafAdminClient({
           [
             { id: "riwayat", label: "الروايات (١٤ قراءة)" },
             { id: "editions", label: "طبعات المصاحف والاعتماد البشري" },
+            {
+              id: "books",
+              label: `كتب التفسير والدراسة (${studyBooks.filter((b) => b.isPublished).length}/${studyBooks.length})`,
+            },
             { id: "importer", label: "مستورد النصوص والتراجع (Dry-Run)" },
             { id: "readiness", label: "لوحة الجاهزية والتغطية" },
           ] as const
@@ -1163,6 +1186,135 @@ export function MushafAdminClient({
                   </button>
                 </div>
               ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {tab === "books" && (
+        <div className="space-y-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-5">
+          <div className="space-y-1">
+            <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
+              إدارة كتب التفسير والإعراب والمعاني (تفعيل/إيقاف فوري)
+            </h2>
+            <p className="text-xs text-[var(--text-muted)]">
+              تُخزَّن نصوص الكتب كملفات JSON ثابتة مضغوطة في التخزين (دون تضخيم
+              قاعدة البيانات). يمكنك إخفاء أي كتاب فوراً من المصحف العام دون
+              إعادة نشر الموقع؛ ويُسجَّل كل تغيير في سجل التدقيق.
+            </p>
+          </div>
+          {studyBooks.length === 0 ? (
+            <EmptyState
+              title="لا توجد كتب دراسة مسجَّلة"
+              description="تأكد من تطبيق الترحيل 0051 لإدراج بيانات الكتب."
+            />
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[780px] text-right text-xs">
+                <thead>
+                  <tr className="border-b border-[var(--border-subtle)] text-[var(--text-muted)]">
+                    <th className="py-2 font-semibold">الكتاب والمؤلف</th>
+                    <th className="py-2 font-semibold">النوع</th>
+                    <th className="py-2 font-semibold">الناشر والمصدر</th>
+                    <th className="py-2 font-semibold">حالة الإذن</th>
+                    <th className="py-2 font-semibold">الحالة</th>
+                    <th className="py-2 font-semibold">إجراء</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--border-subtle)]">
+                  {studyBooks.map((book) => {
+                    const pendingPermission =
+                      book.permissionStatus ===
+                      "published_owner_decision_pending";
+                    return (
+                      <tr key={book.id}>
+                        <td className="py-2.5">
+                          <p className="font-bold text-[var(--text-primary)]">
+                            {book.titleAr}
+                          </p>
+                          <p className="text-[11px] text-[var(--text-muted)]">
+                            {book.authorAr}
+                          </p>
+                        </td>
+                        <td className="py-2.5">
+                          {book.kind === "tafsir"
+                            ? "تفسير"
+                            : book.kind === "irab"
+                              ? "إعراب"
+                              : book.kind === "asbab"
+                                ? "أسباب نزول"
+                                : book.kind === "benefits"
+                                  ? "فوائد وتدبر"
+                                  : "معانٍ وغريب"}
+                        </td>
+                        <td className="py-2.5">
+                          <p>{book.publisherAr || "—"}</p>
+                          <p className="text-[11px] text-[var(--text-muted)]">
+                            {book.editionText}
+                            {book.versionText ? ` · v${book.versionText}` : ""}
+                          </p>
+                        </td>
+                        <td className="py-2.5">
+                          {pendingPermission ? (
+                            <span className="inline-flex rounded-full border border-amber-500/40 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 dark:text-amber-300">
+                              قرار المالك — الإذن قيد الطلب
+                            </span>
+                          ) : (
+                            <span className="inline-flex rounded-full border border-[var(--border-gold)] bg-[var(--bg-secondary)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--accent-gold)]">
+                              تراث إسلامي موثّق
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-2.5 font-semibold">
+                          {book.isPublished ? "مفعّل للقرّاء" : "مخفي"}
+                        </td>
+                        <td className="py-2.5">
+                          <button
+                            type="button"
+                            disabled={isPending}
+                            onClick={() => {
+                              setFeedback(null);
+                              startTransition(async () => {
+                                const res =
+                                  await toggleStudyBookPublishedAction({
+                                    bookId: book.id,
+                                    isPublished: !book.isPublished,
+                                  });
+                                if (!res.ok) {
+                                  setFeedback({
+                                    type: "err",
+                                    text: res.error,
+                                  });
+                                  return;
+                                }
+                                setStudyBooks((prev) =>
+                                  prev.map((row) =>
+                                    row.id === book.id
+                                      ? {
+                                          ...row,
+                                          isPublished: res.data.isPublished,
+                                        }
+                                      : row
+                                  )
+                                );
+                                setFeedback({ type: "ok", text: res.message });
+                                router.refresh();
+                              });
+                            }}
+                            className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors disabled:opacity-50 ${
+                              book.isPublished
+                                ? "border-rose-500/40 text-rose-700 hover:bg-rose-500/10 dark:text-rose-300"
+                                : "border-[var(--border-gold)] bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]"
+                            }`}
+                          >
+                            {book.isPublished ? "إخفاء فوري" : "تفعيل"}
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
           )}
         </div>

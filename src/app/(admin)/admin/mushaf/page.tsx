@@ -9,23 +9,30 @@ export default async function AdminMushafPage() {
   await requireAdminPageAccess("mushaf.write");
   const admin = createSupabaseAdminClient();
 
-  const [riwayatRes, editionsRes, importsRes] = await Promise.all([
-    admin
-      .from("riwayat")
-      .select("*")
-      .order("sort_order", { ascending: true })
-      .order("created_at", { ascending: true }),
-    admin
-      .from("mushaf_editions")
-      .select("*")
-      .order("display_order", { ascending: true })
-      .order("created_at", { ascending: false }),
-    admin
-      .from("mushaf_edition_imports")
-      .select("*")
-      .order("created_at", { ascending: false })
-      .limit(60),
-  ]);
+  const [riwayatRes, editionsRes, importsRes, studyBooksRes] =
+    await Promise.all([
+      admin
+        .from("riwayat")
+        .select("*")
+        .order("sort_order", { ascending: true })
+        .order("created_at", { ascending: true }),
+      admin
+        .from("mushaf_editions")
+        .select("*")
+        .order("display_order", { ascending: true })
+        .order("created_at", { ascending: false }),
+      admin
+        .from("mushaf_edition_imports")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(60),
+      admin
+        .from("tafsir_sources")
+        .select(
+          "id, kind, title_ar, author_ar, publisher_ar, edition_text, version_text, source_url, permission_status, is_published, sort_order"
+        )
+        .order("sort_order", { ascending: true }),
+    ]);
 
   return (
     <MushafAdminClient
@@ -82,6 +89,19 @@ export default async function AdminMushafPage() {
         manifestChecksum: imp.manifest_checksum,
         notesAr: imp.notes_ar ?? "",
         createdAt: imp.created_at,
+      }))}
+      initialStudyBooks={(studyBooksRes.data ?? []).map((b) => ({
+        id: b.id,
+        kind: b.kind,
+        titleAr: b.title_ar,
+        authorAr: b.author_ar,
+        publisherAr: b.publisher_ar ?? "",
+        editionText: b.edition_text ?? "",
+        versionText: b.version_text ?? "",
+        sourceUrl: b.source_url,
+        permissionStatus: b.permission_status ?? "cleared",
+        isPublished: b.is_published === true,
+        sortOrder: b.sort_order,
       }))}
     />
   );

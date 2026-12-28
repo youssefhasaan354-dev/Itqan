@@ -112,9 +112,10 @@ describe("Prompt 2.9: Edition Font, Offline Rights, Offline Pack Integrity & SW 
       "KILL_SWITCH",
       "SKIP_WAITING",
       "self.registration.unregister()",
-      "shell-v2",
-      "mushaf-v2",
-      "assets-v2",
+      "shell-v3",
+      "mushaf-v3",
+      "assets-v3",
+      "study-v1",
       "cache.delete(cacheKey)",
     ]) {
       expect(swSource).toContain(requiredToken);
@@ -124,7 +125,7 @@ describe("Prompt 2.9: Edition Font, Offline Rights, Offline Pack Integrity & SW 
       path.join(process.cwd(), "src", "lib", "pwa", "offline-packs.ts"),
       "utf-8"
     );
-    expect(offlinePacksSource).toContain("athar-pwa-assets-v2");
+    expect(offlinePacksSource).toContain("athar-pwa-assets-v3");
     expect(offlinePacksSource).toContain("athar-offline-audio-v1");
   });
 });
