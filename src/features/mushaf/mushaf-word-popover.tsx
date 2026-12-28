@@ -162,11 +162,20 @@ export function MushafWordPopover({
 
   useEffect(() => {
     if (!target) return;
+    const prevFocused =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      if (prevFocused && prevFocused.isConnected) {
+        prevFocused.focus();
+      }
+    };
   }, [onClose, target]);
 
   if (!target) return null;

@@ -215,13 +215,14 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // 1) Public static assets, offline search index, study catalog & KFGQPC / riwayat fonts
+  // 1) Public static assets, offline search index/chunks/worker, study catalog & KFGQPC / riwayat fonts
   if (
     url.pathname.startsWith("/_next/static/") ||
     url.pathname.startsWith("/fonts/") ||
     url.pathname.startsWith("/brand/") ||
     url.pathname.startsWith("/data/search/") ||
-    url.pathname.startsWith("/data/study/")
+    url.pathname.startsWith("/data/study/") ||
+    url.pathname.startsWith("/workers/")
   ) {
     event.respondWith(
       caches.open(ASSET_CACHE).then(async (cache) => {

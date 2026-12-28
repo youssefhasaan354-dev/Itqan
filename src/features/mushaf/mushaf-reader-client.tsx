@@ -50,6 +50,7 @@ import {
   MushafIndexDrawer,
   type IndexDrawerTab,
 } from "@/features/mushaf/mushaf-index-drawer";
+import { MushafGestureHint } from "@/features/mushaf/mushaf-gesture-hint";
 import { MushafKhatmaPanel } from "@/features/mushaf/mushaf-khatma-panel";
 import { LiveSearchPanel } from "@/features/mushaf/live-search-panel";
 import { MushafPageSurface } from "@/features/mushaf/mushaf-page-surface";
@@ -1329,7 +1330,7 @@ export function MushafReaderClient({
                 : ""}
             </span>
             <div className="flex flex-wrap items-center gap-2">
-              {qpRiwayat.length > 1 && (
+              {showRiwayaSelectors && qpRiwayat.length > 1 && (
                 <select
                   aria-label="اختر الرواية (٨ روايات كاملة)"
                   data-mushaf-riwaya-switcher="true"
@@ -2054,7 +2055,12 @@ export function MushafReaderClient({
         />
       )}
 
-      {/* Instant Client-Side Offline Live Search (Hafs, diacritic & hamza insensitive) */}
+      {/* One-time dismissible hint for gestures + keyboard alternatives */}
+      {!isImmersive && studyToolsEnabled && activeQpRiwayaSlug === "hafs" && (
+        <MushafGestureHint />
+      )}
+
+      {/* Instant Client-Side Offline Live Search (Hafs, Web Worker, diacritic & hamza insensitive) */}
       {!isImmersive && activeQpRiwayaSlug === "hafs" && (
         <LiveSearchPanel
           numeralStyle={numeralStyle}

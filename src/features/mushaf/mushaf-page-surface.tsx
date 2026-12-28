@@ -143,6 +143,7 @@ export function MushafPageSurface({
   const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const outerBoxRef = useRef<HTMLDivElement | null>(null);
   const innerCanvasRef = useRef<HTMLDivElement | null>(null);
+  const [rovingWordKey, setRovingWordKey] = useState<string | null>(null);
   const [scaleMetrics, setScaleMetrics] = useState<{
     scale: number;
     scaledHeight: number | null;
@@ -369,7 +370,7 @@ export function MushafPageSurface({
           suppressClickUntilRef.current = Date.now() + 450;
         }
       }}
-      style={{ WebkitTouchCallout: "none" }}
+      style={{ WebkitTouchCallout: "none", touchAction: "pan-y" }}
       className={`group relative flex flex-col justify-between overflow-x-clip rounded-3xl border-2 border-[var(--border-gold)] p-3 shadow-md select-none sm:p-5 ${readerArticleThemeClass} ${turnAnimClass}`}
     >
       {/* RTL Edge Tap Zones (active on touch phones AND desktop): right = previous, left = next */}
@@ -574,8 +575,11 @@ export function MushafPageSurface({
                                     e.stopPropagation();
                                     if (isClickSuppressed()) return;
                                     onSelectAyah(item.ayahId);
+                                    if (studyToolsEnabled && onLongPressAyah) {
+                                      onLongPressAyah(item.ayahId);
+                                    }
                                   }}
-                                  aria-label={`آية ${item.ayahNumber}`}
+                                  aria-label={`خيارات وتفسير آية ${item.ayahNumber}`}
                                   style={{
                                     fontFamily: `'${perPageFontFamily}'`,
                                   }}
@@ -599,8 +603,11 @@ export function MushafPageSurface({
                                   e.stopPropagation();
                                   if (isClickSuppressed()) return;
                                   onSelectAyah(item.ayahId);
+                                  if (studyToolsEnabled && onLongPressAyah) {
+                                    onLongPressAyah(item.ayahId);
+                                  }
                                 }}
-                                aria-label={`آية ${item.ayahNumber}`}
+                                aria-label={`خيارات وتفسير آية ${item.ayahNumber}`}
                                 className={`mx-0.5 inline-flex h-6 min-w-6 items-center justify-center rounded-full border px-1.5 font-sans text-[11px] font-bold transition-colors ${
                                   isAyahActive || isAyahSelected
                                     ? "border-[var(--accent-gold)] bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]"
@@ -618,11 +625,65 @@ export function MushafPageSurface({
                             highlightedWordRef.wordNumber ===
                               item.token.wordIndex + 1;
 
+                          const wordKeyId = `${item.verseKey}:${item.token.wordIndex + 1}`;
+                          const isFirstRovingFallback =
+                            rovingWordKey === null &&
+                            item.verseKey === ayahs[0]?.verseKey &&
+                            item.token.wordIndex === 0;
+                          const wordTabIndex = !studyToolsEnabled
+                            ? undefined
+                            : rovingWordKey === wordKeyId ||
+                                isFirstRovingFallback
+                              ? 0
+                              : -1;
+
                           return (
                             <span
                               key={`${item.verseKey}-w-${item.token.position}-${idx}`}
+                              role={studyToolsEnabled ? "button" : undefined}
+                              tabIndex={wordTabIndex}
+                              aria-label={
+                                studyToolsEnabled
+                                  ? `كلمة ${item.token.textUthmani} — اضغط Enter لعرض المعنى والصرف`
+                                  : undefined
+                              }
                               data-mushaf-interactive="true"
-                              data-mushaf-word={`${item.verseKey}:${item.token.wordIndex + 1}`}
+                              data-mushaf-word={wordKeyId}
+                              onFocus={() => setRovingWordKey(wordKeyId)}
+                              onKeyDown={(e) => {
+                                if (!studyToolsEnabled) return;
+                                if (e.key === "Enter" || e.key === " ") {
+                                  e.preventDefault();
+                                  e.stopPropagation();
+                                  onSelectAyah(item.ayahId);
+                                  onLongPressWord?.({
+                                    surahNumber: item.surahNumber,
+                                    ayahNumber: item.ayahNumber,
+                                    wordIndex: item.token.wordIndex + 1,
+                                    wordText: item.token.textUthmani,
+                                  });
+                                } else if (
+                                  e.key === "ArrowLeft" ||
+                                  e.key === "ArrowRight"
+                                ) {
+                                  const all = Array.from(
+                                    e.currentTarget
+                                      .closest("[data-mushaf-page]")
+                                      ?.querySelectorAll<HTMLElement>(
+                                        "[data-mushaf-word]"
+                                      ) ?? []
+                                  );
+                                  const cur = all.indexOf(e.currentTarget);
+                                  if (cur === -1) return;
+                                  e.preventDefault();
+                                  e.stopPropagation();
+                                  // RTL: ArrowLeft advances forward, ArrowRight goes back
+                                  const nextIdx =
+                                    e.key === "ArrowLeft" ? cur + 1 : cur - 1;
+                                  const nextEl = all[nextIdx];
+                                  if (nextEl) nextEl.focus();
+                                }
+                              }}
                               onPointerDown={() =>
                                 startWordLongPress(
                                   {
@@ -871,9 +932,21 @@ export function MushafPageSurface({
                               />
                             )}
                           </span>{" "}
-                          <span className="inline-flex min-w-7 items-center justify-center rounded-full border border-[var(--border-gold)] bg-[var(--bg-secondary)] px-2 py-0.5 font-sans text-xs font-bold text-[var(--accent-gold)]">
+                          <button
+                            type="button"
+                            data-mushaf-interactive="true"
+                            aria-label={`خيارات وتفسير آية ${ayah.ayahNumber}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onSelectAyah(ayah.id);
+                              if (studyToolsEnabled && onLongPressAyah) {
+                                onLongPressAyah(ayah.id);
+                              }
+                            }}
+                            className="inline-flex min-h-[28px] min-w-7 items-center justify-center rounded-full border border-[var(--border-gold)] bg-[var(--bg-secondary)] px-2 py-0.5 font-sans text-xs font-bold text-[var(--accent-gold)] hover:bg-[var(--bg-primary)]"
+                          >
                             {formatDigits(ayah.ayahNumber, numeralStyle)}
-                          </span>
+                          </button>
                         </p>
                       </div>
                     </div>
