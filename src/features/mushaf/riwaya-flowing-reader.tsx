@@ -140,7 +140,11 @@ export function RiwayaFlowingReader({
             <div className="mb-3 flex items-center justify-between border-b border-[var(--border-subtle)] pb-2 text-xs text-[var(--text-muted)]">
               <span>
                 {Array.from(
-                  new Set(currentPageObj.rows.map((r) => `سورة ${r.sn}`))
+                  new Set(
+                    currentPageObj.rows.map((r) =>
+                      r.sn.startsWith("سورة ") ? r.sn : `سورة ${r.sn}`
+                    )
+                  )
                 ).join(" · ")}
               </span>
               <span className="font-semibold text-[var(--accent-gold)]">
@@ -232,6 +236,7 @@ export function RiwayaFlowingReader({
                 variant="panel"
                 ayah={selectedAsMushafAyah}
                 hafsAyahNumber={mappedHafsAyah}
+                ayahFontFamily={riwaya.fontFamily}
                 numeralStyle={numeralStyle}
               />
             </div>
@@ -246,6 +251,7 @@ export function RiwayaFlowingReader({
           variant="sheet"
           ayah={selectedAsMushafAyah}
           hafsAyahNumber={mappedHafsAyah}
+          ayahFontFamily={riwaya.fontFamily}
           numeralStyle={numeralStyle}
           onClose={() => setSheetOpen(false)}
         />

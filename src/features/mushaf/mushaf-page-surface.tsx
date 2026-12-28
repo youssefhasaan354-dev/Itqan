@@ -738,9 +738,11 @@ export function MushafPageSurface({
                                         : "hover:bg-[var(--bg-secondary)]/50"
                               }`}
                             >
-                              {canUseV2Glyphs
-                                ? item.token.codeV2
-                                : item.token.textUthmani}
+                              <span aria-hidden="true">
+                                {canUseV2Glyphs
+                                  ? item.token.codeV2
+                                  : item.token.textUthmani}
+                              </span>
                             </span>
                           );
                         })}

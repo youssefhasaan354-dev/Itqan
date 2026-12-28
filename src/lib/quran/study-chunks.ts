@@ -29,6 +29,8 @@ export interface StudyCatalogBook {
   sortOrder: number;
   ayahCoverageCount: number;
   surahCount: number;
+  /** Present only for partial-coverage books (<114 surahs) to prevent HTTP 400 missing-chunk fetches */
+  availableSurahs?: number[];
   totalBytes: number;
   totalGzipBytes: number;
   sha256: string;

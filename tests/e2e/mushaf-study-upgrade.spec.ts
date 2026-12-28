@@ -326,6 +326,30 @@ test.describe("Mushaf Study Upgrade + Addendum A-F", () => {
         });
         await mCtx.close();
       } finally {
+        await adminPage
+          .goto("/admin/settings", { waitUntil: "networkidle" })
+          .catch(() => {});
+        const stToggle = adminPage.locator(
+          'input[name="visibilityRegistry.module_study_tools"]'
+        );
+        const rwToggle = adminPage.locator(
+          'input[name="visibilityRegistry.mushaf_riwaya_selectors"]'
+        );
+        if (await stToggle.isVisible().catch(() => false)) {
+          if (originalVis.module_study_tools) await stToggle.check();
+          else await stToggle.uncheck();
+          if (originalVis.mushaf_riwaya_selectors) await rwToggle.check();
+          else await rwToggle.uncheck();
+          await adminPage
+            .getByRole("button", { name: "حفظ الإعدادات" })
+            .click()
+            .catch(() => {});
+          await expect(
+            adminPage.getByText("تم حفظ الإعدادات وتحديث الموقع العام بنجاح.")
+          )
+            .toBeVisible({ timeout: 15000 })
+            .catch(() => {});
+        }
         await admin
           .from("site_settings")
           .update({ visibility_registry: originalVis })
