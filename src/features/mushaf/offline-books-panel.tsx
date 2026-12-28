@@ -88,7 +88,11 @@ export function OfflineBooksPanel() {
       const cache = await caches.open(STUDY_CACHE_NAME);
       let done = 0;
       const CONCURRENCY = 6;
-      const queue = Array.from({ length: 114 }, (_, i) => i + 1);
+      const queue = Array.isArray(book.availableSurahs)
+        ? [...book.availableSurahs]
+        : Array.from({ length: 114 }, (_, i) => i + 1);
+      setProgress({ done: 0, total: queue.length });
+      const total = queue.length;
       async function worker() {
         while (queue.length > 0) {
           const s = queue.shift();
@@ -98,11 +102,11 @@ export function OfflineBooksPanel() {
             const res = await fetch(url, { cache: "force-cache" });
             if (res.ok) await cache.put(url, res);
           } catch {
-            // Skip missing surahs for partial-coverage books
+            // Transient fetch failure
           }
           done++;
-          if (done % 6 === 0 || done === 114) {
-            setProgress({ done, total: 114 });
+          if (done % 6 === 0 || done === total) {
+            setProgress({ done, total });
           }
         }
       }

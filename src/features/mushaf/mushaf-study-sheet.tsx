@@ -80,10 +80,17 @@ interface MushafStudySheetProps {
   ayah: MushafAyahRecord | null;
   /** Mapped Hafs ayah number when reading non-Hafs riwaya */
   hafsAyahNumber?: number;
+  /** Optional override font family for non-Hafs riwayat ayah preview text */
+  ayahFontFamily?: string;
   numeralStyle: NumeralStyle;
   onClose?: () => void;
   onPlayAyah?: (ayahId: number) => void;
   onSelectWordForPopover?: (wordIndex: number, wordText: string) => void;
+}
+
+function formatSurahDisplayAr(name: string): string {
+  const trimmed = name.trim();
+  return trimmed.startsWith("سورة ") ? trimmed : `سورة ${trimmed}`;
 }
 
 export function MushafStudySheet({
@@ -91,6 +98,7 @@ export function MushafStudySheet({
   variant = "sheet",
   ayah,
   hafsAyahNumber,
+  ayahFontFamily,
   numeralStyle,
   onClose,
   onPlayAyah,
@@ -100,6 +108,9 @@ export function MushafStudySheet({
   const dragControls = useDragControls();
 
   const [books, setBooks] = useState<EnabledStudyBook[]>([]);
+  const [partialSurahsByBook, setPartialSurahsByBook] = useState<
+    Record<string, number[]>
+  >({});
   const [booksLoaded, setBooksLoaded] = useState(false);
 
   const [tab, setTab] = useState<StudyTabId>("tafsir");
@@ -133,6 +144,16 @@ export function MushafStudySheet({
     if (booksLoaded) return;
     let active = true;
     (async () => {
+      const cat = await loadStudyCatalog();
+      if (cat?.books) {
+        const partialMap: Record<string, number[]> = {};
+        for (const cb of cat.books) {
+          if (Array.isArray(cb.availableSurahs)) {
+            partialMap[cb.id] = cb.availableSurahs;
+          }
+        }
+        if (active) setPartialSurahsByBook(partialMap);
+      }
       try {
         const res = await fetch("/api/mushaf/study/books");
         if (res.ok) {
@@ -146,7 +167,6 @@ export function MushafStudySheet({
       } catch {
         // Offline fallback to static catalog.json
       }
-      const cat = await loadStudyCatalog();
       if (active && cat) {
         setBooks(
           cat.books.map((b) => ({
@@ -254,6 +274,10 @@ export function MushafStudySheet({
     setLoadingChunks(true);
     Promise.all(
       missing.map(async (id) => {
+        const avail = partialSurahsByBook[id];
+        if (avail && !avail.includes(lookupSurah)) {
+          return { key: `${id}:${lookupSurah}`, chunk: null };
+        }
         const meta = books.find((b) => b.id === id);
         const chunk = await loadStudySurahChunk(
           id,
@@ -290,6 +314,7 @@ export function MushafStudySheet({
     compareEnabled,
     lookupSurah,
     open,
+    partialSurahsByBook,
     secondaryTafsirId,
     selectedBookByTab.tafsir,
     variant,
@@ -378,7 +403,7 @@ export function MushafStudySheet({
 
   if ((variant === "sheet" && !open) || !ayah) return null;
 
-  const copyReferenceText = `﴿${ayah.textUthmani}﴾ [سورة ${ayah.surahNameAr}: ${ayah.ayahNumber}]`;
+  const copyReferenceText = `﴿${ayah.textUthmani}﴾ [${formatSurahDisplayAr(ayah.surahNameAr)}: ${ayah.ayahNumber}]`;
 
   const renderBookAttribution = (book: EnabledStudyBook | undefined) => {
     if (!book) return null;
@@ -474,7 +499,7 @@ export function MushafStudySheet({
               : ""}
           </p>
           <h2 className="font-display truncate text-base font-bold text-[var(--text-primary)]">
-            سورة {ayah.surahNameAr} — الآية{" "}
+            {formatSurahDisplayAr(ayah.surahNameAr)} — الآية{" "}
             {formatDigits(ayah.ayahNumber, numeralStyle)}
           </h2>
         </div>
@@ -492,7 +517,14 @@ export function MushafStudySheet({
 
       {/* Ayah Preview & Quick Actions */}
       <div className="border-b border-[var(--border-subtle)] bg-[var(--bg-primary)]/70 px-4 py-3">
-        <p className="quran-text text-lg leading-[2.05] text-[var(--text-primary)]">
+        <p
+          style={
+            ayahFontFamily
+              ? { fontFamily: `'${ayahFontFamily}', serif` }
+              : undefined
+          }
+          className={`${ayahFontFamily ? "" : "quran-text"}text-lg leading-[2.05] text-[var(--text-primary)]`}
+        >
           {ayah.textUthmani}
         </p>
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
@@ -526,7 +558,7 @@ export function MushafStudySheet({
               if (navigator.share) {
                 void navigator
                   .share({
-                    title: `سورة ${ayah.surahNameAr} (${ayah.ayahNumber})`,
+                    title: `${formatSurahDisplayAr(ayah.surahNameAr)} (${ayah.ayahNumber})`,
                     text: copyReferenceText,
                   })
                   .catch(() => {});

@@ -7,6 +7,7 @@ import type { NumeralStyle } from "@/config/site";
 import { normalizeArabicQuranForSearch } from "@/lib/quran/search-normalize";
 import {
   findEntriesForAyah,
+  loadStudyCatalog,
   loadStudySurahChunk,
 } from "@/lib/quran/study-chunks";
 
@@ -103,38 +104,48 @@ export function MushafWordPopover({
       { id: "kalimat-al-quran", titleAr: "كلمات القرآن تفسير وبيان" },
       { id: "ibn-al-jawzi-gharib", titleAr: "تذكرة الأريب في تفسير الغريب" },
     ];
-    void Promise.all(
-      meaningBooks.map(async (mb) => {
-        const chunk = await loadStudySurahChunk(mb.id, target.surahNumber);
-        const entries = findEntriesForAyah(chunk, target.ayahNumber);
-        const matched: Array<{
-          sourceTitleAr: string;
-          word: string;
-          meaning: string;
-        }> = [];
-        for (const e of entries) {
-          for (const wm of e.w ?? []) {
-            const normW = normalizeArabicQuranForSearch(wm.word);
-            if (
-              normTarget &&
-              normW &&
-              (normW === normTarget ||
-                normW.includes(normTarget) ||
-                normTarget.includes(normW))
-            ) {
-              matched.push({
-                sourceTitleAr: mb.titleAr,
-                word: wm.word,
-                meaning: wm.meaning,
-              });
+    void (async () => {
+      const cat = await loadStudyCatalog();
+      const partialById = new Map<string, number[]>();
+      for (const cb of cat?.books ?? []) {
+        if (Array.isArray(cb.availableSurahs)) {
+          partialById.set(cb.id, cb.availableSurahs);
+        }
+      }
+      const lists = await Promise.all(
+        meaningBooks.map(async (mb) => {
+          const avail = partialById.get(mb.id);
+          if (avail && !avail.includes(target.surahNumber)) return [];
+          const chunk = await loadStudySurahChunk(mb.id, target.surahNumber);
+          const entries = findEntriesForAyah(chunk, target.ayahNumber);
+          const matched: Array<{
+            sourceTitleAr: string;
+            word: string;
+            meaning: string;
+          }> = [];
+          for (const e of entries) {
+            for (const wm of e.w ?? []) {
+              const normW = normalizeArabicQuranForSearch(wm.word);
+              if (
+                normTarget &&
+                normW &&
+                (normW === normTarget ||
+                  normW.includes(normTarget) ||
+                  normTarget.includes(normW))
+              ) {
+                matched.push({
+                  sourceTitleAr: mb.titleAr,
+                  word: wm.word,
+                  meaning: wm.meaning,
+                });
+              }
             }
           }
-        }
-        return matched;
-      })
-    ).then((lists) => {
+          return matched;
+        })
+      );
       if (active) setStaticWordMeanings(lists.flat().slice(0, 4));
-    });
+    })();
 
     fetch(`/api/mushaf/study/word?${qs.toString()}`)
       .then(async (res) => {

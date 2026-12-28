@@ -275,8 +275,10 @@ export function LiveSearchPanel({
                     >
                       <div className="flex items-center justify-between text-[11px] font-bold">
                         <span className="text-[var(--text-primary)]">
-                          سورة {m.surahName} — آية{" "}
-                          {formatDigits(m.ayah, numeralStyle)}
+                          {m.surahName.startsWith("سورة ")
+                            ? m.surahName
+                            : `سورة ${m.surahName}`}{" "}
+                          — آية {formatDigits(m.ayah, numeralStyle)}
                         </span>
                         <span className="text-[var(--accent-gold)]">
                           ص {formatDigits(m.page, numeralStyle)}

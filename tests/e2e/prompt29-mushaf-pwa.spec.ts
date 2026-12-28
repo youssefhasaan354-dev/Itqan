@@ -60,7 +60,7 @@ test.describe("Prompt 2.9: Mushaf Reader Polish, Width Overflow 360-1920, & Inst
     test.setTimeout(90000);
     // Deep link to Al-Baqarah page 2, ayah 3
     await page.goto("/mushaf?edition=hafs-default&page=2&ayah=2:3&mode=page");
-    await expect(page.getByText(/سورة البقرة.*آية ٣/)).toBeVisible();
+    await expect(page.getByText(/سورة البقرة.*آية ٣/).first()).toBeVisible();
 
     // Switch reading theme to sepia & back
     const themeSelect = page.getByLabel("مظهر صفحة المصحف");
