@@ -1980,6 +1980,7 @@ export type Database = {
           id: string;
           order_id: string;
           provider: "paymob" | "stripe" | "free" | "manual" | "mock";
+          provider_order_id: string | null;
           provider_payment_id: string | null;
           idempotency_key: string;
           amount_cents: number;
@@ -2002,6 +2003,7 @@ export type Database = {
           id?: string;
           order_id: string;
           provider: "paymob" | "stripe" | "free" | "manual" | "mock";
+          provider_order_id?: string | null;
           provider_payment_id?: string | null;
           idempotency_key: string;
           amount_cents: number;
@@ -2019,6 +2021,7 @@ export type Database = {
           refunded_at?: string | null;
         };
         Update: {
+          provider_order_id?: string | null;
           provider_payment_id?: string | null;
           status?:
             | "initiated"
@@ -3542,6 +3545,7 @@ export type Database = {
           checked_off_at: string | null;
           created_at: string;
           updated_at: string;
+          deleted_at: string | null;
         };
         Insert: {
           id?: string;
@@ -3556,8 +3560,11 @@ export type Database = {
           daily_wird_done?: boolean;
           teacher_note?: string | null;
           checked_off_at?: string | null;
+          deleted_at?: string | null;
         };
         Update: {
+          teacher_id?: string | null;
+          plan_date?: string;
           new_hifz_target?: string;
           review_target?: string;
           daily_wird_target?: string;
@@ -3566,6 +3573,7 @@ export type Database = {
           daily_wird_done?: boolean;
           teacher_note?: string | null;
           checked_off_at?: string | null;
+          deleted_at?: string | null;
         };
         Relationships: [];
       };
@@ -3584,6 +3592,7 @@ export type Database = {
           confirmed_by: string | null;
           confirmed_at: string | null;
           created_at: string;
+          deleted_at: string | null;
         };
         Insert: {
           id?: string;
@@ -3598,6 +3607,7 @@ export type Database = {
           status?: "suggested" | "confirmed";
           confirmed_by?: string | null;
           confirmed_at?: string | null;
+          deleted_at?: string | null;
         };
         Update: {
           confirmed_level?: "beginner" | "intermediate" | "advanced" | null;
@@ -3605,6 +3615,7 @@ export type Database = {
           status?: "suggested" | "confirmed";
           confirmed_by?: string | null;
           confirmed_at?: string | null;
+          deleted_at?: string | null;
         };
         Relationships: [];
       };
@@ -3701,9 +3712,13 @@ export type Database = {
           deleted_at?: string | null;
         };
         Update: {
+          slug?: string;
           title_ar?: string;
           description_ar?: string | null;
           rules_ar?: string | null;
+          starts_at?: string;
+          ends_at?: string | null;
+          external_url?: string | null;
           status?: "draft" | "published" | "archived";
           deleted_at?: string | null;
         };
@@ -3720,6 +3735,7 @@ export type Database = {
           published_at: string | null;
           created_by: string | null;
           created_at: string;
+          deleted_at: string | null;
         };
         Insert: {
           id?: string;
@@ -3730,12 +3746,14 @@ export type Database = {
           notes_ar?: string | null;
           published_at?: string | null;
           created_by?: string | null;
+          deleted_at?: string | null;
         };
         Update: {
           result_label_ar?: string;
           score?: number | null;
           notes_ar?: string | null;
           published_at?: string | null;
+          deleted_at?: string | null;
         };
         Relationships: [];
       };
@@ -4122,6 +4140,10 @@ export type Database = {
       };
       sync_legacy_reciters_to_multi_riwaya: {
         Args: { p_reciter_id?: string | null };
+        Returns: Json;
+      };
+      register_for_event_atomic: {
+        Args: { p_event_id: string; p_user_id: string };
         Returns: Json;
       };
     };

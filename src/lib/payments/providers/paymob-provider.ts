@@ -206,7 +206,8 @@ export class PaymobSandboxProvider implements PaymentProvider {
 
       return {
         ok: true,
-        providerPaymentId: String(orderJson.id),
+        providerOrderId: String(orderJson.id),
+        providerPaymentId: "",
         initialOrderStatus: "pending",
         initialPaymentStatus: "initiated",
         redirectUrl,
@@ -263,22 +264,47 @@ export class PaymobSandboxProvider implements PaymentProvider {
       obj.order && typeof obj.order === "object" ? obj.order : {}
     ) as Record<string, unknown>;
 
-    const orderId =
-      typeof orderObj.merchant_order_id === "string"
-        ? orderObj.merchant_order_id
-        : typeof obj.merchant_order_id === "string"
-          ? obj.merchant_order_id
-          : "";
+    // SECURITY: NEVER trust `order.merchant_order_id` — it is NOT covered by Paymob's
+    // 20-field HMAC SHA-512 signature. Identify orders strictly by the HMAC-signed `order.id`.
+    const signedOrderIdRaw = orderObj.id ?? obj.order_id;
+    const providerOrderId =
+      signedOrderIdRaw !== undefined &&
+      signedOrderIdRaw !== null &&
+      String(signedOrderIdRaw).trim() !== ""
+        ? String(signedOrderIdRaw).trim()
+        : "";
 
-    if (!orderId) {
+    if (!providerOrderId) {
       return {
         ok: false,
         statusCode: 400,
-        error: "معرّف طلب المنصة (merchant_order_id) مفقود.",
+        error: "معرّف طلب Paymob الموقّع (order.id) مفقود.",
       };
     }
 
-    const txId = String(obj.id ?? "");
+    const txId =
+      obj.id !== undefined && obj.id !== null ? String(obj.id).trim() : "";
+    const rawAmount = Number(obj.amount_cents);
+    if (!Number.isFinite(rawAmount) || rawAmount < 0) {
+      return {
+        ok: false,
+        statusCode: 400,
+        error: "قيمة المبلغ الموقّعة (amount_cents) غير صالحة.",
+      };
+    }
+    const amountCents = Math.trunc(rawAmount);
+    const currency =
+      typeof obj.currency === "string" && obj.currency.trim() !== ""
+        ? obj.currency.trim().toUpperCase()
+        : "";
+    if (!currency) {
+      return {
+        ok: false,
+        statusCode: 400,
+        error: "العملة الموقّعة (currency) مفقودة.",
+      };
+    }
+
     const isRefunded = obj.is_refunded === true || obj.is_refunded === "true";
     const isVoided = obj.is_voided === true || obj.is_voided === "true";
     const isPending = obj.pending === true || obj.pending === "true";
@@ -296,15 +322,17 @@ export class PaymobSandboxProvider implements PaymentProvider {
     return {
       ok: true,
       event: {
-        eventId: `paymob:${txId}:${eventType}`,
+        eventId: `paymob:${txId || providerOrderId}:${eventType}`,
         provider: "paymob",
+        providerOrderId,
         providerPaymentId: txId || null,
-        orderId,
+        // Intentionally empty — webhook route resolves the internal order ONLY
+        // via `payments.provider_order_id = providerOrderId`.
+        orderId: "",
         eventType,
-        amountCents: Math.max(0, Math.trunc(Number(obj.amount_cents ?? 0))),
-        refundedCents: isRefunded
-          ? Math.max(0, Math.trunc(Number(obj.amount_cents ?? 0)))
-          : undefined,
+        amountCents,
+        currency,
+        refundedCents: isRefunded ? amountCents : undefined,
         rawPayload: parsed,
       },
     };

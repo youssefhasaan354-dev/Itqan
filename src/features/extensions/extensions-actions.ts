@@ -12,6 +12,7 @@ import {
   getAuthSessionContext,
   hasPermission,
 } from "@/lib/auth/session";
+import { hasActiveTeacherStudentRelationship } from "@/lib/hifz/teacher-access";
 import { normalizeExternalLink } from "@/lib/links/external-links";
 import { consumeRateLimit } from "@/lib/security/rate-limit";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -58,6 +59,21 @@ export async function upsertMemorisationPlanAction(
 
   const d = parsed.data;
   const admin = createSupabaseAdminClient();
+
+  if (!isAdmin) {
+    const assigned = await hasActiveTeacherStudentRelationship(
+      admin,
+      ctx.effectiveUser.userId,
+      d.studentId
+    );
+    if (!assigned) {
+      return {
+        ok: false,
+        error: "هذا الطالب غير مسند إليك حالياً ولا يمكنك تعديل خطته.",
+      };
+    }
+  }
+
   const { data: row, error } = await admin
     .from("student_memorisation_plans")
     .upsert(
@@ -69,6 +85,7 @@ export async function upsertMemorisationPlanAction(
         review_target: d.reviewTarget,
         daily_wird_target: d.dailyWirdTarget,
         teacher_note: d.teacherNote || null,
+        deleted_at: null,
       },
       { onConflict: "student_id,plan_date" }
     )
@@ -88,6 +105,80 @@ export async function upsertMemorisationPlanAction(
 
   revalidateAllExtensions();
   return { ok: true, data: { id: row.id }, message: "تم حفظ خطة الحفظ." };
+}
+
+export async function deleteMemorisationPlanAction(
+  rawId: unknown
+): Promise<ActionResult> {
+  const ctx = await getAuthSessionContext();
+  if (!ctx) return { ok: false, error: "يجب تسجيل الدخول." };
+  const isAdmin = hasPermission(ctx.effectiveUser, "courses.write");
+  if (!isAdmin && !ctx.effectiveUser.isTeacher) {
+    return { ok: false, error: "غير مصرح بحذف خطة الحفظ." };
+  }
+  const idParsed = z.string().uuid().safeParse(rawId);
+  if (!idParsed.success) return { ok: false, error: "معرّف غير صالح." };
+
+  const admin = createSupabaseAdminClient();
+  const { data: plan } = await admin
+    .from("student_memorisation_plans")
+    .select("id, student_id")
+    .eq("id", idParsed.data)
+    .maybeSingle();
+  if (!plan) return { ok: false, error: "الخطة غير موجودة." };
+
+  if (!isAdmin) {
+    const assigned = await hasActiveTeacherStudentRelationship(
+      admin,
+      ctx.effectiveUser.userId,
+      plan.student_id
+    );
+    if (!assigned) {
+      return { ok: false, error: "هذا الطالب غير مسند إليك حالياً." };
+    }
+  }
+
+  const { error } = await admin
+    .from("student_memorisation_plans")
+    .update({ deleted_at: new Date().toISOString() })
+    .eq("id", idParsed.data);
+  if (error) return { ok: false, error: "تعذر حذف الخطة." };
+
+  await writeAuditLog({
+    actorId: ctx.realUser.userId,
+    impersonatorId: ctx.isImpersonating ? ctx.realUser.userId : null,
+    action: "soft_delete",
+    entityType: "student_memorisation_plans",
+    entityId: idParsed.data,
+  });
+  revalidateAllExtensions();
+  return { ok: true, data: undefined, message: "تم نقل خطة الحفظ إلى السلة." };
+}
+
+export async function restoreMemorisationPlanAction(
+  rawId: unknown
+): Promise<ActionResult> {
+  const auth = await assertActionPermission("courses.write");
+  if (!auth.ok) return { ok: false, error: auth.error };
+  const idParsed = z.string().uuid().safeParse(rawId);
+  if (!idParsed.success) return { ok: false, error: "معرّف غير صالح." };
+
+  const admin = createSupabaseAdminClient();
+  const { error } = await admin
+    .from("student_memorisation_plans")
+    .update({ deleted_at: null })
+    .eq("id", idParsed.data);
+  if (error) return { ok: false, error: "تعذر استعادة الخطة." };
+
+  await writeAuditLog({
+    actorId: auth.ctx.realUser.userId,
+    impersonatorId: auth.ctx.isImpersonating ? auth.ctx.realUser.userId : null,
+    action: "restore",
+    entityType: "student_memorisation_plans",
+    entityId: idParsed.data,
+  });
+  revalidateAllExtensions();
+  return { ok: true, data: undefined, message: "تمت استعادة خطة الحفظ." };
 }
 
 export async function toggleMemorisationPlanItemAction(
@@ -218,6 +309,58 @@ export async function confirmPlacementResultAction(
   return { ok: true, data: undefined, message: "تم اعتماد المستوى والحلقة." };
 }
 
+export async function deletePlacementResultAction(
+  rawId: unknown
+): Promise<ActionResult> {
+  const auth = await assertActionPermission("users.manage");
+  if (!auth.ok) return { ok: false, error: auth.error };
+  const idParsed = z.string().uuid().safeParse(rawId);
+  if (!idParsed.success) return { ok: false, error: "معرّف غير صالح." };
+
+  const admin = createSupabaseAdminClient();
+  const { error } = await admin
+    .from("placement_results")
+    .update({ deleted_at: new Date().toISOString() })
+    .eq("id", idParsed.data);
+  if (error) return { ok: false, error: "تعذر حذف نتيجة تحديد المستوى." };
+
+  await writeAuditLog({
+    actorId: auth.ctx.realUser.userId,
+    impersonatorId: auth.ctx.isImpersonating ? auth.ctx.realUser.userId : null,
+    action: "soft_delete",
+    entityType: "placement_results",
+    entityId: idParsed.data,
+  });
+  revalidateAllExtensions();
+  return { ok: true, data: undefined, message: "تم نقل النتيجة إلى السلة." };
+}
+
+export async function restorePlacementResultAction(
+  rawId: unknown
+): Promise<ActionResult> {
+  const auth = await assertActionPermission("users.manage");
+  if (!auth.ok) return { ok: false, error: auth.error };
+  const idParsed = z.string().uuid().safeParse(rawId);
+  if (!idParsed.success) return { ok: false, error: "معرّف غير صالح." };
+
+  const admin = createSupabaseAdminClient();
+  const { error } = await admin
+    .from("placement_results")
+    .update({ deleted_at: null })
+    .eq("id", idParsed.data);
+  if (error) return { ok: false, error: "تعذر استعادة نتيجة تحديد المستوى." };
+
+  await writeAuditLog({
+    actorId: auth.ctx.realUser.userId,
+    impersonatorId: auth.ctx.isImpersonating ? auth.ctx.realUser.userId : null,
+    action: "restore",
+    entityType: "placement_results",
+    entityId: idParsed.data,
+  });
+  revalidateAllExtensions();
+  return { ok: true, data: undefined, message: "تمت استعادة النتيجة." };
+}
+
 // ============================================================
 // Stage 3: Events, Competitions & Join as Teacher
 // ============================================================
@@ -239,6 +382,7 @@ export async function upsertEventAction(
       titleAr: z.string().trim().min(2).max(160),
       descriptionAr: z.string().trim().max(2000).optional().default(""),
       startsAt: z.string().min(4),
+      endsAt: z.string().optional().default(""),
       capacity: z.coerce.number().int().min(1).max(5000).default(100),
       externalUrl: z.string().trim().optional().default(""),
       status: z.enum(["draft", "published", "archived"]).default("draft"),
@@ -257,12 +401,26 @@ export async function upsertEventAction(
     provider = norm.data.provider;
   }
 
+  const startsDate = new Date(d.startsAt);
+  if (Number.isNaN(startsDate.getTime())) {
+    return { ok: false, error: "تاريخ بداية الفعالية غير صالح." };
+  }
+  let endsIso: string | null = null;
+  if (d.endsAt) {
+    const endsDate = new Date(d.endsAt);
+    if (Number.isNaN(endsDate.getTime())) {
+      return { ok: false, error: "تاريخ نهاية الفعالية غير صالح." };
+    }
+    endsIso = endsDate.toISOString();
+  }
+
   const admin = createSupabaseAdminClient();
   const payload = {
     slug: d.slug,
     title_ar: d.titleAr,
     description_ar: d.descriptionAr || null,
-    starts_at: new Date(d.startsAt).toISOString(),
+    starts_at: startsDate.toISOString(),
+    ends_at: endsIso,
     capacity: d.capacity,
     external_url: extUrl,
     provider,
@@ -270,8 +428,24 @@ export async function upsertEventAction(
   };
 
   if (d.id) {
+    const { data: before } = await admin
+      .from("events")
+      .select("slug, title_ar, starts_at, ends_at, capacity, status")
+      .eq("id", d.id)
+      .maybeSingle();
     const { error } = await admin.from("events").update(payload).eq("id", d.id);
     if (error) return { ok: false, error: "تعذر تحديث الفعالية." };
+    await writeAuditLog({
+      actorId: auth.ctx.realUser.userId,
+      impersonatorId: auth.ctx.isImpersonating
+        ? auth.ctx.realUser.userId
+        : null,
+      action: "update",
+      entityType: "events",
+      entityId: d.id,
+      beforeData: before ?? null,
+      afterData: payload,
+    });
     revalidateAllExtensions();
     return { ok: true, data: { id: d.id }, message: "تم تحديث الفعالية." };
   }
@@ -294,9 +468,59 @@ export async function upsertEventAction(
   return { ok: true, data: { id: created.id }, message: "تم إنشاء الفعالية." };
 }
 
+export async function deleteEventAction(rawId: unknown): Promise<ActionResult> {
+  const auth = await assertActionPermission("sessions.write");
+  if (!auth.ok) return { ok: false, error: auth.error };
+  const idParsed = z.string().uuid().safeParse(rawId);
+  if (!idParsed.success) return { ok: false, error: "معرّف غير صالح." };
+  const admin = createSupabaseAdminClient();
+  const { error } = await admin
+    .from("events")
+    .update({ deleted_at: new Date().toISOString() })
+    .eq("id", idParsed.data);
+  if (error) return { ok: false, error: "تعذر حذف الفعالية." };
+  await writeAuditLog({
+    actorId: auth.ctx.realUser.userId,
+    impersonatorId: auth.ctx.isImpersonating ? auth.ctx.realUser.userId : null,
+    action: "soft_delete",
+    entityType: "events",
+    entityId: idParsed.data,
+  });
+  revalidateAllExtensions();
+  return { ok: true, data: undefined, message: "تم نقل الفعالية إلى السلة." };
+}
+
+export async function restoreEventAction(
+  rawId: unknown
+): Promise<ActionResult> {
+  const auth = await assertActionPermission("sessions.write");
+  if (!auth.ok) return { ok: false, error: auth.error };
+  const idParsed = z.string().uuid().safeParse(rawId);
+  if (!idParsed.success) return { ok: false, error: "معرّف غير صالح." };
+  const admin = createSupabaseAdminClient();
+  const { error } = await admin
+    .from("events")
+    .update({ deleted_at: null })
+    .eq("id", idParsed.data);
+  if (error) return { ok: false, error: "تعذر استعادة الفعالية." };
+  await writeAuditLog({
+    actorId: auth.ctx.realUser.userId,
+    impersonatorId: auth.ctx.isImpersonating ? auth.ctx.realUser.userId : null,
+    action: "restore",
+    entityType: "events",
+    entityId: idParsed.data,
+  });
+  revalidateAllExtensions();
+  return { ok: true, data: undefined, message: "تمت استعادة الفعالية." };
+}
+
 export async function registerForEventAction(
   rawEventId: unknown
 ): Promise<ActionResult> {
+  const siteConfig = await getSiteConfig();
+  if (!isVisibilityEnabled(siteConfig, "page_events")) {
+    return { ok: false, error: "صفحة الفعاليات غير مفعّلة حالياً." };
+  }
   const ctx = await getAuthSessionContext();
   if (!ctx)
     return { ok: false, error: "يجب تسجيل الدخول للتسجيل في الفعالية." };
@@ -305,38 +529,25 @@ export async function registerForEventAction(
   if (!idParsed.success) return { ok: false, error: "معرّف غير صالح." };
 
   const admin = createSupabaseAdminClient();
-  const { data: ev } = await admin
-    .from("events")
-    .select("id, capacity, status")
-    .eq("id", idParsed.data)
-    .is("deleted_at", null)
-    .maybeSingle();
+  const { data, error } = await admin.rpc("register_for_event_atomic", {
+    p_event_id: idParsed.data,
+    p_user_id: ctx.effectiveUser.userId,
+  });
 
-  if (!ev || ev.status !== "published") {
-    return { ok: false, error: "الفعالية غير متاحة للتسجيل." };
+  if (error || !data || typeof data !== "object") {
+    return { ok: false, error: "تعذر إتمام التسجيل." };
+  }
+  const res = data as { ok?: boolean; error?: string; message?: string };
+  if (!res.ok) {
+    return { ok: false, error: res.error ?? "تعذر إتمام التسجيل." };
   }
 
-  const { count } = await admin
-    .from("event_registrations")
-    .select("id", { count: "exact", head: true })
-    .eq("event_id", ev.id)
-    .eq("status", "registered");
-
-  if ((count ?? 0) >= ev.capacity) {
-    return { ok: false, error: "اكتملت السعة المحددة لهذه الفعالية." };
-  }
-
-  const { error } = await admin.from("event_registrations").upsert(
-    {
-      event_id: ev.id,
-      user_id: ctx.effectiveUser.userId,
-      status: "registered",
-    },
-    { onConflict: "event_id,user_id" }
-  );
-  if (error) return { ok: false, error: "تعذر إتمام التسجيل." };
   revalidateAllExtensions();
-  return { ok: true, data: undefined, message: "تم تسجيلك في الفعالية بنجاح." };
+  return {
+    ok: true,
+    data: undefined,
+    message: res.message ?? "تم تسجيلك في الفعالية بنجاح.",
+  };
 }
 
 export async function submitTeacherApplicationAction(
@@ -452,6 +663,207 @@ export async function reviewTeacherApplicationAction(
   return { ok: true, data: undefined, message: "تم تحديث حالة طلب المعلم." };
 }
 
+export async function deleteTeacherApplicationAction(
+  rawId: unknown
+): Promise<ActionResult> {
+  const auth = await assertActionPermission("users.manage");
+  if (!auth.ok) return { ok: false, error: auth.error };
+  const idParsed = z.string().uuid().safeParse(rawId);
+  if (!idParsed.success) return { ok: false, error: "معرّف غير صالح." };
+  const admin = createSupabaseAdminClient();
+  const { error } = await admin
+    .from("teacher_applications")
+    .update({ deleted_at: new Date().toISOString() })
+    .eq("id", idParsed.data);
+  if (error) return { ok: false, error: "تعذر حذف طلب المعلم." };
+  await writeAuditLog({
+    actorId: auth.ctx.realUser.userId,
+    impersonatorId: auth.ctx.isImpersonating ? auth.ctx.realUser.userId : null,
+    action: "soft_delete",
+    entityType: "teacher_applications",
+    entityId: idParsed.data,
+  });
+  revalidateAllExtensions();
+  return { ok: true, data: undefined, message: "تم نقل الطلب إلى السلة." };
+}
+
+export async function restoreTeacherApplicationAction(
+  rawId: unknown
+): Promise<ActionResult> {
+  const auth = await assertActionPermission("users.manage");
+  if (!auth.ok) return { ok: false, error: auth.error };
+  const idParsed = z.string().uuid().safeParse(rawId);
+  if (!idParsed.success) return { ok: false, error: "معرّف غير صالح." };
+  const admin = createSupabaseAdminClient();
+  const { error } = await admin
+    .from("teacher_applications")
+    .update({ deleted_at: null })
+    .eq("id", idParsed.data);
+  if (error) return { ok: false, error: "تعذر استعادة طلب المعلم." };
+  await writeAuditLog({
+    actorId: auth.ctx.realUser.userId,
+    impersonatorId: auth.ctx.isImpersonating ? auth.ctx.realUser.userId : null,
+    action: "restore",
+    entityType: "teacher_applications",
+    entityId: idParsed.data,
+  });
+  revalidateAllExtensions();
+  return { ok: true, data: undefined, message: "تمت استعادة الطلب." };
+}
+
+export async function upsertCompetitionAction(
+  rawInput: unknown
+): Promise<ActionResult<{ id: string }>> {
+  const auth = await assertActionPermission("courses.write");
+  if (!auth.ok) return { ok: false, error: auth.error };
+
+  const parsed = z
+    .object({
+      id: z.string().uuid().optional(),
+      slug: z
+        .string()
+        .trim()
+        .min(2)
+        .max(80)
+        .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+      titleAr: z.string().trim().min(2).max(160),
+      descriptionAr: z.string().trim().max(2000).optional().default(""),
+      rulesAr: z.string().trim().max(3000).optional().default(""),
+      startsAt: z.string().min(4),
+      endsAt: z.string().optional().default(""),
+      externalUrl: z.string().trim().optional().default(""),
+      status: z.enum(["draft", "published", "archived"]).default("draft"),
+    })
+    .safeParse(rawInput);
+
+  if (!parsed.success)
+    return { ok: false, error: "بيانات المسابقة غير صالحة." };
+  const d = parsed.data;
+
+  let extUrl: string | null = null;
+  if (d.externalUrl) {
+    const norm = normalizeExternalLink(d.externalUrl);
+    if (!norm.ok) return { ok: false, error: norm.error };
+    extUrl = norm.data.url;
+  }
+
+  const startsDate = new Date(d.startsAt);
+  if (Number.isNaN(startsDate.getTime())) {
+    return { ok: false, error: "تاريخ بداية المسابقة غير صالح." };
+  }
+  let endsIso: string | null = null;
+  if (d.endsAt) {
+    const endsDate = new Date(d.endsAt);
+    if (Number.isNaN(endsDate.getTime())) {
+      return { ok: false, error: "تاريخ نهاية المسابقة غير صالح." };
+    }
+    endsIso = endsDate.toISOString();
+  }
+
+  const payload = {
+    slug: d.slug,
+    title_ar: d.titleAr,
+    description_ar: d.descriptionAr || null,
+    rules_ar: d.rulesAr || null,
+    starts_at: startsDate.toISOString(),
+    ends_at: endsIso,
+    external_url: extUrl,
+    status: d.status,
+  };
+
+  const admin = createSupabaseAdminClient();
+  if (d.id) {
+    const { data: before } = await admin
+      .from("competitions")
+      .select("slug, title_ar, status")
+      .eq("id", d.id)
+      .maybeSingle();
+    const { error } = await admin
+      .from("competitions")
+      .update(payload)
+      .eq("id", d.id);
+    if (error) return { ok: false, error: "تعذر تحديث المسابقة." };
+    await writeAuditLog({
+      actorId: auth.ctx.realUser.userId,
+      impersonatorId: auth.ctx.isImpersonating
+        ? auth.ctx.realUser.userId
+        : null,
+      action: "update",
+      entityType: "competitions",
+      entityId: d.id,
+      beforeData: before ?? null,
+      afterData: payload,
+    });
+    revalidateAllExtensions();
+    return { ok: true, data: { id: d.id }, message: "تم تحديث المسابقة." };
+  }
+
+  const { data: created, error } = await admin
+    .from("competitions")
+    .insert({ ...payload, created_by: auth.ctx.realUser.userId })
+    .select("id")
+    .single();
+  if (error || !created) return { ok: false, error: "تعذر إنشاء المسابقة." };
+  await writeAuditLog({
+    actorId: auth.ctx.realUser.userId,
+    impersonatorId: auth.ctx.isImpersonating ? auth.ctx.realUser.userId : null,
+    action: "create",
+    entityType: "competitions",
+    entityId: created.id,
+    afterData: payload,
+  });
+  revalidateAllExtensions();
+  return { ok: true, data: { id: created.id }, message: "تم إنشاء المسابقة." };
+}
+
+export async function deleteCompetitionAction(
+  rawId: unknown
+): Promise<ActionResult> {
+  const auth = await assertActionPermission("courses.write");
+  if (!auth.ok) return { ok: false, error: auth.error };
+  const idParsed = z.string().uuid().safeParse(rawId);
+  if (!idParsed.success) return { ok: false, error: "معرّف غير صالح." };
+  const admin = createSupabaseAdminClient();
+  const { error } = await admin
+    .from("competitions")
+    .update({ deleted_at: new Date().toISOString() })
+    .eq("id", idParsed.data);
+  if (error) return { ok: false, error: "تعذر حذف المسابقة." };
+  await writeAuditLog({
+    actorId: auth.ctx.realUser.userId,
+    impersonatorId: auth.ctx.isImpersonating ? auth.ctx.realUser.userId : null,
+    action: "soft_delete",
+    entityType: "competitions",
+    entityId: idParsed.data,
+  });
+  revalidateAllExtensions();
+  return { ok: true, data: undefined, message: "تم نقل المسابقة إلى السلة." };
+}
+
+export async function restoreCompetitionAction(
+  rawId: unknown
+): Promise<ActionResult> {
+  const auth = await assertActionPermission("courses.write");
+  if (!auth.ok) return { ok: false, error: auth.error };
+  const idParsed = z.string().uuid().safeParse(rawId);
+  if (!idParsed.success) return { ok: false, error: "معرّف غير صالح." };
+  const admin = createSupabaseAdminClient();
+  const { error } = await admin
+    .from("competitions")
+    .update({ deleted_at: null })
+    .eq("id", idParsed.data);
+  if (error) return { ok: false, error: "تعذر استعادة المسابقة." };
+  await writeAuditLog({
+    actorId: auth.ctx.realUser.userId,
+    impersonatorId: auth.ctx.isImpersonating ? auth.ctx.realUser.userId : null,
+    action: "restore",
+    entityType: "competitions",
+    entityId: idParsed.data,
+  });
+  revalidateAllExtensions();
+  return { ok: true, data: undefined, message: "تمت استعادة المسابقة." };
+}
+
 export async function recordCompetitionResultAction(
   rawInput: unknown
 ): Promise<ActionResult> {
@@ -485,6 +897,7 @@ export async function recordCompetitionResultAction(
       notes_ar: parsed.data.notesAr || null,
       published_at: new Date().toISOString(),
       created_by: auth.ctx.realUser.userId,
+      deleted_at: null,
     },
     { onConflict: "competition_id,user_id" }
   );
@@ -506,6 +919,54 @@ export async function recordCompetitionResultAction(
   };
 }
 
+export async function deleteCompetitionResultAction(
+  rawId: unknown
+): Promise<ActionResult> {
+  const auth = await assertActionPermission("courses.write");
+  if (!auth.ok) return { ok: false, error: auth.error };
+  const idParsed = z.string().uuid().safeParse(rawId);
+  if (!idParsed.success) return { ok: false, error: "معرّف غير صالح." };
+  const admin = createSupabaseAdminClient();
+  const { error } = await admin
+    .from("competition_results")
+    .update({ deleted_at: new Date().toISOString() })
+    .eq("id", idParsed.data);
+  if (error) return { ok: false, error: "تعذر حذف النتيجة." };
+  await writeAuditLog({
+    actorId: auth.ctx.realUser.userId,
+    impersonatorId: auth.ctx.isImpersonating ? auth.ctx.realUser.userId : null,
+    action: "soft_delete",
+    entityType: "competition_results",
+    entityId: idParsed.data,
+  });
+  revalidateAllExtensions();
+  return { ok: true, data: undefined, message: "تم نقل النتيجة إلى السلة." };
+}
+
+export async function restoreCompetitionResultAction(
+  rawId: unknown
+): Promise<ActionResult> {
+  const auth = await assertActionPermission("courses.write");
+  if (!auth.ok) return { ok: false, error: auth.error };
+  const idParsed = z.string().uuid().safeParse(rawId);
+  if (!idParsed.success) return { ok: false, error: "معرّف غير صالح." };
+  const admin = createSupabaseAdminClient();
+  const { error } = await admin
+    .from("competition_results")
+    .update({ deleted_at: null })
+    .eq("id", idParsed.data);
+  if (error) return { ok: false, error: "تعذر استعادة النتيجة." };
+  await writeAuditLog({
+    actorId: auth.ctx.realUser.userId,
+    impersonatorId: auth.ctx.isImpersonating ? auth.ctx.realUser.userId : null,
+    action: "restore",
+    entityType: "competition_results",
+    entityId: idParsed.data,
+  });
+  revalidateAllExtensions();
+  return { ok: true, data: undefined, message: "تمت استعادة النتيجة." };
+}
+
 // ============================================================
 // Stage 4: Kids Corner (curated external links only)
 // ============================================================
@@ -517,6 +978,7 @@ export async function upsertKidsResourceAction(
 
   const parsed = z
     .object({
+      id: z.string().uuid().optional(),
       titleAr: z.string().trim().min(2).max(140),
       category: z
         .enum(["stories", "alphabet", "recitation", "games", "videos"])
@@ -534,19 +996,50 @@ export async function upsertKidsResourceAction(
   if (!norm.ok) return { ok: false, error: norm.error };
 
   const admin = createSupabaseAdminClient();
+  const payload = {
+    title_ar: parsed.data.titleAr,
+    category: parsed.data.category,
+    age_group: parsed.data.ageGroup,
+    description_ar: parsed.data.descriptionAr || null,
+    external_url: norm.data.url,
+    provider: norm.data.provider,
+    source_note: parsed.data.sourceNote,
+    status: parsed.data.status,
+  };
+
+  if (parsed.data.id) {
+    const { data: before } = await admin
+      .from("kids_resources")
+      .select("title_ar, category, status, external_url")
+      .eq("id", parsed.data.id)
+      .maybeSingle();
+    const { error } = await admin
+      .from("kids_resources")
+      .update(payload)
+      .eq("id", parsed.data.id);
+    if (error) return { ok: false, error: "تعذر تحديث رابط الأطفال." };
+    await writeAuditLog({
+      actorId: auth.ctx.realUser.userId,
+      impersonatorId: auth.ctx.isImpersonating
+        ? auth.ctx.realUser.userId
+        : null,
+      action: "update",
+      entityType: "kids_resources",
+      entityId: parsed.data.id,
+      beforeData: before ?? null,
+      afterData: payload,
+    });
+    revalidateAllExtensions();
+    return {
+      ok: true,
+      data: { id: parsed.data.id },
+      message: "تم تحديث رابط الأطفال.",
+    };
+  }
+
   const { data: created, error } = await admin
     .from("kids_resources")
-    .insert({
-      title_ar: parsed.data.titleAr,
-      category: parsed.data.category,
-      age_group: parsed.data.ageGroup,
-      description_ar: parsed.data.descriptionAr || null,
-      external_url: norm.data.url,
-      provider: norm.data.provider,
-      source_note: parsed.data.sourceNote,
-      status: parsed.data.status,
-      created_by: auth.ctx.realUser.userId,
-    })
+    .insert({ ...payload, created_by: auth.ctx.realUser.userId })
     .select("id")
     .single();
 
@@ -576,12 +1069,44 @@ export async function deleteKidsResourceAction(
   const idParsed = z.string().uuid().safeParse(rawId);
   if (!idParsed.success) return { ok: false, error: "معرّف غير صالح." };
   const admin = createSupabaseAdminClient();
-  await admin
+  const { error } = await admin
     .from("kids_resources")
     .update({ deleted_at: new Date().toISOString() })
     .eq("id", idParsed.data);
+  if (error) return { ok: false, error: "تعذر حذف المورد." };
+  await writeAuditLog({
+    actorId: auth.ctx.realUser.userId,
+    impersonatorId: auth.ctx.isImpersonating ? auth.ctx.realUser.userId : null,
+    action: "soft_delete",
+    entityType: "kids_resources",
+    entityId: idParsed.data,
+  });
   revalidateAllExtensions();
-  return { ok: true, data: undefined, message: "تم الحذف." };
+  return { ok: true, data: undefined, message: "تم نقل الرابط إلى السلة." };
+}
+
+export async function restoreKidsResourceAction(
+  rawId: unknown
+): Promise<ActionResult> {
+  const auth = await assertActionPermission("courses.write");
+  if (!auth.ok) return { ok: false, error: auth.error };
+  const idParsed = z.string().uuid().safeParse(rawId);
+  if (!idParsed.success) return { ok: false, error: "معرّف غير صالح." };
+  const admin = createSupabaseAdminClient();
+  const { error } = await admin
+    .from("kids_resources")
+    .update({ deleted_at: null })
+    .eq("id", idParsed.data);
+  if (error) return { ok: false, error: "تعذر استعادة المورد." };
+  await writeAuditLog({
+    actorId: auth.ctx.realUser.userId,
+    impersonatorId: auth.ctx.isImpersonating ? auth.ctx.realUser.userId : null,
+    action: "restore",
+    entityType: "kids_resources",
+    entityId: idParsed.data,
+  });
+  revalidateAllExtensions();
+  return { ok: true, data: undefined, message: "تمت استعادة الرابط." };
 }
 
 // ============================================================

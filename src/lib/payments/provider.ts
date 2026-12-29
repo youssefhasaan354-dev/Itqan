@@ -19,6 +19,7 @@ export interface CreateCheckoutInput {
 
 export interface CreateCheckoutOutput {
   ok: true;
+  providerOrderId?: string | null;
   providerPaymentId: string;
   initialOrderStatus: OrderStatus;
   initialPaymentStatus: PaymentStatus;
@@ -40,6 +41,7 @@ export interface VerifyWebhookInput {
 export interface VerifiedPaymentEvent {
   eventId: string;
   provider: PaymentProviderId;
+  providerOrderId?: string | null;
   providerPaymentId: string | null;
   orderId: string;
   eventType:
@@ -49,6 +51,7 @@ export interface VerifiedPaymentEvent {
     | "payment.refunded"
     | "payment.partially_refunded";
   amountCents: number;
+  currency?: string;
   refundedCents?: number;
   reason?: string;
   rawPayload: Record<string, unknown>;

@@ -102,11 +102,12 @@ export async function redeemParentInviteCodeAction(
   const admin = createSupabaseAdminClient();
   const nowIso = new Date().toISOString();
 
-  // Atomically consume single-use valid invite code
+  // Atomically consume single-use valid invite code (never consume for self-link)
   const { data: invite, error: invErr } = await admin
     .from("parent_invite_codes")
     .update({ used_by: parentId, used_at: nowIso })
     .eq("code_hash", codeHash)
+    .neq("child_id", parentId)
     .is("used_at", null)
     .is("revoked_at", null)
     .gt("expires_at", nowIso)

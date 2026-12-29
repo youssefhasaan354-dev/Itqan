@@ -561,7 +561,8 @@ export async function createCheckoutOrderAction(rawInput: unknown): Promise<
   await admin.from("payments").insert({
     order_id: orderIns.id,
     provider: method.provider,
-    provider_payment_id: checkoutRes.providerPaymentId,
+    provider_order_id: checkoutRes.providerOrderId ?? null,
+    provider_payment_id: checkoutRes.providerPaymentId || null,
     idempotency_key: `pay_${input.idempotencyKey}`,
     amount_cents: totals.totalCents,
     currency: method.currency,

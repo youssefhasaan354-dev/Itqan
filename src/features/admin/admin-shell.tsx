@@ -7,6 +7,7 @@ import {
   BarChart3,
   BookMarked,
   BookOpen,
+  CalendarDays,
   CheckSquare,
   CreditCard,
   FileClock,
@@ -45,6 +46,7 @@ interface NavItem {
   labelKey:
     | "overview"
     | "academy"
+    | "extensions"
     | "mushafEditions"
     | "recitersAudio"
     | "content"
@@ -71,6 +73,11 @@ const ADMIN_NAV_ITEMS: NavItem[] = [
     href: "/admin/academy",
     labelKey: "academy",
     icon: GraduationCap,
+  },
+  {
+    href: "/admin/extensions",
+    labelKey: "extensions",
+    icon: CalendarDays,
   },
   {
     href: "/admin/mushaf",
@@ -191,6 +198,14 @@ export function AdminShell({
       ADMIN_NAV_ITEMS.filter((item) => {
         if (item.href === "/admin/sessions" && !liveSessionsEnabled) {
           return false;
+        }
+        if (item.href === "/admin/extensions") {
+          return (
+            isSuperAdmin ||
+            permissions.includes("sessions.write") ||
+            permissions.includes("courses.write") ||
+            permissions.includes("users.manage")
+          );
         }
         void onlinePaymentsEnabled;
         return (

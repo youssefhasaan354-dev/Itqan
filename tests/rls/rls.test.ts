@@ -5277,4 +5277,154 @@ describe("Supabase RLS Security Suite", () => {
       }
     }
   });
+
+  it("Code review (0055): enforces teacher-student assignment on memorisation plans and atomic event capacity", async () => {
+    let assignId = "";
+    let createdPlanId = "";
+    let eventId = "";
+
+    try {
+      // 1) Student A CANNOT insert a memorisation plan for Student B even setting teacher_id = studentA.id
+      const { error: stuSpoofErr } = await studentA.client
+        .from("student_memorisation_plans")
+        .insert({
+          student_id: studentB.id,
+          teacher_id: studentA.id,
+          plan_date: "2026-12-28",
+          new_hifz_target: "تزوير طالب",
+        });
+      expect(stuSpoofErr).not.toBeNull();
+
+      // 2) Unassigned Teacher A CANNOT insert a memorisation plan for Student B
+      const { error: unassignedErr } = await teacherA.client
+        .from("student_memorisation_plans")
+        .insert({
+          student_id: studentB.id,
+          teacher_id: teacherA.id,
+          plan_date: "2026-12-28",
+          new_hifz_target: "معلم غير مسند",
+        });
+      expect(unassignedErr).not.toBeNull();
+
+      // 3) Admin explicitly assigns Teacher A -> Student B
+      const { data: assignRow, error: assignErr } = await adminService
+        .from("teacher_student_assignments")
+        .insert({
+          teacher_id: teacherA.id,
+          student_id: studentB.id,
+          status: "active",
+        })
+        .select("id")
+        .single();
+      expect(assignErr).toBeNull();
+      assignId = assignRow!.id;
+
+      // Now Teacher A CAN insert & read the plan for Student B
+      const { data: planRow, error: teacherInsErr } = await teacherA.client
+        .from("student_memorisation_plans")
+        .insert({
+          student_id: studentB.id,
+          teacher_id: teacherA.id,
+          plan_date: "2026-12-28",
+          new_hifz_target: "نصف وجه",
+        })
+        .select("id")
+        .single();
+      expect(teacherInsErr).toBeNull();
+      createdPlanId = planRow!.id;
+
+      const { data: teacherRead } = await teacherA.client
+        .from("student_memorisation_plans")
+        .select("id")
+        .eq("id", createdPlanId);
+      expect(teacherRead).toHaveLength(1);
+
+      // Revoke assignment -> Teacher A immediately loses read AND update access
+      await adminService
+        .from("teacher_student_assignments")
+        .update({ status: "ended" })
+        .eq("id", assignId);
+
+      const { data: revokedRead } = await teacherA.client
+        .from("student_memorisation_plans")
+        .select("id")
+        .eq("id", createdPlanId);
+      expect(revokedRead ?? []).toHaveLength(0);
+
+      const { data: revokedUpd } = await teacherA.client
+        .from("student_memorisation_plans")
+        .update({ new_hifz_target: "تعديل بعد الإلغاء" })
+        .eq("id", createdPlanId)
+        .select("id");
+      expect(revokedUpd ?? []).toHaveLength(0);
+
+      // 4) Atomic event capacity: capacity = 1, two simultaneous registrations -> EXACTLY 1 succeeds
+      const { data: ev, error: evErr } = await adminService
+        .from("events")
+        .insert({
+          slug: `atomic-ev-${runTag}`,
+          title_ar: "فعالية تزامن",
+          starts_at: new Date(Date.now() + 86400000).toISOString(),
+          capacity: 1,
+          status: "published",
+        })
+        .select("id")
+        .single();
+      expect(evErr).toBeNull();
+      eventId = ev!.id;
+
+      // Authenticated user CANNOT call register_for_event_atomic directly
+      const { error: rpcBlock } = await studentA.client.rpc(
+        "register_for_event_atomic",
+        {
+          p_event_id: eventId,
+          p_user_id: studentA.id,
+        }
+      );
+      expect(rpcBlock).not.toBeNull();
+
+      // Fire two simultaneous service-role calls for capacity=1 event
+      const [r1, r2] = await Promise.all([
+        adminService.rpc("register_for_event_atomic", {
+          p_event_id: eventId,
+          p_user_id: studentA.id,
+        }),
+        adminService.rpc("register_for_event_atomic", {
+          p_event_id: eventId,
+          p_user_id: studentB.id,
+        }),
+      ]);
+
+      const okCount = [r1.data, r2.data].filter(
+        (res) =>
+          res &&
+          typeof res === "object" &&
+          (res as { ok?: boolean }).ok === true
+      ).length;
+      expect(okCount).toBe(1);
+
+      const { count: regCount } = await adminService
+        .from("event_registrations")
+        .select("id", { count: "exact", head: true })
+        .eq("event_id", eventId)
+        .eq("status", "registered");
+      expect(regCount).toBe(1);
+    } finally {
+      if (eventId) {
+        await adminService.from("events").delete().eq("id", eventId);
+      }
+      if (createdPlanId) {
+        await adminService
+          .from("student_memorisation_plans")
+          .delete()
+          .eq("id", createdPlanId);
+      }
+      if (assignId) {
+        await adminService
+          .from("teacher_student_assignments")
+          .delete()
+          .eq("id", assignId);
+      }
+    }
+  });
 });

@@ -43,8 +43,50 @@ describe("Stage 5B Paymob Egypt HMAC SHA-512 & Stage 4 adhan prayer times", () =
     expect(okRes.ok).toBe(true);
     if (okRes.ok) {
       expect(okRes.event.eventType).toBe("payment.succeeded");
-      expect(okRes.event.orderId).toBe("order-uuid-1");
+      // Strictly resolved from signed order.id, NEVER merchant_order_id
+      expect(okRes.event.providerOrderId).toBe("555666");
+      expect(okRes.event.providerPaymentId).toBe("987654");
+      expect(okRes.event.orderId).toBe("");
       expect(okRes.event.amountCents).toBe(25000);
+      expect(okRes.event.currency).toBe("EGP");
+    }
+
+    // Swapping unsigned merchant_order_id keeps valid HMAC, but verified event MUST
+    // ignore merchant_order_id completely and keep only the signed order.id.
+    const swappedMerchant = {
+      obj: {
+        ...payload.obj,
+        order: { id: 555666, merchant_order_id: "victim-order-uuid" },
+      },
+    };
+    const swappedRes = await provider.verifyWebhook({
+      rawBody: JSON.stringify(swappedMerchant),
+      headers: { "x-paymob-hmac": validHmac },
+    });
+    expect(swappedRes.ok).toBe(true);
+    if (swappedRes.ok) {
+      expect(swappedRes.event.providerOrderId).toBe("555666");
+      expect(swappedRes.event.orderId).toBe("");
+    }
+
+    // Missing signed order.id must be rejected even if merchant_order_id exists
+    const noSignedOrderPayload = {
+      obj: {
+        ...payload.obj,
+        order: { merchant_order_id: "order-uuid-1" },
+      },
+    };
+    const noSignedOrderHmac = computePaymobHmacSha512(
+      noSignedOrderPayload,
+      secret
+    );
+    const noSignedOrderRes = await provider.verifyWebhook({
+      rawBody: JSON.stringify(noSignedOrderPayload),
+      headers: { "x-paymob-hmac": noSignedOrderHmac },
+    });
+    expect(noSignedOrderRes.ok).toBe(false);
+    if (!noSignedOrderRes.ok) {
+      expect(noSignedOrderRes.statusCode).toBe(400);
     }
 
     // Tamper amount_cents — must fail with 401!

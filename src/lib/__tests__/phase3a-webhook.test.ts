@@ -22,6 +22,7 @@ vi.mock("@/lib/supabase/site-settings", async (importOriginal) => {
   };
 });
 
+import { computePaymobHmacSha512 } from "@/lib/payments/providers/paymob-provider";
 import { signMockWebhookPayload } from "@/lib/payments/providers/mock-provider";
 
 type OrderRow = {
@@ -40,6 +41,7 @@ type OrderRow = {
     | "refunded"
     | "partially_refunded";
   total_cents: number;
+  currency: string;
   refunded_cents: number;
   refund_reason: string | null;
   refunded_at: string | null;
@@ -49,8 +51,19 @@ type OrderRow = {
   deleted_at: string | null;
 };
 
+type PaymentRow = {
+  id: string;
+  order_id: string;
+  provider: string;
+  provider_order_id: string | null;
+  provider_payment_id: string | null;
+  amount_cents: number;
+  currency: string;
+};
+
 const state = {
   orders: new Map<string, OrderRow>(),
+  payments: new Map<string, PaymentRow>(),
   webhookEvents: new Set<string>(),
   enrollments: new Map<
     string,
@@ -78,6 +91,7 @@ vi.mock("@/lib/supabase/admin", () => ({
         p_order_id: string;
         p_target_order_status: OrderRow["status"];
         p_refunded_cents?: number | null;
+        p_provider_payment_id?: string | null;
       }
     ) => {
       if (fnName !== "apply_order_transition_atomic") {
@@ -125,6 +139,16 @@ vi.mock("@/lib/supabase/admin", () => ({
         status: args.p_target_order_status,
         refunded_cents: nextRefunded,
       });
+      if (args.p_provider_payment_id) {
+        for (const [k, pRow] of state.payments.entries()) {
+          if (pRow.order_id === order.id) {
+            state.payments.set(k, {
+              ...pRow,
+              provider_payment_id: args.p_provider_payment_id,
+            });
+          }
+        }
+      }
       let enrollmentGranted = false;
       if (args.p_target_order_status === "paid" && order.course_id) {
         state.enrollments.set(`${order.user_id}:${order.course_id}`, {
@@ -173,6 +197,34 @@ vi.mock("@/lib/supabase/admin", () => ({
             state.webhookEvents.add(key);
             return { error: null };
           },
+        };
+      }
+
+      if (table === "payments") {
+        let fProvider = "";
+        let fProviderOrderId = "";
+        return {
+          select: () => ({
+            eq: (c1: string, v1: string) => {
+              if (c1 === "provider") fProvider = v1;
+              return {
+                eq: (c2: string, v2: string) => {
+                  if (c2 === "provider_order_id") fProviderOrderId = v2;
+                  return {
+                    maybeSingle: async () => {
+                      const found =
+                        Array.from(state.payments.values()).find(
+                          (p) =>
+                            p.provider === fProvider &&
+                            p.provider_order_id === fProviderOrderId
+                        ) ?? null;
+                      return { data: found, error: null };
+                    },
+                  };
+                },
+              };
+            },
+          }),
         };
       }
 
@@ -281,6 +333,7 @@ function makeSignedRequest(
 describe("Webhook endpoint (/api/webhooks/payments/[provider])", () => {
   beforeEach(() => {
     state.orders.clear();
+    state.payments.clear();
     state.webhookEvents.clear();
     state.enrollments.clear();
     state.rateLimited = false;
@@ -293,6 +346,7 @@ describe("Webhook endpoint (/api/webhooks/payments/[provider])", () => {
       coupon_id: null,
       status: "pending",
       total_cents: 15000,
+      currency: "EGP",
       refunded_cents: 0,
       refund_reason: null,
       refunded_at: null,
@@ -406,6 +460,169 @@ describe("Webhook endpoint (/api/webhooks/payments/[provider])", () => {
         delete process.env.APP_ENV;
       } else {
         process.env.APP_ENV = prevAppEnv;
+      }
+    }
+  });
+
+  it("Paymob webhook: binds strictly by signed order.id, verifies amount & currency, and ignores swapped merchant_order_id", async () => {
+    const prevSecret = process.env.PAYMOB_HMAC_SECRET;
+    process.env.PAYMOB_HMAC_SECRET = "paymob-webhook-test-secret";
+
+    try {
+      // Two orders: cheap order (1000 cents, Paymob order 7001) & victim expensive order (50000 cents, Paymob order 7002)
+      state.orders.set("ord-cheap", {
+        id: "ord-cheap",
+        order_number: "ITQ-CHEAP",
+        user_id: "attacker",
+        course_id: "course-cheap",
+        coupon_id: null,
+        status: "pending",
+        total_cents: 1000,
+        currency: "EGP",
+        refunded_cents: 0,
+        refund_reason: null,
+        refunded_at: null,
+        reviewed_by: null,
+        reviewed_at: null,
+        review_note: null,
+        deleted_at: null,
+      });
+      state.orders.set("ord-victim", {
+        id: "ord-victim",
+        order_number: "ITQ-VICTIM",
+        user_id: "victim",
+        course_id: "course-expensive",
+        coupon_id: null,
+        status: "pending",
+        total_cents: 50000,
+        currency: "EGP",
+        refunded_cents: 0,
+        refund_reason: null,
+        refunded_at: null,
+        reviewed_by: null,
+        reviewed_at: null,
+        review_note: null,
+        deleted_at: null,
+      });
+      state.payments.set("pay-cheap", {
+        id: "pay-cheap",
+        order_id: "ord-cheap",
+        provider: "paymob",
+        provider_order_id: "7001",
+        provider_payment_id: null,
+        amount_cents: 1000,
+        currency: "EGP",
+      });
+      state.payments.set("pay-victim", {
+        id: "pay-victim",
+        order_id: "ord-victim",
+        provider: "paymob",
+        provider_order_id: "7002",
+        provider_payment_id: null,
+        amount_cents: 50000,
+        currency: "EGP",
+      });
+
+      const makePaymobReq = (overrides: Record<string, unknown>) => {
+        const payload = {
+          obj: {
+            id: 900001,
+            pending: false,
+            amount_cents: 1000,
+            success: true,
+            is_auth: false,
+            is_capture: false,
+            is_standalone_payment: true,
+            is_voided: false,
+            is_refunded: false,
+            is_3d_secure: true,
+            integration_id: 12345,
+            error_occured: false,
+            has_parent_transaction: false,
+            owner: 111,
+            created_at: "2026-12-29T12:00:00.000000",
+            currency: "EGP",
+            order: { id: 7001, merchant_order_id: "ord-victim" },
+            source_data: { type: "card", pan: "2346", sub_type: "MasterCard" },
+            ...overrides,
+          },
+        };
+        const sig = computePaymobHmacSha512(
+          payload,
+          process.env.PAYMOB_HMAC_SECRET!
+        );
+        return new Request(
+          "http://localhost:3100/api/webhooks/payments/paymob",
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "x-paymob-hmac": sig,
+            },
+            body: JSON.stringify(payload),
+          }
+        );
+      };
+
+      // 1) Wrong signed amount (999 instead of 1000) -> 400, grants nothing
+      const badAmtRes = await POST(
+        makePaymobReq({ id: 900001, amount_cents: 999 }),
+        { params: Promise.resolve({ provider: "paymob" }) }
+      );
+      expect(badAmtRes.status).toBe(400);
+      expect(state.orders.get("ord-cheap")?.status).toBe("pending");
+      expect(state.orders.get("ord-victim")?.status).toBe("pending");
+      expect(state.enrollments.size).toBe(0);
+
+      // 2) Wrong signed currency (USD instead of EGP) -> 400, grants nothing
+      const badCurrRes = await POST(
+        makePaymobReq({ id: 900002, currency: "USD" }),
+        { params: Promise.resolve({ provider: "paymob" }) }
+      );
+      expect(badCurrRes.status).toBe(400);
+      expect(state.orders.get("ord-cheap")?.status).toBe("pending");
+      expect(state.enrollments.size).toBe(0);
+
+      // 3) Unknown signed order.id even with merchant_order_id = ord-victim -> 404, grants nothing
+      const unknownOrderRes = await POST(
+        makePaymobReq({
+          id: 900003,
+          order: { id: 999999, merchant_order_id: "ord-victim" },
+        }),
+        { params: Promise.resolve({ provider: "paymob" }) }
+      );
+      expect(unknownOrderRes.status).toBe(404);
+      expect(state.orders.get("ord-victim")?.status).toBe("pending");
+      expect(state.enrollments.size).toBe(0);
+
+      // 4) Valid signed payload with swapped merchant_order_id ("ord-victim") ->
+      //    settles ONLY ord-cheap (from signed order.id = 7001), NEVER ord-victim,
+      //    and keeps provider_order_id ("7001") separate from provider_payment_id ("900004").
+      const swapRes = await POST(
+        makePaymobReq({
+          id: 900004,
+          amount_cents: 1000,
+          currency: "EGP",
+          order: { id: 7001, merchant_order_id: "ord-victim" },
+        }),
+        { params: Promise.resolve({ provider: "paymob" }) }
+      );
+      expect(swapRes.status).toBe(200);
+      expect(state.orders.get("ord-victim")?.status).toBe("pending");
+      expect(state.enrollments.get("victim:course-expensive")).toBeUndefined();
+      expect(state.orders.get("ord-cheap")?.status).toBe("paid");
+      expect(state.enrollments.get("attacker:course-cheap")?.status).toBe(
+        "active"
+      );
+      expect(state.payments.get("pay-cheap")?.provider_order_id).toBe("7001");
+      expect(state.payments.get("pay-cheap")?.provider_payment_id).toBe(
+        "900004"
+      );
+    } finally {
+      if (prevSecret === undefined) {
+        delete process.env.PAYMOB_HMAC_SECRET;
+      } else {
+        process.env.PAYMOB_HMAC_SECRET = prevSecret;
       }
     }
   });
