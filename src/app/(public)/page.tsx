@@ -13,10 +13,13 @@ import {
 import { AyahMedallion } from "@/components/shared/ayah-medallion";
 import { EmptyState } from "@/components/shared/empty-state";
 import { GoldHairline } from "@/components/shared/gold-hairline";
+import { getHomeSectionsGridItems } from "@/config/sections-nav";
 import { getPublicEnv } from "@/config/public-env";
 import { isVisibilityEnabled } from "@/config/site";
 import { HomeHero } from "@/features/home/home-hero";
+import { HomeSectionsGrid } from "@/features/home/home-sections-grid";
 import { LiveMushafPreview } from "@/features/home/live-mushaf-preview";
+import { getAuthSessionContext } from "@/lib/auth/session";
 import { formatDigits } from "@/lib/numerals";
 import { formatMinorUnitsEgp } from "@/lib/payments/state-machine";
 import {
@@ -44,6 +47,7 @@ export default async function HomePage() {
     mushafPreview,
     dailyReflection,
     platformMetrics,
+    authCtx,
   ] = await Promise.all([
     getTranslations("home"),
     getSiteConfig(),
@@ -52,7 +56,13 @@ export default async function HomePage() {
     getHomeMushafPreview(),
     getDailyHomeAyahReflection(),
     getPublicPlatformMetrics(),
+    getAuthSessionContext(),
   ]);
+
+  const homeSectionCards = getHomeSectionsGridItems(
+    siteConfig,
+    Boolean(authCtx)
+  );
 
   if (!isVisibilityEnabled(siteConfig, "page_home")) {
     notFound();
@@ -142,6 +152,9 @@ export default async function HomePage() {
       )}
 
       <GoldHairline className="mx-auto max-w-5xl" />
+
+      {/* Platform Sections Directory Grid (respects visibility flags & user auth) */}
+      <HomeSectionsGrid items={homeSectionCards} />
 
       {/* About Platform (Editable from CMS) */}
       {showAbout && (

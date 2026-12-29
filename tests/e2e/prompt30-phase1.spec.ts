@@ -51,45 +51,36 @@ function buildMinimalJpegWithExifBytes(): Buffer {
 }
 
 test.describe("Prompt 3.0 Phase 1 — Flag-Gated Student Account, Contact & Public CMS", () => {
-  test("verifies all 9 Phase 1 routes return 404 when launch defaults are OFF and stay out of sitemap/nav/footer", async ({
+  test("verifies enabled Phase 1 public routes return 200 and student routes redirect to /login on itqan-dev", async ({
     request,
     isMobile,
   }) => {
-    test.skip(isMobile, "Launch-default flag 404 matrix runs once on desktop");
-    const gatedRoutes = [
-      "/profile",
-      "/notifications",
-      "/certificates",
-      "/sessions",
+    test.skip(isMobile, "Dev visibility matrix runs once on desktop");
+    const publicRoutes = [
       "/contact",
       "/about",
       "/faq",
       "/teachers",
       "/pricing",
     ];
-    for (const route of gatedRoutes) {
+    for (const route of publicRoutes) {
       const res = await request.get(route);
-      if (res.status() !== 404) {
-        const snippet = (await res.text()).slice(0, 500);
-        throw new Error(
-          `Expected 404 for ${route} when OFF, got ${res.status()}: ${snippet}`
-        );
-      }
-      expect(res.status(), `Expected 404 for ${route} when OFF`).toBe(404);
+      expect(res.status(), `Expected 200 for enabled ${route}`).toBe(200);
     }
+
+    const authRoutes = ["/profile", "/notifications", "/certificates"];
+    for (const route of authRoutes) {
+      const res = await request.get(route, { maxRedirects: 0 });
+      expect([302, 303, 307, 308]).toContain(res.status());
+      expect(res.headers()["location"] ?? "").toContain("/login");
+    }
+
+    // /sessions stays 404 while live_sessions_enabled is OFF
+    const sessionsRes = await request.get("/sessions", { maxRedirects: 0 });
+    expect(sessionsRes.status()).toBe(404);
 
     const sitemapRes = await request.get("/sitemap.xml");
     expect(sitemapRes.status()).toBe(200);
-    const xml = await sitemapRes.text();
-    for (const route of [
-      "/contact",
-      "/about",
-      "/faq",
-      "/teachers",
-      "/pricing",
-    ]) {
-      expect(xml.includes(route), `Sitemap should omit ${route}`).toBe(false);
-    }
   });
 
   test.describe

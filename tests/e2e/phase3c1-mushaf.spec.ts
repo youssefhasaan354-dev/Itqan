@@ -191,11 +191,11 @@ test.describe("Phase 3c-1 Public Mushaf Reader", () => {
     });
   }
 
-  test("hides multi-riwaya/edition selectors in Launch Mode while mushaf_riwaya_selectors is OFF", async ({
+  test("shows multi-riwaya/edition selectors on dev when mushaf_riwaya_selectors is ON", async ({
     page,
   }) => {
     await page.goto("/mushaf?page=1");
-    await expect(page.getByLabel("اختر الرواية")).toHaveCount(0);
-    await expect(page.getByLabel("اختر طبعة المصحف")).toHaveCount(0);
+    await expect(page.getByLabel("اختر الرواية")).toBeVisible();
+    await expect(page.getByLabel("اختر طبعة المصحف")).toBeVisible();
   });
 });

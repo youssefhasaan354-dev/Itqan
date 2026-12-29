@@ -4146,6 +4146,18 @@ export type Database = {
         Args: { p_event_id: string; p_user_id: string };
         Returns: Json;
       };
+      record_manual_fee_payment_atomic: {
+        Args: {
+          p_invoice_id: string;
+          p_pay_cents: number;
+          p_method: string;
+          p_receipt_number: string;
+          p_actor_id: string;
+          p_reference_code?: string | null;
+          p_notes?: string | null;
+        };
+        Returns: Json;
+      };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;

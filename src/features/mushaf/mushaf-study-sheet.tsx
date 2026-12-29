@@ -82,6 +82,9 @@ interface MushafStudySheetProps {
   hafsAyahNumber?: number;
   /** Optional override font family for non-Hafs riwayat ayah preview text */
   ayahFontFamily?: string;
+  /** Forces switching to this tab when `requestedTabNonce` changes */
+  requestedTab?: StudyTabId | null;
+  requestedTabNonce?: number;
   numeralStyle: NumeralStyle;
   onClose?: () => void;
   onPlayAyah?: (ayahId: number) => void;
@@ -99,6 +102,8 @@ export function MushafStudySheet({
   ayah,
   hafsAyahNumber,
   ayahFontFamily,
+  requestedTab = null,
+  requestedTabNonce = 0,
   numeralStyle,
   onClose,
   onPlayAyah,
@@ -113,7 +118,13 @@ export function MushafStudySheet({
   >({});
   const [booksLoaded, setBooksLoaded] = useState(false);
 
-  const [tab, setTab] = useState<StudyTabId>("tafsir");
+  const [tab, setTab] = useState<StudyTabId>(requestedTab ?? "tafsir");
+
+  useEffect(() => {
+    if (requestedTab && requestedTabNonce > 0) {
+      setTab(requestedTab);
+    }
+  }, [requestedTab, requestedTabNonce]);
   const [selectedBookByTab, setSelectedBookByTab] = useState<
     Record<"tafsir" | "asbab" | "irab" | "meanings", string>
   >({
@@ -194,16 +205,24 @@ export function MushafStudySheet({
   }, [booksLoaded, open, variant]);
 
   const booksByKind = useMemo(() => {
-    return {
-      tafsir: books.filter((b) => b.kind === "tafsir"),
-      asbab: books.filter((b) => b.kind === "asbab"),
-      irab: books.filter((b) => b.kind === "irab"),
-      meanings: books.filter(
-        (b) => b.kind === "meanings" || b.kind === "gharib"
-      ),
-      benefits: books.filter((b) => b.kind === "benefits"),
+    const hasSurahContent = (b: EnabledStudyBook) => {
+      const avail = partialSurahsByBook[b.id];
+      if (!avail || lookupSurah < 1) return true;
+      return avail.includes(lookupSurah);
     };
-  }, [books]);
+    return {
+      tafsir: books.filter((b) => b.kind === "tafsir" && hasSurahContent(b)),
+      asbab: books.filter((b) => b.kind === "asbab" && hasSurahContent(b)),
+      irab: books.filter((b) => b.kind === "irab" && hasSurahContent(b)),
+      meanings: books.filter(
+        (b) =>
+          (b.kind === "meanings" || b.kind === "gharib") && hasSurahContent(b)
+      ),
+      benefits: books.filter(
+        (b) => b.kind === "benefits" && hasSurahContent(b)
+      ),
+    };
+  }, [books, lookupSurah, partialSurahsByBook]);
 
   // Keep selected book valid if an admin disables a book
   useEffect(() => {
@@ -523,7 +542,7 @@ export function MushafStudySheet({
               ? { fontFamily: `'${ayahFontFamily}', serif` }
               : undefined
           }
-          className={`${ayahFontFamily ? "" : "quran-text"}text-lg leading-[2.05] text-[var(--text-primary)]`}
+          className={`${ayahFontFamily ? "" : "quran-text"} text-lg leading-[2.05] text-[var(--text-primary)]`}
         >
           {ayah.textUthmani}
         </p>

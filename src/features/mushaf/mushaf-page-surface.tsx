@@ -88,6 +88,8 @@ interface MushafPageSurfaceProps {
   }) => void;
   /** Opens full ayah study sheet (phone long-press anywhere on an ayah) */
   onLongPressAyah?: (ayahId: number) => void;
+  /** Tapping ayah-end number opens the study sheet directly on Tafsir */
+  onOpenAyahTafsir?: (ayahId: number) => void;
 }
 
 export function MushafPageSurface({
@@ -131,6 +133,7 @@ export function MushafPageSurface({
   onOpenSurahInfo,
   onLongPressWord,
   onLongPressAyah,
+  onOpenAyahTafsir,
 }: MushafPageSurfaceProps) {
   const touchStartRef = useRef<{
     x: number;
@@ -575,7 +578,12 @@ export function MushafPageSurface({
                                     e.stopPropagation();
                                     if (isClickSuppressed()) return;
                                     onSelectAyah(item.ayahId);
-                                    if (studyToolsEnabled && onLongPressAyah) {
+                                    if (studyToolsEnabled && onOpenAyahTafsir) {
+                                      onOpenAyahTafsir(item.ayahId);
+                                    } else if (
+                                      studyToolsEnabled &&
+                                      onLongPressAyah
+                                    ) {
                                       onLongPressAyah(item.ayahId);
                                     }
                                   }}
@@ -603,7 +611,12 @@ export function MushafPageSurface({
                                   e.stopPropagation();
                                   if (isClickSuppressed()) return;
                                   onSelectAyah(item.ayahId);
-                                  if (studyToolsEnabled && onLongPressAyah) {
+                                  if (studyToolsEnabled && onOpenAyahTafsir) {
+                                    onOpenAyahTafsir(item.ayahId);
+                                  } else if (
+                                    studyToolsEnabled &&
+                                    onLongPressAyah
+                                  ) {
                                     onLongPressAyah(item.ayahId);
                                   }
                                 }}
@@ -941,7 +954,9 @@ export function MushafPageSurface({
                             onClick={(e) => {
                               e.stopPropagation();
                               onSelectAyah(ayah.id);
-                              if (studyToolsEnabled && onLongPressAyah) {
+                              if (studyToolsEnabled && onOpenAyahTafsir) {
+                                onOpenAyahTafsir(ayah.id);
+                              } else if (studyToolsEnabled && onLongPressAyah) {
                                 onLongPressAyah(ayah.id);
                               }
                             }}

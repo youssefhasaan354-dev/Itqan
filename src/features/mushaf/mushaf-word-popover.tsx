@@ -64,6 +64,7 @@ interface MushafWordPopoverProps {
   } | null;
   numeralStyle: NumeralStyle;
   onClose: () => void;
+  onOpenAyahTafsir?: (surahNumber: number, ayahNumber: number) => void;
   onJumpToWord: (page: number, verseKey: string, wordIndex: number) => void;
 }
 
@@ -71,6 +72,7 @@ export function MushafWordPopover({
   target,
   numeralStyle,
   onClose,
+  onOpenAyahTafsir,
   onJumpToWord,
 }: MushafWordPopoverProps) {
   const [loading, setLoading] = useState(false);
@@ -216,14 +218,31 @@ export function MushafWordPopover({
               {target.wordText}
             </h2>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="إغلاق بطاقة الكلمة"
-            className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border-subtle)] text-[var(--text-primary)] hover:bg-[var(--bg-secondary)]"
-          >
-            <X className="h-5 w-5" aria-hidden="true" />
-          </button>
+          <div className="flex items-center gap-2">
+            {onOpenAyahTafsir && (
+              <button
+                type="button"
+                onClick={() => {
+                  const s = target.surahNumber;
+                  const a = target.ayahNumber;
+                  onClose();
+                  onOpenAyahTafsir(s, a);
+                }}
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[var(--border-gold)] bg-[var(--accent-primary)] px-3 text-xs font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90"
+              >
+                <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>تفسير الآية</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="إغلاق بطاقة الكلمة"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border-subtle)] text-[var(--text-primary)] hover:bg-[var(--bg-secondary)]"
+            >
+              <X className="h-5 w-5" aria-hidden="true" />
+            </button>
+          </div>
         </div>
 
         <div className="flex-1 space-y-4 overflow-y-auto p-5 text-xs">

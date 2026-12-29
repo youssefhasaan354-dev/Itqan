@@ -275,35 +275,103 @@ html[data-motion="off"] *::after {
   font-variant-ligatures: normal;
 }
 
-/* Smooth Whole-Page RTL Turn Transitions (GPU transform + opacity only) */
-@keyframes mushaf-page-enter-next {
-  from {
-    opacity: 0.25;
-    transform: translate3d(-18px, 0, 0);
+/* True 3D RTL Book Page-Turn Transitions (GPU transform + opacity only) */
+.mushaf-book-stage {
+  perspective: 1800px;
+  perspective-origin: center center;
+}
+
+.mushaf-book-leaf {
+  transform-style: preserve-3d;
+  transform-origin: right center;
+  will-change: transform;
+}
+
+.mushaf-book-leaf-left {
+  transform-style: preserve-3d;
+  transform-origin: left center;
+  will-change: transform;
+}
+
+.mushaf-book-face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.mushaf-book-back {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transform: rotateY(180deg);
+  background: linear-gradient(
+    to right,
+    rgba(0, 32, 87, 0.08),
+    rgba(255, 255, 255, 0.96) 22%,
+    rgba(244, 247, 251, 0.98) 85%,
+    rgba(0, 32, 87, 0.14)
+  );
+}
+
+.dark .mushaf-book-back {
+  background: linear-gradient(
+    to right,
+    rgba(0, 0, 0, 0.45),
+    rgba(11, 27, 54, 0.98) 25%,
+    rgba(7, 19, 39, 0.98) 85%,
+    rgba(0, 0, 0, 0.55)
+  );
+}
+
+@keyframes mushaf-3d-flip-next {
+  0% {
+    opacity: 0.92;
+    transform: perspective(1800px) rotateY(-42deg) scale(0.985);
+    filter: brightness(0.92);
   }
-  to {
+  100% {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
+    transform: perspective(1800px) rotateY(0deg) scale(1);
+    filter: brightness(1);
   }
 }
 
-@keyframes mushaf-page-enter-prev {
+@keyframes mushaf-3d-flip-prev {
+  0% {
+    opacity: 0.92;
+    transform: perspective(1800px) rotateY(42deg) scale(0.985);
+    filter: brightness(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1800px) rotateY(0deg) scale(1);
+    filter: brightness(1);
+  }
+}
+
+@keyframes mushaf-fade-turn {
   from {
-    opacity: 0.25;
-    transform: translate3d(18px, 0, 0);
+    opacity: 0.35;
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .mushaf-turn-next {
-    animation: mushaf-page-enter-next 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+    transform-origin: right center;
+    animation: mushaf-3d-flip-next 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
   .mushaf-turn-prev {
-    animation: mushaf-page-enter-prev 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+    transform-origin: right center;
+    animation: mushaf-3d-flip-prev 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mushaf-turn-next,
+  .mushaf-turn-prev {
+    animation: mushaf-fade-turn 0.18s ease-out both;
+    transform: none !important;
   }
 }
 
@@ -311,7 +379,7 @@ html[data-motion="reduced"] .mushaf-turn-next,
 html[data-motion="reduced"] .mushaf-turn-prev,
 html[data-motion="off"] .mushaf-turn-next,
 html[data-motion="off"] .mushaf-turn-prev {
-  animation: none !important;
+  animation: mushaf-fade-turn 0.18s ease-out both !important;
   transform: none !important;
 }
 

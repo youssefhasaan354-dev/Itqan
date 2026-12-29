@@ -40,23 +40,23 @@ function getTestSupabaseAdmin() {
 }
 
 test.describe("Stage 3 Mushaf Study Tools & Search", () => {
-  test("blocks study APIs with 404 while module_study_tools is OFF in Launch Mode", async ({
+  test("serves study APIs cleanly while module_study_tools is ON on itqan-dev", async ({
     request,
     isMobile,
   }) => {
-    test.skip(isMobile, "Flag-off API 404 check runs once on desktop");
+    test.skip(isMobile, "Study API check runs once on desktop");
     const r1 = await request.get("/api/mushaf/study/ayah?surah=1&ayah=1");
-    expect(r1.status()).toBe(404);
+    expect(r1.status()).toBe(200);
     const r2 = await request.get(
       "/api/mushaf/study/word?surah=1&ayah=1&word=1"
     );
-    expect(r2.status()).toBe(404);
+    expect(r2.status()).toBe(200);
     const r3 = await request.get("/api/mushaf/study/surah?surah=1");
-    expect(r3.status()).toBe(404);
+    expect(r3.status()).toBe(200);
     const r4 = await request.get(
       `/api/mushaf/search?scope=tafsir&q=${encodeURIComponent("الرحمن")}`
     );
-    expect(r4.status()).toBe(404);
+    expect(r4.status()).toBe(200);
   });
 
   test.describe

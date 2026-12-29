@@ -227,31 +227,52 @@ export async function toggleMemorisationPlanItemAction(
 export async function suggestPlacementFromAttemptAction(
   rawInput: unknown
 ): Promise<ActionResult<{ id: string; suggestedLevel: string }>> {
+  const siteConfig = await getSiteConfig();
+  if (!isVisibilityEnabled(siteConfig, "page_placement_test")) {
+    return { ok: false, error: "صفحة تحديد المستوى غير مفعّلة حالياً." };
+  }
   const ctx = await getAuthSessionContext();
   if (!ctx) return { ok: false, error: "يجب تسجيل الدخول." };
 
+  // SECURITY: Never accept client-supplied scorePercentage. Read score & quiz strictly
+  // from the student's own submitted `attempts` record stored in the database.
   const parsed = z
     .object({
-      quizId: z.string().uuid(),
-      scorePercentage: z.coerce.number().min(0).max(100),
+      attemptId: z.string().uuid(),
     })
     .safeParse(rawInput);
-  if (!parsed.success) return { ok: false, error: "بيانات التقييم غير صالحة." };
-
-  const suggestedLevel =
-    parsed.data.scorePercentage >= 80
-      ? "advanced"
-      : parsed.data.scorePercentage >= 50
-        ? "intermediate"
-        : "beginner";
+  if (!parsed.success)
+    return { ok: false, error: "معرّف محاولة الاختبار غير صالح." };
 
   const admin = createSupabaseAdminClient();
+  const { data: attempt, error: attErr } = await admin
+    .from("attempts")
+    .select("id, user_id, quiz_id, score_percentage, submitted_at")
+    .eq("id", parsed.data.attemptId)
+    .eq("user_id", ctx.effectiveUser.userId)
+    .maybeSingle();
+
+  if (attErr || !attempt || !attempt.submitted_at) {
+    return {
+      ok: false,
+      error: "محاولة الاختبار غير موجودة أو لم تُسلَّم بعد.",
+    };
+  }
+
+  const scorePct = Math.max(
+    0,
+    Math.min(100, Number(attempt.score_percentage ?? 0))
+  );
+  const suggestedLevel =
+    scorePct >= 80 ? "advanced" : scorePct >= 50 ? "intermediate" : "beginner";
+
   const { data: created, error } = await admin
     .from("placement_results")
     .insert({
       user_id: ctx.effectiveUser.userId,
-      quiz_id: parsed.data.quizId,
-      score_percentage: parsed.data.scorePercentage,
+      quiz_id: attempt.quiz_id,
+      attempt_id: attempt.id,
+      score_percentage: scorePct,
       suggested_level: suggestedLevel,
       status: "suggested",
     })
@@ -1196,49 +1217,48 @@ export async function recordManualFeePaymentAction(
   if (!parsed.success) return { ok: false, error: "بيانات الدفعة غير صالحة." };
 
   const admin = createSupabaseAdminClient();
-  const { data: inv } = await admin
-    .from("student_fee_invoices")
-    .select("*")
-    .eq("id", parsed.data.invoiceId)
-    .is("deleted_at", null)
-    .maybeSingle();
-
-  if (!inv) return { ok: false, error: "الفاتورة غير موجودة." };
-
   const payCents = Math.round(parsed.data.amountEgp * 100);
-  const netTotal = Math.max(0, inv.amount_cents - inv.discount_cents);
-  const nextPaid = inv.paid_cents + payCents;
-  const nextStatus = nextPaid >= netTotal ? "paid" : "partial";
   const receiptNumber = `RCP-${generateVerificationCode(10)}`;
 
-  const { error: payErr } = await admin.from("manual_fee_payments").insert({
-    invoice_id: inv.id,
-    user_id: inv.user_id,
-    receipt_number: receiptNumber,
-    amount_cents: payCents,
-    method: parsed.data.method,
-    reference_code: parsed.data.referenceCode || null,
-    recorded_by: auth.ctx.realUser.userId,
-    notes: parsed.data.notes || null,
-  });
-  if (payErr) return { ok: false, error: "تعذر تسجيل الإيصال." };
+  // Atomic FOR UPDATE transaction prevents concurrent payment updates from losing paid_cents
+  const { data: rpcData, error: rpcErr } = await admin.rpc(
+    "record_manual_fee_payment_atomic",
+    {
+      p_invoice_id: parsed.data.invoiceId,
+      p_pay_cents: payCents,
+      p_method: parsed.data.method,
+      p_receipt_number: receiptNumber,
+      p_actor_id: auth.ctx.realUser.userId,
+      p_reference_code: parsed.data.referenceCode || null,
+      p_notes: parsed.data.notes || null,
+    }
+  );
 
-  await admin
-    .from("student_fee_invoices")
-    .update({ paid_cents: nextPaid, status: nextStatus })
-    .eq("id", inv.id);
+  if (rpcErr || !rpcData || typeof rpcData !== "object") {
+    return { ok: false, error: "تعذر تسجيل الإيصال." };
+  }
+  const res = rpcData as {
+    ok?: boolean;
+    error?: string;
+    nextStatus?: string;
+    nextPaidCents?: number;
+  };
+  if (!res.ok) {
+    return { ok: false, error: res.error ?? "تعذر تسجيل الإيصال." };
+  }
 
   await writeAuditLog({
     actorId: auth.ctx.realUser.userId,
     impersonatorId: auth.ctx.isImpersonating ? auth.ctx.realUser.userId : null,
     action: "record_manual_fee_payment",
     entityType: "manual_fee_payments",
-    entityId: inv.id,
+    entityId: parsed.data.invoiceId,
     afterData: {
       receiptNumber,
       payCents,
       method: parsed.data.method,
-      nextStatus,
+      nextPaidCents: res.nextPaidCents,
+      nextStatus: res.nextStatus,
     },
   });
 

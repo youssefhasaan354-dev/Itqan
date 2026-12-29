@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
-test.describe("Launch Mode Public & Flag Gates", () => {
-  test("home, courses, mushaf, and quran-sources load cleanly without riwaya/live/payment clutter", async ({
+test.describe("Dev Visibility Mode & Remaining Disabled Gates", () => {
+  test("home, courses, mushaf index, and quran-sources load cleanly without live-sessions/online-payments clutter", async ({
     page,
   }) => {
     const errors: string[] = [];
@@ -13,16 +13,14 @@ test.describe("Launch Mode Public & Flag Gates", () => {
     await page.goto("/");
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    // Live sessions nav/footer link must not appear in launch mode
+    // Live sessions nav/footer link must remain hidden while disabled
     await expect(page.locator('a[href="/live-sessions"]')).toHaveCount(0);
-    await expect(page.locator('a[href="/blog"]')).toHaveCount(0);
+    await expect(page.locator('a[href="/orders"]')).toHaveCount(0);
 
     await page.goto("/mushaf");
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    // Multi-riwaya selector row hidden by default in launch mode
-    await expect(page.locator('select[aria-label="اختر الرواية"]')).toHaveCount(
-      0
-    );
+    await expect(page.locator('[data-mushaf-index="true"]')).toBeVisible({
+      timeout: 15000,
+    });
 
     await page.goto("/courses");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
@@ -30,17 +28,15 @@ test.describe("Launch Mode Public & Flag Gates", () => {
     expect(errors).toEqual([]);
   });
 
-  test("disabled routes and webhook endpoint refuse when flags are off", async ({
+  test("explicitly disabled routes and webhook endpoint still refuse with 404", async ({
     request,
   }) => {
-    const [blogRes, liveRes, ordersRes, webhookRes] = await Promise.all([
-      request.get("/blog"),
+    const [liveRes, ordersRes, webhookRes] = await Promise.all([
       request.get("/live-sessions"),
       request.get("/orders"),
       request.post("/api/webhooks/payments/mock", { data: "{}" }),
     ]);
 
-    expect(blogRes.status()).toBe(404);
     expect(liveRes.status()).toBe(404);
     expect(ordersRes.status()).toBe(404);
     expect(webhookRes.status()).toBe(404);

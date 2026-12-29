@@ -45,14 +45,15 @@ function buildMinimalWebmAudioBytes(): Buffer {
 }
 
 test.describe("Prompt 3.0 Phase 2 — Hifz, Recitations, Spaced Review, Child Safety & Mushaf Memorization Mode", () => {
-  test("verifies /hifz returns 404 when module_hifz_tracker is OFF and is hidden from navbar", async ({
+  test("verifies /hifz redirects guests to /login and stays hidden from guest navbar on itqan-dev", async ({
     page,
     request,
     isMobile,
   }) => {
-    test.skip(isMobile, "Launch-default flag 404 check runs once on desktop");
-    const res = await request.get("/hifz");
-    expect(res.status()).toBe(404);
+    test.skip(isMobile, "Auth gate check runs once on desktop");
+    const res = await request.get("/hifz", { maxRedirects: 0 });
+    expect([302, 303, 307, 308]).toContain(res.status());
+    expect(res.headers()["location"] ?? "").toContain("/login");
 
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page.locator('header nav a[href="/hifz"]')).toHaveCount(0);

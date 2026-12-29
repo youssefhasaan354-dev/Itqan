@@ -15,6 +15,8 @@ import {
   resolveSurahAyahPage,
   type MushafUserState,
 } from "@/lib/quran/mushaf";
+import { isProductionBookGateActive } from "@/lib/quran/rights-gate";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getSiteConfig } from "@/lib/supabase/site-settings";
 
 export const metadata: Metadata = {
@@ -208,8 +210,21 @@ export default async function MushafPage({
     multiCatalog.riwayat.length > 1 ||
     multiCatalog.editions.length > 1;
 
+  const adminClient = createSupabaseAdminClient();
+  const { data: envRow } = await adminClient
+    .from("site_settings")
+    .select("project_environment")
+    .limit(1)
+    .maybeSingle();
+  const isProdGate = isProductionBookGateActive(
+    envRow?.project_environment ?? null
+  );
+  const approvedRiwayaSlugs = multiCatalog.riwayat.map((r) => r.slug);
+
   return (
     <MushafReaderClient
+      isProductionEnv={isProdGate}
+      approvedRiwayaSlugs={approvedRiwayaSlugs}
       page={pageData.page}
       ayahs={pageData.ayahs}
       madaniLines={pageData.madaniLines}

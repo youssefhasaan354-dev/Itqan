@@ -47,11 +47,11 @@ function getTestSupabaseAdmin() {
 }
 
 test.describe("Prompt 3.0 Phase 3 — Dedicated Teacher Area", () => {
-  test("redirects unauthenticated /teacher to /login and keeps /teacher/* 404 when module_teacher_area is OFF", async ({
+  test("redirects unauthenticated /teacher to /login and allows authenticated teacher on /teacher/* when enabled on itqan-dev", async ({
     browser,
     isMobile,
   }) => {
-    test.skip(isMobile, "Launch-default flag check runs once on desktop");
+    test.skip(isMobile, "Teacher area gate check runs once on desktop");
     if (process.env.ALLOW_TEST_USERS !== "true") {
       throw new Error(
         "ALLOW_TEST_USERS=true is required for Prompt 3.0 Phase 3 E2E."
@@ -59,7 +59,7 @@ test.describe("Prompt 3.0 Phase 3 — Dedicated Teacher Area", () => {
     }
 
     const admin = getTestSupabaseAdmin();
-    const runId = `p3_off_${Date.now()}`;
+    const runId = `p3_on_${Date.now()}`;
     const email = `${runId}_teacher@example.invalid`;
     const password = `Pass_${Date.now()}_P3!`;
     let userId = "";
@@ -74,7 +74,7 @@ test.describe("Prompt 3.0 Phase 3 — Dedicated Teacher Area", () => {
         email,
         password,
         email_confirm: true,
-        user_metadata: { full_name: "معلم اختبار ٤٠٤" },
+        user_metadata: { full_name: "معلم اختبار الصلاحية" },
       });
       userId = created.user!.id;
       await admin
@@ -100,7 +100,7 @@ test.describe("Prompt 3.0 Phase 3 — Dedicated Teacher Area", () => {
         "/teacher/courses",
       ]) {
         const res = await page.goto(route, { waitUntil: "domcontentloaded" });
-        expect(res?.status()).toBe(404);
+        expect(res?.status()).toBe(200);
       }
 
       await ctx.close();

@@ -32,12 +32,14 @@ test.describe("Phase 2c-2 Blog, CMS & Live Sessions", () => {
     });
   }
 
-  for (const disabledPath of ["/blog", "/live-sessions"]) {
-    test(`launch-mode disabled route ${disabledPath} returns HTTP 404`, async ({
-      page,
-    }) => {
-      const res = await page.goto(disabledPath);
-      expect(res?.status()).toBe(404);
-    });
-  }
+  test("enabled /blog route renders HTTP 200 cleanly", async ({ page }) => {
+    const res = await page.goto("/blog");
+    expect(res?.status()).toBe(200);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  });
+
+  test("disabled /live-sessions route returns HTTP 404", async ({ page }) => {
+    const res = await page.goto("/live-sessions");
+    expect(res?.status()).toBe(404);
+  });
 });

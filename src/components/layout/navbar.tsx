@@ -3,9 +3,15 @@ import { Bell, User } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { BrandLogo } from "@/components/shared/brand-logo";
 import { PwaInstallButton } from "@/components/pwa/pwa-manager";
+import { getVisibleSectionGroups } from "@/config/sections-nav";
 import { isVisibilityEnabled, type SiteConfig } from "@/config/site";
 import { formatDigits } from "@/lib/numerals";
-import { MobileNavDrawer, type NavLinkItem } from "./mobile-nav-drawer";
+import { DesktopNavMenu } from "./desktop-nav-menu";
+import {
+  MobileNavDrawer,
+  type MobileNavGroup,
+  type NavLinkItem,
+} from "./mobile-nav-drawer";
 import { MotionToggle } from "./motion-toggle";
 import { ThemeToggle } from "./theme-toggle";
 
@@ -31,55 +37,30 @@ export async function Navbar({
   const showCourses =
     envReady && isVisibilityEnabled(siteConfig, "page_courses");
   const showMushaf = envReady && isVisibilityEnabled(siteConfig, "page_mushaf");
-  const showSources =
-    envReady && isVisibilityEnabled(siteConfig, "page_quran_sources");
-  const showAbout = envReady && isVisibilityEnabled(siteConfig, "page_about");
-  const showTeachers =
-    envReady && isVisibilityEnabled(siteConfig, "page_teachers");
-  const showPricing =
-    envReady && isVisibilityEnabled(siteConfig, "page_pricing");
-  const showContact =
-    envReady && isVisibilityEnabled(siteConfig, "page_contact");
-  const showAdmissions =
-    envReady && isVisibilityEnabled(siteConfig, "page_admissions");
-  const showLibrary =
-    envReady && isVisibilityEnabled(siteConfig, "page_library");
-  const showIjazah = envReady && isVisibilityEnabled(siteConfig, "page_ijazah");
   const showDashboard =
     envReady && isVisibilityEnabled(siteConfig, "page_student_dashboard");
-  const showHifz =
-    envReady && isVisibilityEnabled(siteConfig, "module_hifz_tracker");
   const showProfile =
     envReady && isVisibilityEnabled(siteConfig, "page_profile");
   const showNotifications =
     envReady && isVisibilityEnabled(siteConfig, "page_notifications");
   const showAuth = envReady && isVisibilityEnabled(siteConfig, "page_auth");
 
-  const navLinks: NavLinkItem[] = [];
-  if (showHome) navLinks.push({ href: "/", label: t("home") });
-  if (showCourses) navLinks.push({ href: "/courses", label: t("courses") });
-  if (showMushaf) navLinks.push({ href: "/mushaf", label: t("mushaf") });
-  if (showTeachers) navLinks.push({ href: "/teachers", label: t("teachers") });
-  if (showPricing) navLinks.push({ href: "/pricing", label: t("pricing") });
-  if (showAbout) navLinks.push({ href: "/about", label: t("about") });
-  if (showAdmissions) {
-    navLinks.push({ href: "/admissions", label: t("admissions") });
-  }
-  if (showLibrary) {
-    navLinks.push({ href: "/library", label: t("library") });
-  }
-  if (showIjazah) {
-    navLinks.push({ href: "/ijazah", label: t("ijazah") });
-  }
-  if (showContact) navLinks.push({ href: "/contact", label: t("contact") });
-  if (showSources) {
-    navLinks.push({ href: "/quran-sources", label: t("quranSources") });
-  }
-  if (isAuthenticated && showHifz) {
-    navLinks.push({ href: "/hifz", label: t("hifz") });
-  }
+  const sectionGroups = envReady
+    ? getVisibleSectionGroups(siteConfig, isAuthenticated)
+    : [];
+
+  const mobileGroups: MobileNavGroup[] = sectionGroups.map((g) => ({
+    id: g.id,
+    labelAr: g.labelAr,
+    links: g.links.map((l) => ({ href: l.href, label: l.labelAr })),
+  }));
+
+  const flatLinks: NavLinkItem[] = [];
+  if (showHome) flatLinks.push({ href: "/", label: t("home") });
+  if (showCourses) flatLinks.push({ href: "/courses", label: t("courses") });
+  if (showMushaf) flatLinks.push({ href: "/mushaf", label: t("mushaf") });
   if (canAccessAdmin) {
-    navLinks.push({
+    flatLinks.push({
       href: "/admin",
       label: adminT("title"),
       highlight: true,
@@ -97,24 +78,35 @@ export async function Navbar({
           <BrandLogo siteConfig={siteConfig} />
         </Link>
 
-        {envReady && navLinks.length > 0 && (
+        {envReady && (
           <nav
             aria-label="التنقل الرئيسي"
-            className="hidden items-center gap-4 text-sm font-medium whitespace-nowrap text-[var(--text-secondary)] lg:flex xl:gap-5"
+            className="hidden items-center gap-1 lg:flex"
           >
-            {navLinks.map((item) => (
+            {showHome && (
               <Link
-                key={item.href}
-                href={item.href}
-                className={
-                  item.highlight
-                    ? "font-semibold text-[var(--accent-gold)] transition-opacity hover:opacity-85"
-                    : "transition-colors hover:text-[var(--accent-gold)]"
-                }
+                href="/"
+                className="inline-flex min-h-[44px] items-center rounded-xl px-3 text-sm font-medium whitespace-nowrap text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-secondary)]/70 hover:text-[var(--accent-gold)]"
               >
-                {item.label}
+                {t("home")}
               </Link>
-            ))}
+            )}
+            <DesktopNavMenu
+              groups={sectionGroups.map((g) => ({
+                id: g.id,
+                labelAr: g.labelAr,
+                links: g.links.map((l) => ({
+                  href: l.href,
+                  labelAr: l.labelAr,
+                  descriptionAr: l.descriptionAr,
+                })),
+              }))}
+              adminLink={
+                canAccessAdmin
+                  ? { href: "/admin", label: adminT("title") }
+                  : null
+              }
+            />
           </nav>
         )}
 
@@ -183,7 +175,8 @@ export async function Navbar({
             ) : null)}
           {envReady && (
             <MobileNavDrawer
-              links={navLinks}
+              links={flatLinks}
+              groups={mobileGroups}
               registerHref={!isAuthenticated && showAuth ? "/register" : null}
               registerLabel={t("register")}
             />
