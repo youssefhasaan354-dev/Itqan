@@ -51,6 +51,7 @@ export function LiveMushafPreview({
           <div
             dir="rtl"
             lang="ar"
+            translate="no"
             className="quran-text rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-primary)]/75 px-5 py-7 text-center text-2xl text-[var(--text-primary)] sm:px-8 sm:text-3xl"
           >
             {preview.ayahs.map((ayah) => (

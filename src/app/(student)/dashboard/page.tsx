@@ -5,6 +5,7 @@ export const metadata: Metadata = {
   title: "لوحة الطالب",
 };
 import { ComingSoonScreen } from "@/components/shared/coming-soon-screen";
+import { TeacherApplicationStatusCard } from "@/components/shared/teacher-application-status-card";
 import { isDatabaseEnvReady } from "@/config/public-env";
 import {
   DEFAULT_SITE_CONFIG,
@@ -57,6 +58,7 @@ export default async function StudentDashboardPage() {
     certsRes,
     bookingsRes,
     bookmarksRes,
+    teacherAppRes,
   ] = await Promise.all([
     admin
       .from("profiles")
@@ -99,6 +101,14 @@ export default async function StudentDashboardPage() {
       .eq("target_type", "lesson")
       .order("created_at", { ascending: false })
       .limit(6),
+    admin
+      .from("teacher_applications")
+      .select("status, rejection_reason, review_notes, created_at")
+      .eq("user_id", userId)
+      .is("deleted_at", null)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
   ]);
 
   const nowMs = Date.now();
@@ -276,51 +286,65 @@ export default async function StudentDashboardPage() {
     (dailyStatRes.data?.seconds_studied ?? 0) / 60
   );
 
+  const teacherApp = teacherAppRes.data;
+
   return (
-    <StudentDashboardClient
-      fullName={profileRes.data?.full_name ?? ""}
-      streakCount={profileRes.data?.streak_count ?? 0}
-      initialDailyGoalMinutes={profileRes.data?.daily_goal_minutes ?? 15}
-      studiedMinutesToday={studiedMinutesToday}
-      continueCourse={continueCourse}
-      courses={dashboardCourses}
-      upcomingSessions={upcomingSessions}
-      bookmarks={bookmarks}
-      liveSessionsEnabled={
-        liveSessionsEnabled &&
-        isVisibilityEnabled(siteConfig, "page_student_sessions")
-      }
-      onlinePaymentsEnabled={onlinePaymentsEnabled}
-      showProfileLink={isVisibilityEnabled(siteConfig, "page_profile")}
-      showNotificationsLink={isVisibilityEnabled(
-        siteConfig,
-        "page_notifications"
+    <div className="space-y-6">
+      {teacherApp && (
+        <div className="mx-auto max-w-6xl px-4 pt-6 sm:px-6 lg:px-8">
+          <TeacherApplicationStatusCard
+            status={teacherApp.status}
+            rejectionReason={teacherApp.rejection_reason}
+            reviewNotes={teacherApp.review_notes}
+            createdAt={teacherApp.created_at}
+          />
+        </div>
       )}
-      showCertificatesLink={isVisibilityEnabled(
-        siteConfig,
-        "page_student_certificates"
-      )}
-      hifzTrackerEnabled={isVisibilityEnabled(
-        siteConfig,
-        "module_hifz_tracker"
-      )}
-      academyLinks={[
-        ...(isVisibilityEnabled(siteConfig, "module_timetable")
-          ? [{ href: "/schedule", label: "الجدول الأكاديمي" }]
-          : []),
-        ...(isVisibilityEnabled(siteConfig, "module_assignments")
-          ? [{ href: "/assignments", label: "الواجبات والمتابعة" }]
-          : []),
-        ...(isVisibilityEnabled(siteConfig, "page_ijazah")
-          ? [{ href: "/ijazah", label: "الإجازة" }]
-          : []),
-        ...(isVisibilityEnabled(siteConfig, "module_support_tickets")
-          ? [{ href: "/support", label: "تذاكر الدعم" }]
-          : []),
-        ...(isVisibilityEnabled(siteConfig, "module_surveys")
-          ? [{ href: "/surveys", label: "الاستبيانات" }]
-          : []),
-      ]}
-    />
+      <StudentDashboardClient
+        fullName={profileRes.data?.full_name ?? ""}
+        streakCount={profileRes.data?.streak_count ?? 0}
+        initialDailyGoalMinutes={profileRes.data?.daily_goal_minutes ?? 15}
+        studiedMinutesToday={studiedMinutesToday}
+        continueCourse={continueCourse}
+        courses={dashboardCourses}
+        upcomingSessions={upcomingSessions}
+        bookmarks={bookmarks}
+        liveSessionsEnabled={
+          liveSessionsEnabled &&
+          isVisibilityEnabled(siteConfig, "page_student_sessions")
+        }
+        onlinePaymentsEnabled={onlinePaymentsEnabled}
+        showProfileLink={isVisibilityEnabled(siteConfig, "page_profile")}
+        showNotificationsLink={isVisibilityEnabled(
+          siteConfig,
+          "page_notifications"
+        )}
+        showCertificatesLink={isVisibilityEnabled(
+          siteConfig,
+          "page_student_certificates"
+        )}
+        hifzTrackerEnabled={isVisibilityEnabled(
+          siteConfig,
+          "module_hifz_tracker"
+        )}
+        academyLinks={[
+          ...(isVisibilityEnabled(siteConfig, "module_timetable")
+            ? [{ href: "/schedule", label: "الجدول الأكاديمي" }]
+            : []),
+          ...(isVisibilityEnabled(siteConfig, "module_assignments")
+            ? [{ href: "/assignments", label: "الواجبات والمتابعة" }]
+            : []),
+          ...(isVisibilityEnabled(siteConfig, "page_ijazah")
+            ? [{ href: "/ijazah", label: "الإجازة" }]
+            : []),
+          ...(isVisibilityEnabled(siteConfig, "module_support_tickets")
+            ? [{ href: "/support", label: "تذاكر الدعم" }]
+            : []),
+          ...(isVisibilityEnabled(siteConfig, "module_surveys")
+            ? [{ href: "/surveys", label: "الاستبيانات" }]
+            : []),
+        ]}
+      />
+    </div>
   );
 }

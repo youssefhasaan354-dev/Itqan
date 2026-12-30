@@ -46,6 +46,7 @@ interface NavItem {
   labelKey:
     | "overview"
     | "academy"
+    | "teachers"
     | "extensions"
     | "mushafEditions"
     | "recitersAudio"
@@ -73,6 +74,12 @@ const ADMIN_NAV_ITEMS: NavItem[] = [
     href: "/admin/academy",
     labelKey: "academy",
     icon: GraduationCap,
+  },
+  {
+    href: "/admin/teachers",
+    labelKey: "teachers",
+    icon: Users,
+    requiredPerm: "users.manage",
   },
   {
     href: "/admin/extensions",
@@ -247,9 +254,23 @@ export function AdminShell({
     <div className="flex h-full flex-col justify-between p-4">
       <div className="space-y-6">
         <div className="rounded-2xl border border-[var(--border-gold)] bg-[var(--bg-primary)] p-4">
-          <p className="font-display text-lg font-bold text-[var(--text-primary)]">
-            {platformNameAr}
-          </p>
+          <div className="flex items-center gap-2.5">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/brand/logo-emblem.png"
+              alt={platformNameAr}
+              className="h-9 w-9 shrink-0 object-contain dark:hidden"
+            />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/brand/logo-emblem-light.png"
+              alt={platformNameAr}
+              className="hidden h-9 w-9 shrink-0 object-contain dark:block"
+            />
+            <p className="font-display text-lg font-bold text-[var(--text-primary)]">
+              {platformNameAr}
+            </p>
+          </div>
           <p className="mt-0.5 text-xs text-[var(--accent-gold)]">
             {t("title")}
           </p>

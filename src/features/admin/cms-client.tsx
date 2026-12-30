@@ -14,6 +14,7 @@ import {
 } from "@/features/admin/cms/legal-pages-tab";
 import {
   AboutPageTab,
+  type AboutSectionEditorRow,
   type EditableAboutPageData,
 } from "@/features/admin/cms/about-page-tab";
 import {
@@ -27,6 +28,7 @@ interface CmsClientProps {
   initialLegalPages: LegalPageData[];
   initialHomeSections: EditableHomeSection[];
   initialAboutPage: EditableAboutPageData;
+  initialAboutSections?: AboutSectionEditorRow[];
   courses: SimpleCourseOption[];
 }
 
@@ -36,6 +38,7 @@ export function CmsClient({
   initialLegalPages,
   initialHomeSections,
   initialAboutPage,
+  initialAboutSections = [],
   courses,
 }: CmsClientProps) {
   const [tab, setTab] = useState<
@@ -185,7 +188,11 @@ export function CmsClient({
         />
       )}
       {tab === "about" && (
-        <AboutPageTab initialData={initialAboutPage} onFeedback={setFeedback} />
+        <AboutPageTab
+          initialSections={initialAboutSections}
+          initialData={initialAboutPage}
+          onFeedback={setFeedback}
+        />
       )}
     </div>
   );

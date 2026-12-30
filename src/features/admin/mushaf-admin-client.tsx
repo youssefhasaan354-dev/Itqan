@@ -1185,6 +1185,7 @@ export function MushafAdminClient({
                 {dryRunResult.samplePreview.map((s) => (
                   <p
                     key={`${s.surah}:${s.ayah}`}
+                    translate="no"
                     className="quran-text text-base"
                   >
                     [{s.surah}:{s.ayah}] {s.text}

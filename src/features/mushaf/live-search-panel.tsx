@@ -284,7 +284,10 @@ export function LiveSearchPanel({
                           ص {formatDigits(m.page, numeralStyle)}
                         </span>
                       </div>
-                      <p className="quran-text text-base leading-[1.95] text-[var(--text-secondary)]">
+                      <p
+                        translate="no"
+                        className="quran-text text-base leading-[1.95] text-[var(--text-secondary)]"
+                      >
                         {segs.map((seg, idx) =>
                           seg.matched ? (
                             <mark

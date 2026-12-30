@@ -2112,7 +2112,10 @@ export function MushafReaderClient({
                         </>
                       ) : (
                         <>
-                          <p className="quran-text text-lg text-[var(--text-primary)]">
+                          <p
+                            translate="no"
+                            className="quran-text text-lg text-[var(--text-primary)]"
+                          >
                             {r.highlights && r.highlights.length > 0
                               ? r.highlights.map((seg, idx) =>
                                   seg.matched ? (
@@ -2598,6 +2601,7 @@ export function MushafReaderClient({
 
                 <p
                   style={customFontStyle}
+                  translate="no"
                   className="quran-text rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-3 text-xl text-[var(--text-primary)]"
                 >
                   {selectedAyah.textUthmani}

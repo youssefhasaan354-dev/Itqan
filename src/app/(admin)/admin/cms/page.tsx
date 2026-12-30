@@ -4,7 +4,10 @@ import type {
   AdminTestimonialRow,
 } from "@/features/admin/cms/faq-testimonials-tabs";
 import type { LegalPageData } from "@/features/admin/cms/legal-pages-tab";
-import type { EditableAboutPageData } from "@/features/admin/cms/about-page-tab";
+import type {
+  AboutSectionEditorRow,
+  EditableAboutPageData,
+} from "@/features/admin/cms/about-page-tab";
 import type { EditableHomeSection } from "@/features/admin/cms/home-sections-tab";
 import { requireAdminPageAccess } from "@/lib/auth/session";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -19,6 +22,7 @@ export default async function AdminCmsPage() {
     pagesRes,
     homeSectionsRes,
     aboutPageRes,
+    aboutSectionsRes,
     versionsRes,
     coursesRes,
   ] = await Promise.all([
@@ -49,6 +53,13 @@ export default async function AdminCmsPage() {
       .eq("section_key", "main")
       .is("deleted_at", null)
       .maybeSingle(),
+    admin
+      .from("pages_content")
+      .select("*")
+      .eq("page_key", "about")
+      .neq("section_key", "main")
+      .is("deleted_at", null)
+      .order("sort_order", { ascending: true }),
     admin
       .from("pages_content_versions")
       .select("*")
@@ -221,6 +232,62 @@ export default async function AdminCmsPage() {
       typeof ac.reviewed_by === "string" && ac.reviewed_by.trim().length >= 2,
   };
 
+  const ABOUT_LABELS: Record<string, string> = {
+    hero: "الواجهة الرئيسية (Hero)",
+    non_arab: "غير الناطقين بالعربية",
+    story: "قصتنا",
+    vision_mission: "الرؤية والرسالة",
+    values: "قيمنا",
+    programs: "برامجنا التعليمية",
+    methodology: "منهجية التدريس",
+    teachers: "هيئة المعلمين",
+    achievements: "الإنجازات",
+    gallery: "معرض الصور",
+    video: "فيديو تعريفي",
+    faq: "الأسئلة الشائعة",
+    contact_cta: "دعوة التواصل الختامية",
+  };
+
+  const initialAboutSections: AboutSectionEditorRow[] = (
+    aboutSectionsRes.data ?? []
+  ).map((row, idx) => {
+    const c = (row.content ?? {}) as Record<string, unknown>;
+    const rawItems = Array.isArray(c.items) ? c.items : [];
+    return {
+      sectionKey: row.section_key,
+      labelAr: ABOUT_LABELS[row.section_key] ?? row.section_key,
+      eyebrowAr: typeof c.eyebrow_ar === "string" ? c.eyebrow_ar : "",
+      eyebrowEn: typeof c.eyebrow_en === "string" ? c.eyebrow_en : "",
+      titleAr: typeof c.title_ar === "string" ? c.title_ar : "",
+      titleEn: typeof c.title_en === "string" ? c.title_en : "",
+      bodyAr: typeof c.body_ar === "string" ? c.body_ar : "",
+      bodyEn: typeof c.body_en === "string" ? c.body_en : "",
+      imageUrl: typeof c.image_url === "string" ? c.image_url : "",
+      videoUrl: typeof c.video_url === "string" ? c.video_url : "",
+      ctaLabelAr: typeof c.cta_label_ar === "string" ? c.cta_label_ar : "",
+      ctaLabelEn: typeof c.cta_label_en === "string" ? c.cta_label_en : "",
+      ctaHref: typeof c.cta_href === "string" ? c.cta_href : "/contact",
+      items: rawItems.map((it) => {
+        const obj = (it ?? {}) as Record<string, unknown>;
+        return {
+          title_ar: typeof obj.title_ar === "string" ? obj.title_ar : "",
+          title_en: typeof obj.title_en === "string" ? obj.title_en : "",
+          body_ar:
+            typeof obj.body_ar === "string"
+              ? obj.body_ar
+              : typeof obj.description_ar === "string"
+                ? obj.description_ar
+                : "",
+          body_en: typeof obj.body_en === "string" ? obj.body_en : "",
+          image_url: typeof obj.image_url === "string" ? obj.image_url : "",
+        };
+      }),
+      status: row.status === "published" ? "published" : "draft",
+      isHidden: row.is_hidden === true,
+      sortOrder: typeof row.sort_order === "number" ? row.sort_order : idx + 1,
+    };
+  });
+
   return (
     <CmsClient
       initialFaqs={initialFaqs}
@@ -228,6 +295,7 @@ export default async function AdminCmsPage() {
       initialLegalPages={initialLegalPages}
       initialHomeSections={initialHomeSections}
       initialAboutPage={initialAboutPage}
+      initialAboutSections={initialAboutSections}
       courses={courses}
     />
   );

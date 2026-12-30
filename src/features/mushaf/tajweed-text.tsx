@@ -68,6 +68,7 @@ export function TajweedLegendPanel() {
             className="flex items-start gap-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2"
           >
             <span
+              translate="no"
               className={`quran-text shrink-0 text-lg font-bold ${item.cssClass}`}
               aria-hidden="true"
             >

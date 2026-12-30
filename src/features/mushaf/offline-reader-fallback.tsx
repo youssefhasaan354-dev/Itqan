@@ -104,7 +104,10 @@ export function OfflineReaderFallback() {
             </div>
           </div>
 
-          <div className="quran-text rounded-2xl border border-[var(--border-gold)]/60 bg-[var(--bg-primary)] p-5 text-2xl leading-[2.4] text-[var(--text-primary)]">
+          <div
+            translate="no"
+            className="quran-text rounded-2xl border border-[var(--border-gold)]/60 bg-[var(--bg-primary)] p-5 text-2xl leading-[2.4] text-[var(--text-primary)]"
+          >
             {pageAyahs.map((a) => (
               <span key={a.id} className="inline">
                 {a.textUthmani}{" "}

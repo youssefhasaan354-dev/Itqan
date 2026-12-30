@@ -390,6 +390,7 @@ function RiwayaPageCard({
                   key={`rb-${pageNumber}-${slot.lineNumber}-${slot.surahNumber}`}
                   data-mushaf-line={slot.lineNumber}
                   data-mushaf-slot-kind="bismillah"
+                  translate="no"
                   style={{ fontFamily: `'${bundle.fontFamily}', serif` }}
                   className="py-0.5 text-center text-[22px] leading-[1.7] text-[var(--mushaf-page-text)]"
                 >

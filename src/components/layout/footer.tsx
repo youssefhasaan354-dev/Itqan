@@ -1,11 +1,13 @@
 import Link from "next/link";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { BrandLogo } from "@/components/shared/brand-logo";
+import { LanguageSwitcher } from "./language-switcher";
 import {
   getVisibleSocialLinks,
   isVisibilityEnabled,
   type SiteConfig,
 } from "@/config/site";
+import { pickLocalized } from "@/i18n/config";
 import { formatDigits } from "@/lib/numerals";
 
 interface FooterProps {
@@ -23,8 +25,24 @@ const SOCIAL_LABELS: Record<string, string> = {
 };
 
 export async function Footer({ siteConfig, envReady = true }: FooterProps) {
+  const locale = await getLocale();
   const t = await getTranslations("footer");
   const navT = await getTranslations("nav");
+  const brandT = await getTranslations("brand");
+  const displayName = pickLocalized(
+    locale,
+    siteConfig.platformNameAr,
+    siteConfig.platformNameEn
+  );
+  const displayTagline = pickLocalized(
+    locale,
+    siteConfig.taglineAr,
+    siteConfig.taglineEn
+  );
+  const extraFooterLinks = (siteConfig.footerConfig?.extraLinks ?? []).filter(
+    (l) => !l.hidden
+  );
+  const showAttribution = siteConfig.footerConfig?.showAttribution !== false;
   const socialLinks = getVisibleSocialLinks(siteConfig.socialLinks);
   const showHome = envReady && isVisibilityEnabled(siteConfig, "page_home");
   const showCourses =
@@ -59,10 +77,16 @@ export async function Footer({ siteConfig, envReady = true }: FooterProps) {
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid gap-10 md:grid-cols-3">
           <div className="space-y-3">
-            <BrandLogo siteConfig={siteConfig} size="sm" />
+            <BrandLogo siteConfig={siteConfig} size="md" locale={locale} />
             <p className="text-sm leading-relaxed text-[var(--text-muted)]">
-              {siteConfig.taglineAr}
+              {displayTagline}
             </p>
+            <p className="text-xs font-medium text-[var(--accent-gold)]">
+              {brandT("experienceStatement")} · {brandT("nonArabStatement")}
+            </p>
+            <div className="pt-1">
+              <LanguageSwitcher />
+            </div>
             {socialLinks.length > 0 && (
               <ul className="flex flex-wrap gap-3 pt-2">
                 {socialLinks.map((item) => (
@@ -199,6 +223,16 @@ export async function Footer({ siteConfig, envReady = true }: FooterProps) {
                       </Link>
                     </li>
                   )}
+                  {extraFooterLinks.map((link) => (
+                    <li key={link.id}>
+                      <Link
+                        href={link.href}
+                        className="transition-colors hover:text-[var(--accent-gold)]"
+                      >
+                        {pickLocalized(locale, link.labelAr, link.labelEn)}
+                      </Link>
+                    </li>
+                  ))}
                   {showSources && (
                     <li>
                       <Link
@@ -283,12 +317,14 @@ export async function Footer({ siteConfig, envReady = true }: FooterProps) {
 
         <div className="flex flex-col items-center justify-between gap-3 text-xs text-[var(--text-muted)] sm:flex-row">
           <p>
-            © {currentYear} {siteConfig.platformNameAr} — {t("rights")}
+            © {currentYear} {displayName} — {t("rights")}
           </p>
-          <p className="font-mono text-[11px] text-[var(--text-secondary)]">
-            Quranpedia · Tanzil (CC BY 3.0) · KFGQPC · EveryAyah · Quranic
-            Corpus (GPL) · Quranic Treebank (MIT)
-          </p>
+          {showAttribution && (
+            <p className="font-mono text-[11px] text-[var(--text-secondary)]">
+              Quranpedia · Tanzil (CC BY 3.0) · KFGQPC · EveryAyah · Quranic
+              Corpus (GPL) · Quranic Treebank (MIT)
+            </p>
+          )}
         </div>
       </div>
     </footer>

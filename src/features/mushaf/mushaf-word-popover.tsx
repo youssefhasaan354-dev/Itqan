@@ -223,7 +223,10 @@ export function MushafWordPopover({
               تحليل الكلمة · {target.surahNumber}:{target.ayahNumber}:
               {target.wordIndex}
             </p>
-            <h2 className="quran-text mt-0.5 text-2xl font-bold text-[var(--text-primary)]">
+            <h2
+              translate="no"
+              className="quran-text mt-0.5 text-2xl font-bold text-[var(--text-primary)]"
+            >
               {target.wordText}
             </h2>
           </div>
@@ -317,7 +320,10 @@ export function MushafWordPopover({
                           className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-2.5"
                         >
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="quran-text text-lg font-bold text-[var(--text-primary)]">
+                            <span
+                              translate="no"
+                              className="quran-text text-lg font-bold text-[var(--text-primary)]"
+                            >
                               {seg.form}
                             </span>
                             <div className="flex flex-wrap gap-1 text-[11px]">
@@ -361,7 +367,10 @@ export function MushafWordPopover({
                         key={`${wm.sourceTitleAr}-${idx}`}
                         className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-2.5"
                       >
-                        <p className="quran-text text-base font-bold text-[var(--accent-gold)]">
+                        <p
+                          translate="no"
+                          className="quran-text text-base font-bold text-[var(--accent-gold)]"
+                        >
                           {wm.word}
                         </p>
                         <p className="mt-0.5 leading-relaxed text-[var(--text-primary)]">
@@ -424,7 +433,10 @@ export function MushafWordPopover({
                         }}
                         className="flex min-h-[44px] items-center justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1.5 text-right hover:border-[var(--border-gold)]"
                       >
-                        <span className="quran-text text-base text-[var(--text-primary)]">
+                        <span
+                          translate="no"
+                          className="quran-text text-base text-[var(--text-primary)]"
+                        >
                           {occ.wordText}
                         </span>
                         <span className="text-[11px] font-semibold text-[var(--accent-gold)]">

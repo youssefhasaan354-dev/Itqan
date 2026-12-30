@@ -19,10 +19,55 @@ export interface SocialLinks {
   facebook?: string | null;
 }
 
+export interface NavConfigItem {
+  id: string;
+  href: string;
+  labelAr: string;
+  labelEn?: string;
+  sortOrder: number;
+  hidden?: boolean;
+}
+
+export interface FooterConfig {
+  showAttribution?: boolean;
+  customNoteAr?: string;
+  customNoteEn?: string;
+  extraLinks?: NavConfigItem[];
+}
+
+export interface SiteImagesConfig {
+  heroImage?: string | null;
+  aboutImage?: string | null;
+  nonArabImage?: string | null;
+  domeImage?: string | null;
+  ogImage?: string | null;
+}
+
+export interface CustomColorsConfig {
+  primaryNavy?: string | null;
+  accentGold?: string | null;
+  accentGoldText?: string | null;
+}
+
+export const DEFAULT_SITE_IMAGES: {
+  heroImage: string;
+  aboutImage: string;
+  nonArabImage: string;
+  domeImage: string;
+  ogImage: string;
+} = {
+  heroImage: "/images/hero-mosque.webp",
+  aboutImage: "/images/study-desk.webp",
+  nonArabImage: "/images/study-desk.webp",
+  domeImage: "/images/islamic-dome.webp",
+  ogImage: "/brand/og-default.png",
+};
+
 export interface SiteConfig {
   platformNameAr: string;
   platformNameEn: string;
   taglineAr: string;
+  taglineEn: string;
   logoLightUrl: string | null;
   logoDarkUrl: string | null;
   faviconUrl: string | null;
@@ -31,6 +76,11 @@ export interface SiteConfig {
   contactEmail: string | null;
   contactPhone: string | null;
   defaultLocale: "ar" | "en";
+  supportedLocales: string[];
+  navConfig: NavConfigItem[];
+  footerConfig: FooterConfig;
+  siteImages: SiteImagesConfig;
+  customColors: CustomColorsConfig;
   numeralStyle: NumeralStyle;
   googleOAuthEnabled: boolean;
   publicMushafEnabled: boolean;
@@ -61,14 +111,20 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
   platformNameAr: "أثر القرآن",
   platformNameEn: "Athar Al-Quran",
   taglineAr: "أكاديمية تعليم القرآن الكريم",
-  logoLightUrl: "/brand/logo-navbar.png",
-  logoDarkUrl: null,
+  taglineEn: "Quran Learning Academy",
+  logoLightUrl: "/brand/logo-emblem.png",
+  logoDarkUrl: "/brand/logo-emblem-light.png",
   faviconUrl: "/brand/favicon.png",
   colorPreset: "navy_gold",
   socialLinks: {},
   contactEmail: null,
   contactPhone: null,
   defaultLocale: "ar",
+  supportedLocales: ["ar", "en"],
+  navConfig: [],
+  footerConfig: {},
+  siteImages: { ...DEFAULT_SITE_IMAGES },
+  customColors: {},
   numeralStyle: "arabic_indic",
   googleOAuthEnabled: false,
   publicMushafEnabled: true,

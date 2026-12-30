@@ -662,26 +662,107 @@ export async function reviewTeacherApplicationAction(
     return { ok: false, error: "بيانات المراجعة غير صالحة." };
 
   const admin = createSupabaseAdminClient();
+  const { data: appRow } = await admin
+    .from("teacher_applications")
+    .select("*")
+    .eq("id", parsed.data.id)
+    .maybeSingle();
+  if (!appRow) return { ok: false, error: "طلب المعلم غير موجود." };
+
   const { error } = await admin
     .from("teacher_applications")
     .update({
       status: parsed.data.status,
       review_notes: parsed.data.reviewNotes || null,
+      rejection_reason:
+        parsed.data.status === "rejected"
+          ? parsed.data.reviewNotes || null
+          : null,
       reviewed_by: auth.ctx.realUser.userId,
     })
     .eq("id", parsed.data.id);
 
   if (error) return { ok: false, error: "تعذر تحديث حالة الطلب." };
+
+  // SECURITY: Teacher permissions are granted ONLY upon explicit admin approval.
+  if (parsed.data.status === "approved" && appRow.user_id) {
+    const { data: teacherRole } = await admin
+      .from("roles")
+      .select("id")
+      .eq("slug", "teacher")
+      .maybeSingle();
+
+    const slugBase = `teacher-${appRow.user_id.slice(0, 8)}`;
+    await admin
+      .from("profiles")
+      .update({
+        is_teacher: true,
+        ...(teacherRole?.id ? { role_id: teacherRole.id } : {}),
+        teacher_slug: slugBase,
+        qualifications_ar: appRow.qualifications_ar || appRow.specialties_ar,
+        qualifications_en: appRow.qualifications_en || null,
+        ijazah_ar: appRow.ijazah_ar || null,
+        ijazah_en: appRow.ijazah_en || null,
+        experience_years: appRow.experience_years ?? null,
+        experience_ar: appRow.experience_ar || null,
+        experience_en: appRow.experience_en || null,
+        riwayat: appRow.riwayat ?? [],
+        languages: appRow.languages ?? [],
+        bio_ar: appRow.bio_ar || null,
+      })
+      .eq("id", appRow.user_id);
+  } else if (parsed.data.status === "rejected" && appRow.user_id) {
+    await admin
+      .from("profiles")
+      .update({ is_teacher: false, teacher_public_visible: false })
+      .eq("id", appRow.user_id);
+  }
+
   await writeAuditLog({
     actorId: auth.ctx.realUser.userId,
     impersonatorId: auth.ctx.isImpersonating ? auth.ctx.realUser.userId : null,
     action: "review_teacher_application",
     entityType: "teacher_applications",
     entityId: parsed.data.id,
+    beforeData: { status: appRow.status },
     afterData: parsed.data,
   });
   revalidateAllExtensions();
+  revalidatePath("/teachers");
+  revalidatePath("/dashboard");
   return { ok: true, data: undefined, message: "تم تحديث حالة طلب المعلم." };
+}
+
+export async function getTeacherCvSignedUrlAction(
+  rawId: unknown
+): Promise<ActionResult<{ url: string }>> {
+  const auth = await assertActionPermission("users.manage");
+  if (!auth.ok) return { ok: false, error: auth.error };
+  const idParsed = z.string().uuid().safeParse(rawId);
+  if (!idParsed.success) return { ok: false, error: "معرّف غير صالح." };
+
+  const admin = createSupabaseAdminClient();
+  const { data: appRow } = await admin
+    .from("teacher_applications")
+    .select("cv_storage_path")
+    .eq("id", idParsed.data)
+    .maybeSingle();
+
+  if (!appRow?.cv_storage_path) {
+    return { ok: false, error: "لا توجد سيرة ذاتية مرفقة بهذا الطلب." };
+  }
+
+  const { data: signed, error } = await admin.storage
+    .from("teacher-cvs")
+    .createSignedUrl(appRow.cv_storage_path, 300);
+  if (error || !signed?.signedUrl) {
+    return { ok: false, error: "تعذر إنشاء رابط تحميل السيرة الذاتية." };
+  }
+  return {
+    ok: true,
+    data: { url: signed.signedUrl },
+    message: "تم إنشاء رابط مؤقت لعرض السيرة الذاتية.",
+  };
 }
 
 export async function deleteTeacherApplicationAction(

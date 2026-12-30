@@ -3,8 +3,13 @@ import { getPublicEnv } from "@/config/env";
 import { isDatabaseEnvReady } from "@/config/public-env";
 import {
   DEFAULT_SITE_CONFIG,
+  DEFAULT_SITE_IMAGES,
   type ColorPreset,
+  type CustomColorsConfig,
+  type FooterConfig,
+  type NavConfigItem,
   type SiteConfig,
+  type SiteImagesConfig,
   type SocialLinks,
 } from "@/config/site";
 import { mergeVisibilityRegistry } from "@/config/visibility";
@@ -64,10 +69,81 @@ async function fetchSiteConfigUncached(): Promise<SiteConfig> {
       ? (data.feature_toggles as Record<string, unknown>)
       : {};
 
+  const rawNav = Array.isArray(data.nav_config) ? data.nav_config : [];
+  const navConfig: NavConfigItem[] = rawNav
+    .map((item, idx): NavConfigItem | null => {
+      if (typeof item !== "object" || item === null) return null;
+      const o = item as Record<string, unknown>;
+      const href = typeof o.href === "string" ? o.href.trim() : "";
+      const labelAr = typeof o.labelAr === "string" ? o.labelAr.trim() : "";
+      if (!href || !labelAr) return null;
+      return {
+        id: typeof o.id === "string" && o.id ? o.id : `nav-${idx}`,
+        href,
+        labelAr,
+        labelEn: typeof o.labelEn === "string" ? o.labelEn.trim() : undefined,
+        sortOrder: typeof o.sortOrder === "number" ? o.sortOrder : idx,
+        hidden: o.hidden === true,
+      };
+    })
+    .filter((x): x is NavConfigItem => x !== null)
+    .sort((a, b) => a.sortOrder - b.sortOrder);
+
+  const footerConfig: FooterConfig =
+    typeof data.footer_config === "object" &&
+    data.footer_config !== null &&
+    !Array.isArray(data.footer_config)
+      ? (data.footer_config as FooterConfig)
+      : {};
+
+  const rawImages =
+    typeof data.site_images === "object" &&
+    data.site_images !== null &&
+    !Array.isArray(data.site_images)
+      ? (data.site_images as Record<string, unknown>)
+      : {};
+  const siteImages: SiteImagesConfig = {
+    heroImage:
+      typeof rawImages.heroImage === "string" && rawImages.heroImage.trim()
+        ? rawImages.heroImage.trim()
+        : DEFAULT_SITE_IMAGES.heroImage,
+    aboutImage:
+      typeof rawImages.aboutImage === "string" && rawImages.aboutImage.trim()
+        ? rawImages.aboutImage.trim()
+        : DEFAULT_SITE_IMAGES.aboutImage,
+    nonArabImage:
+      typeof rawImages.nonArabImage === "string" &&
+      rawImages.nonArabImage.trim()
+        ? rawImages.nonArabImage.trim()
+        : DEFAULT_SITE_IMAGES.nonArabImage,
+    domeImage:
+      typeof rawImages.domeImage === "string" && rawImages.domeImage.trim()
+        ? rawImages.domeImage.trim()
+        : DEFAULT_SITE_IMAGES.domeImage,
+    ogImage:
+      typeof rawImages.ogImage === "string" && rawImages.ogImage.trim()
+        ? rawImages.ogImage.trim()
+        : DEFAULT_SITE_IMAGES.ogImage,
+  };
+
+  const customColors: CustomColorsConfig =
+    typeof data.custom_colors === "object" &&
+    data.custom_colors !== null &&
+    !Array.isArray(data.custom_colors)
+      ? (data.custom_colors as CustomColorsConfig)
+      : {};
+
+  const supportedLocales = Array.isArray(data.supported_locales)
+    ? data.supported_locales.filter(
+        (x): x is string => typeof x === "string" && x.length > 0
+      )
+    : ["ar", "en"];
+
   return {
     platformNameAr: data.platform_name_ar || DEFAULT_SITE_CONFIG.platformNameAr,
     platformNameEn: data.platform_name_en || DEFAULT_SITE_CONFIG.platformNameEn,
     taglineAr: data.tagline_ar || DEFAULT_SITE_CONFIG.taglineAr,
+    taglineEn: data.tagline_en || DEFAULT_SITE_CONFIG.taglineEn,
     logoLightUrl: buildPublicAssetUrl(
       pubEnv.NEXT_PUBLIC_SUPABASE_URL,
       data.logo_light_path
@@ -87,6 +163,12 @@ async function fetchSiteConfigUncached(): Promise<SiteConfig> {
     contactEmail: data.contact_email?.trim() || null,
     contactPhone: data.contact_phone?.trim() || null,
     defaultLocale: data.default_locale === "en" ? "en" : "ar",
+    supportedLocales:
+      supportedLocales.length > 0 ? supportedLocales : ["ar", "en"],
+    navConfig,
+    footerConfig,
+    siteImages,
+    customColors,
     numeralStyle: data.numeral_style === "western" ? "western" : "arabic_indic",
     googleOAuthEnabled: toggles.google_oauth === true,
     publicMushafEnabled: toggles.public_mushaf !== false,

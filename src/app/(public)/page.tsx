@@ -1,8 +1,16 @@
 import nextDynamic from "next/dynamic";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getTranslations } from "next-intl/server";
-import { BookOpen, BookOpenCheck, CheckCircle2, Sparkles } from "lucide-react";
+import { getLocale, getTranslations } from "next-intl/server";
+import {
+  Award,
+  BookOpen,
+  BookOpenCheck,
+  CheckCircle2,
+  Globe2,
+  Sparkles,
+} from "lucide-react";
+import { pickLocalized, resolveLocale } from "@/i18n/config";
 import {
   CountUpStat,
   SacredAccordion,
@@ -15,7 +23,7 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { GoldHairline } from "@/components/shared/gold-hairline";
 import { getHomeSectionsGridItems } from "@/config/sections-nav";
 import { getPublicEnv } from "@/config/public-env";
-import { isVisibilityEnabled } from "@/config/site";
+import { DEFAULT_SITE_IMAGES, isVisibilityEnabled } from "@/config/site";
 import { HomeHero } from "@/features/home/home-hero";
 import { HomeSectionsGrid } from "@/features/home/home-sections-grid";
 import { LiveMushafPreview } from "@/features/home/live-mushaf-preview";
@@ -40,7 +48,9 @@ export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const [
+    rawLocale,
     t,
+    tBrand,
     siteConfig,
     tracks,
     homeContent,
@@ -49,7 +59,9 @@ export default async function HomePage() {
     platformMetrics,
     authCtx,
   ] = await Promise.all([
+    getLocale(),
     getTranslations("home"),
+    getTranslations("brand"),
     getSiteConfig(),
     getPublishedTracks(),
     getPublicHomeContent(),
@@ -58,6 +70,12 @@ export default async function HomePage() {
     getPublicPlatformMetrics(),
     getAuthSessionContext(),
   ]);
+  const locale = resolveLocale(rawLocale);
+  const displayName = pickLocalized(
+    locale,
+    siteConfig.platformNameAr,
+    siteConfig.platformNameEn
+  );
 
   const homeSectionCards = getHomeSectionsGridItems(
     siteConfig,
@@ -105,7 +123,7 @@ export default async function HomePage() {
   return (
     <div className="relative overflow-x-clip">
       <HomeHero
-        platformNameAr={siteConfig.platformNameAr}
+        platformNameAr={displayName}
         eyebrow={t("eyebrow")}
         headline={t("headline")}
         subtitle={t("subtitle")}
@@ -113,6 +131,11 @@ export default async function HomePage() {
         primaryLabel={primaryCtaLabel}
         secondaryHref={showMushaf ? "/mushaf" : null}
         secondaryLabel={t("secondaryCta")}
+        heroImageUrl={
+          siteConfig.siteImages?.heroImage ?? DEFAULT_SITE_IMAGES.heroImage
+        }
+        experienceBadge={tBrand("experienceStatement")}
+        nonArabBadge={tBrand("nonArabStatement")}
       />
 
       {/* Verified DB-Backed Platform Metrics Strip (hidden when zero or below minimum) */}
@@ -156,20 +179,77 @@ export default async function HomePage() {
       {/* Platform Sections Directory Grid (respects visibility flags & user auth) */}
       <HomeSectionsGrid items={homeSectionCards} />
 
-      {/* About Platform (Editable from CMS) */}
+      {/* About Platform Summary + Non-Arab Students Block (Editable from CMS) */}
       {showAbout && (
-        <section className="mx-auto max-w-5xl px-4 py-14 sm:px-6 lg:px-8">
+        <section className="mx-auto max-w-6xl space-y-6 px-4 py-14 sm:px-6 lg:px-8">
           <SacredReveal>
-            <div className="sacred-card rounded-3xl border border-[var(--border-gold)] bg-[var(--bg-elevated)] p-8 text-center sm:p-10">
-              <p className="text-xs font-semibold text-[var(--accent-gold)]">
-                {sections.about?.eyebrowAr || t("aboutFallbackEyebrow")}
-              </p>
-              <h2 className="font-display mt-2 text-2xl font-bold text-[var(--text-primary)] sm:text-3xl">
-                {sections.about?.titleAr || t("aboutFallbackTitle")}
-              </h2>
-              <p className="mx-auto mt-4 max-w-3xl text-sm leading-loose text-[var(--text-secondary)] sm:text-base">
-                {sections.about?.bodyAr || t("aboutFallbackBody")}
-              </p>
+            <div className="sacred-card grid overflow-hidden rounded-3xl border border-[var(--border-gold)] bg-[var(--bg-elevated)] md:grid-cols-[1.25fr_1fr]">
+              <div className="flex flex-col justify-center space-y-4 p-7 sm:p-10">
+                <p className="inline-flex w-fit items-center gap-1.5 rounded-full border border-[var(--border-gold)] bg-[var(--bg-secondary)] px-3 py-1 text-xs font-semibold text-[var(--accent-gold)]">
+                  <Award className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{tBrand("experienceStatement")}</span>
+                </p>
+                <h2 className="font-display text-2xl font-bold text-[var(--text-primary)] sm:text-3xl">
+                  {sections.about?.titleAr || t("aboutFallbackTitle")}
+                </h2>
+                <p className="text-sm leading-loose text-[var(--text-secondary)] sm:text-base">
+                  {sections.about?.bodyAr || t("aboutFallbackBody")}
+                </p>
+                <div className="flex flex-wrap gap-3 pt-1">
+                  {isVisibilityEnabled(siteConfig, "page_about") && (
+                    <Link
+                      href="/about"
+                      className="inline-flex min-h-[44px] items-center rounded-full bg-[var(--accent-primary)] px-6 text-xs font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90 sm:text-sm"
+                    >
+                      {sections.about?.eyebrowAr || t("aboutFallbackEyebrow")}
+                    </Link>
+                  )}
+                  <Link
+                    href="/contact"
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[var(--border-gold)] bg-[var(--bg-primary)] px-5 text-xs font-semibold text-[var(--text-primary)] sm:text-sm"
+                  >
+                    <Globe2
+                      className="h-4 w-4 text-[var(--accent-gold)]"
+                      aria-hidden="true"
+                    />
+                    <span>{tBrand("nonArabCta")}</span>
+                  </Link>
+                </div>
+              </div>
+              <div className="relative min-h-[240px]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={
+                    siteConfig.siteImages?.aboutImage ||
+                    DEFAULT_SITE_IMAGES.aboutImage
+                  }
+                  alt={displayName}
+                  className="h-full w-full object-cover"
+                />
+              </div>
+            </div>
+          </SacredReveal>
+
+          <SacredReveal delay={0.06}>
+            <div className="sacred-card flex flex-col items-start justify-between gap-5 rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-secondary)] p-7 sm:flex-row sm:items-center sm:p-9">
+              <div className="max-w-2xl space-y-2">
+                <p className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--accent-gold)]">
+                  <Globe2 className="h-4 w-4" aria-hidden="true" />
+                  <span>{tBrand("nonArabStatement")}</span>
+                </p>
+                <h3 className="font-display text-xl font-bold text-[var(--text-primary)] sm:text-2xl">
+                  {tBrand("nonArabSectionTitle")}
+                </h3>
+                <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
+                  {tBrand("nonArabSectionBody")}
+                </p>
+              </div>
+              <Link
+                href="/contact"
+                className="inline-flex min-h-[44px] shrink-0 items-center rounded-full border border-[var(--border-gold)] bg-[var(--bg-elevated)] px-6 text-sm font-semibold text-[var(--text-primary)] hover:border-[var(--gold)]"
+              >
+                {tBrand("nonArabCta")}
+              </Link>
             </div>
           </SacredReveal>
         </section>
@@ -253,6 +333,7 @@ export default async function HomePage() {
                 <p
                   dir="rtl"
                   lang="ar"
+                  translate="no"
                   className="quran-text text-xl leading-[2.1] text-[var(--text-primary)] sm:text-2xl"
                 >
                   {dailyReflection.textUthmani}

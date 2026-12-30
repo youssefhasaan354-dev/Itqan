@@ -237,7 +237,10 @@ export function CompareQiraatPanel({
                     {formatDigits(hafsAyahNumber, numeralStyle)}
                   </span>
                 </div>
-                <p className="quran-text text-xl leading-[2.2] text-[var(--text-primary)]">
+                <p
+                  translate="no"
+                  className="quran-text text-xl leading-[2.2] text-[var(--text-primary)]"
+                >
                   {hafsText || "جارٍ جلب نص حفص..."}
                 </p>
               </div>
@@ -343,7 +346,10 @@ export function CompareQiraatPanel({
               className="space-y-1.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-3.5"
             >
               {q.ayahWord && (
-                <p className="quran-text text-base font-bold text-[var(--accent-gold)]">
+                <p
+                  translate="no"
+                  className="quran-text text-base font-bold text-[var(--accent-gold)]"
+                >
                   {q.ayahWord}
                 </p>
               )}

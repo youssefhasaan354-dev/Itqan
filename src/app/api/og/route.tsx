@@ -22,7 +22,13 @@ async function fetchAsDataUri(url: string): Promise<string | null> {
 
 export async function GET() {
   const siteConfig = await getSiteConfig();
-  const logoSrc = siteConfig.logoLightUrl ?? siteConfig.logoDarkUrl;
+  const customLogoSrc =
+    siteConfig.logoLightUrl &&
+    siteConfig.logoLightUrl !== "/brand/logo-navbar.png" &&
+    siteConfig.logoLightUrl !== "/brand/logo-emblem.png"
+      ? siteConfig.logoLightUrl
+      : null;
+  const logoSrc = customLogoSrc ?? "/brand/logo.png";
 
   const embeddedLogo = logoSrc
     ? logoSrc.startsWith("/")

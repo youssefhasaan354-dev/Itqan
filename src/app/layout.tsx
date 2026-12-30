@@ -21,6 +21,7 @@ import {
   isPreviewDeployEnv,
 } from "@/config/public-env";
 import { DEFAULT_SITE_CONFIG, isVisibilityEnabled } from "@/config/site";
+import { LOCALE_META, pickLocalized, resolveLocale } from "@/i18n/config";
 import { canAccessAdminArea, getAuthSessionContext } from "@/lib/auth/session";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getSiteConfig } from "@/lib/supabase/site-settings";
@@ -108,14 +109,25 @@ const uthmaniHafs = localFont({
 });
 
 export async function generateMetadata(): Promise<Metadata> {
+  const locale = resolveLocale(await getLocale());
   const envReady = isDatabaseEnvReady();
   const isPreview = isPreviewDeployEnv();
   const siteConfig = envReady ? await getSiteConfig() : DEFAULT_SITE_CONFIG;
   const appUrl = getPublicEnv().NEXT_PUBLIC_APP_URL;
-  const ogVersion = encodeURIComponent(
-    `${siteConfig.platformNameAr}:${siteConfig.logoLightUrl ?? "text"}`
+  const displayName = pickLocalized(
+    locale,
+    siteConfig.platformNameAr,
+    siteConfig.platformNameEn
   );
-  const fullHomeTitle = `${siteConfig.platformNameAr} — ${siteConfig.taglineAr}`;
+  const displayTagline = pickLocalized(
+    locale,
+    siteConfig.taglineAr,
+    siteConfig.taglineEn
+  );
+  const ogVersion = encodeURIComponent(
+    `${displayName}:${siteConfig.logoLightUrl ?? "default"}:${siteConfig.siteImages?.ogImage ?? "og"}`
+  );
+  const fullHomeTitle = `${displayName} — ${displayTagline}`;
 
   return {
     metadataBase: new URL(appUrl),
@@ -123,19 +135,23 @@ export async function generateMetadata(): Promise<Metadata> {
       !envReady || isPreview ? { index: false, follow: false } : undefined,
     title: {
       default: fullHomeTitle,
-      template: `%s | ${siteConfig.platformNameAr}`,
+      template: `%s | ${displayName}`,
     },
-    description: `${siteConfig.taglineAr} — ${siteConfig.platformNameEn}`,
+    description: `${displayTagline} — ${siteConfig.platformNameEn}`,
     openGraph: {
       title: fullHomeTitle,
-      description: siteConfig.taglineAr,
-      siteName: siteConfig.platformNameAr,
+      description: displayTagline,
+      siteName: displayName,
+      locale: locale === "en" ? "en_US" : "ar_EG",
       images: [
         {
           url: `/api/og?v=${ogVersion}`,
           width: 1200,
           height: 630,
-          alt: `شعار ${siteConfig.platformNameAr}`,
+          alt:
+            locale === "en"
+              ? `${displayName} logo`
+              : `شعار ${siteConfig.platformNameAr}`,
         },
       ],
     },
@@ -165,12 +181,35 @@ export default async function RootLayout({
 }: Readonly<{
   children: ReactNode;
 }>) {
-  const locale = await getLocale();
+  const locale = resolveLocale(await getLocale());
+  const localeMeta = LOCALE_META[locale];
   const messages = await getMessages();
   const tCommon = await getTranslations("common");
   const tNav = await getTranslations("nav");
   const envReady = isDatabaseEnvReady();
   const siteConfig = envReady ? await getSiteConfig() : DEFAULT_SITE_CONFIG;
+
+  // Validate optional admin hex color overrides strictly (no CSS injection)
+  const hexRe = /^#[0-9a-fA-F]{6}$/;
+  const customStyleVars: Record<string, string> = {};
+  if (
+    siteConfig.customColors?.primaryNavy &&
+    hexRe.test(siteConfig.customColors.primaryNavy)
+  ) {
+    customStyleVars["--navy"] = siteConfig.customColors.primaryNavy;
+  }
+  if (
+    siteConfig.customColors?.accentGold &&
+    hexRe.test(siteConfig.customColors.accentGold)
+  ) {
+    customStyleVars["--gold"] = siteConfig.customColors.accentGold;
+  }
+  if (
+    siteConfig.customColors?.accentGoldText &&
+    hexRe.test(siteConfig.customColors.accentGoldText)
+  ) {
+    customStyleVars["--gold-deep"] = siteConfig.customColors.accentGoldText;
+  }
 
   const authCtx = envReady ? await getAuthSessionContext() : null;
   const isAuthenticated = Boolean(authCtx);
@@ -208,7 +247,7 @@ export default async function RootLayout({
     if (isVisibilityEnabled(siteConfig, "page_mushaf")) {
       mobileNavItems.push({
         href: "/mushaf",
-        label: "المصحف",
+        label: tNav("mushaf"),
         icon: "mushaf",
       });
     }
@@ -218,13 +257,13 @@ export default async function RootLayout({
     ) {
       mobileNavItems.push({
         href: "/dashboard",
-        label: "لوحتي",
+        label: tNav("dashboard"),
         icon: "dashboard",
       });
     } else if (isVisibilityEnabled(siteConfig, "page_auth")) {
       mobileNavItems.push({
         href: "/login",
-        label: "دخول",
+        label: tNav("login"),
         icon: "login",
       });
     }
@@ -232,8 +271,9 @@ export default async function RootLayout({
 
   return (
     <html
-      lang={locale}
-      dir={locale === "ar" ? "rtl" : "ltr"}
+      lang={localeMeta.htmlLang}
+      dir={localeMeta.dir}
+      style={customStyleVars as React.CSSProperties}
       suppressHydrationWarning
       className={`${tajawal.variable} ${amiri.variable} ${uthmaniHafs.variable}`}
     >

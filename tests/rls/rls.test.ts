@@ -5427,4 +5427,70 @@ describe("Supabase RLS Security Suite", () => {
       }
     }
   });
+
+  it("0057: pending teacher application is readable only by owner/admin and cannot self-approve or escalate role", async () => {
+    const { data: appRow, error: insErr } = await adminService
+      .from("teacher_applications")
+      .insert({
+        user_id: studentA.id,
+        full_name: "Pending Teacher RLS Test",
+        email: studentA.email,
+        specialties_ar: "تجويد",
+        qualifications_ar: "إجازة اختبار",
+        bio_ar: "طلب اختبار أمان",
+        status: "pending",
+      })
+      .select("id")
+      .single();
+    expect(insErr).toBeNull();
+    expect(appRow?.id).toBeTruthy();
+
+    try {
+      // Owner (studentA) can read ONLY own application status
+      const { data: ownRead } = await studentA.client
+        .from("teacher_applications")
+        .select("id, status")
+        .eq("id", appRow!.id);
+      expect(ownRead?.length).toBe(1);
+      expect(ownRead?.[0]?.status).toBe("pending");
+
+      // Another student (studentB) CANNOT read studentA's application
+      const { data: crossRead } = await studentB.client
+        .from("teacher_applications")
+        .select("id")
+        .eq("id", appRow!.id);
+      expect(crossRead?.length ?? 0).toBe(0);
+
+      // Applicant CANNOT self-approve their own teacher_applications row
+      await studentA.client
+        .from("teacher_applications")
+        .update({ status: "approved" })
+        .eq("id", appRow!.id);
+      const { data: stillPending } = await adminService
+        .from("teacher_applications")
+        .select("status")
+        .eq("id", appRow!.id)
+        .single();
+      expect(stillPending?.status).toBe("pending");
+
+      // Applicant CANNOT self-escalate profiles.is_teacher = true
+      await studentA.client
+        .from("profiles")
+        .update({ is_teacher: true })
+        .eq("id", studentA.id);
+      const { data: prof } = await adminService
+        .from("profiles")
+        .select("is_teacher")
+        .eq("id", studentA.id)
+        .single();
+      expect(prof?.is_teacher).toBe(false);
+    } finally {
+      if (appRow?.id) {
+        await adminService
+          .from("teacher_applications")
+          .delete()
+          .eq("id", appRow.id);
+      }
+    }
+  });
 });

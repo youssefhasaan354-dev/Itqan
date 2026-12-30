@@ -497,7 +497,10 @@ export function MushafStudySheet({
                     <ul className="divide-y divide-[var(--border-subtle)]">
                       {item.w.map((wm, wi) => (
                         <li key={`${wm.word}-${wi}`} className="py-1.5">
-                          <span className="quran-text ml-2 text-base font-bold text-[var(--accent-gold)]">
+                          <span
+                            translate="no"
+                            className="quran-text ml-2 text-base font-bold text-[var(--accent-gold)]"
+                          >
                             {wm.word}:
                           </span>
                           <span className="text-xs leading-relaxed text-[var(--text-primary)]">
@@ -556,6 +559,7 @@ export function MushafStudySheet({
               ? { fontFamily: `'${ayahFontFamily}', serif` }
               : undefined
           }
+          translate="no"
           className={`${ayahFontFamily ? "" : "quran-text"} text-lg leading-[2.05] text-[var(--text-primary)]`}
         >
           {ayah.textUthmani}
@@ -801,7 +805,10 @@ export function MushafStudySheet({
                           }
                           className="inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 hover:border-[var(--border-gold)]"
                         >
-                          <span className="quran-text text-sm text-[var(--text-primary)]">
+                          <span
+                            translate="no"
+                            className="quran-text text-sm text-[var(--text-primary)]"
+                          >
                             {w.wordText}
                           </span>
                           {w.rootAr && (
@@ -905,7 +912,10 @@ export function MushafStudySheet({
                     className="space-y-1.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-3.5"
                   >
                     {q.ayahWord && (
-                      <p className="quran-text text-lg font-bold text-[var(--accent-gold)]">
+                      <p
+                        translate="no"
+                        className="quran-text text-lg font-bold text-[var(--accent-gold)]"
+                      >
                         {q.ayahWord}
                       </p>
                     )}

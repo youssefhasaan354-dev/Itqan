@@ -5,6 +5,7 @@ import { motion, useScroll, useTransform } from "framer-motion";
 import { useRef } from "react";
 import { useMotionSettings } from "@/components/providers/motion-provider";
 import { MagneticButton } from "@/components/motion/sacred-motion";
+import { Award, Globe2 } from "lucide-react";
 import { GeometricPattern } from "@/components/shared/geometric-pattern";
 
 interface HomeHeroProps {
@@ -16,11 +17,15 @@ interface HomeHeroProps {
   primaryLabel: string;
   secondaryHref: string | null;
   secondaryLabel: string;
+  heroImageUrl?: string | null;
+  experienceBadge?: string;
+  nonArabBadge?: string;
 }
 
 /**
  * Sacred editorial hero:
  * - Splits brand/headline ONLY by words (never characters, zero letter-spacing overrides)
+ * - Optional admin-replaceable architectural backdrop with crisp WCAG AA scrim
  * - Slow scrubbed parallax on geometric backdrop (`transform` only, desktop full motion)
  * - Magnetic desktop primary CTAs
  */
@@ -33,6 +38,9 @@ export function HomeHero({
   primaryLabel,
   secondaryHref,
   secondaryLabel,
+  heroImageUrl = "/images/hero-mosque.webp",
+  experienceBadge,
+  nonArabBadge,
 }: HomeHeroProps) {
   const heroRef = useRef<HTMLElement>(null);
   const { effectiveMotion } = useMotionSettings();
@@ -50,8 +58,24 @@ export function HomeHero({
   return (
     <section
       ref={heroRef}
-      className="relative mx-auto flex min-h-[72dvh] max-w-7xl flex-col items-center justify-center overflow-hidden px-4 py-20 text-center sm:px-6 lg:px-8"
+      className="relative flex min-h-[74dvh] w-full flex-col items-center justify-center overflow-hidden border-b border-[var(--border-subtle)] px-4 py-20 text-center sm:px-6 lg:px-8"
     >
+      {/* Admin-replaceable architectural photo with WCAG AA light/dark scrim */}
+      {heroImageUrl && (
+        <div
+          className="pointer-events-none absolute inset-0"
+          aria-hidden="true"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={heroImageUrl}
+            alt=""
+            className="h-full w-full object-cover opacity-22 dark:opacity-18"
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-[var(--bg-primary)]/90 via-[var(--bg-primary)]/78 to-[var(--bg-primary)]" />
+        </div>
+      )}
+
       {/* Layered geometric parallax backdrop */}
       <motion.div
         aria-hidden="true"
@@ -68,7 +92,7 @@ export function HomeHero({
       <div className="relative z-10 mx-auto w-full max-w-4xl space-y-6">
         <div className="inline-flex flex-wrap items-center justify-center gap-2 rounded-full border border-[var(--border-gold)] bg-[var(--bg-elevated)]/90 px-4 py-1.5 text-xs font-medium text-[var(--accent-gold)] shadow-xs">
           <span aria-hidden="true">۞</span>
-          <span className="inline-flex gap-1.5">
+          <span className="inline-flex items-baseline gap-1">
             {brandWords.map((word, idx) => (
               <span
                 key={`${word}-${idx}`}
@@ -77,7 +101,7 @@ export function HomeHero({
                     ? { animationDelay: `${idx * 70}ms` }
                     : undefined
                 }
-                className="sacred-word-rise inline-block font-bold"
+                className="sacred-word-rise inline-block font-bold whitespace-nowrap"
               >
                 {word}
               </span>
@@ -108,6 +132,29 @@ export function HomeHero({
         <p className="mx-auto max-w-2xl text-base leading-relaxed text-[var(--text-secondary)] sm:text-lg">
           {subtitle}
         </p>
+
+        {(experienceBadge || nonArabBadge) && (
+          <div className="flex flex-wrap items-center justify-center gap-2.5 text-xs font-semibold">
+            {experienceBadge && (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-gold)] bg-[var(--bg-elevated)]/95 px-4 py-1.5 text-[var(--text-primary)] shadow-xs">
+                <Award
+                  className="h-3.5 w-3.5 text-[var(--accent-gold)]"
+                  aria-hidden="true"
+                />
+                <span>{experienceBadge}</span>
+              </span>
+            )}
+            {nonArabBadge && (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/95 px-4 py-1.5 text-[var(--text-secondary)] shadow-xs">
+                <Globe2
+                  className="h-3.5 w-3.5 text-[var(--accent-gold)]"
+                  aria-hidden="true"
+                />
+                <span>{nonArabBadge}</span>
+              </span>
+            )}
+          </div>
+        )}
 
         <div className="flex flex-wrap items-center justify-center gap-4 pt-3">
           {primaryHref && (

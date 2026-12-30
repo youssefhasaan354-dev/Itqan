@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Award, CheckCircle2, ShieldAlert, XCircle } from "lucide-react";
+import { BrandLogo } from "@/components/shared/brand-logo";
 import { ComingSoonScreen } from "@/components/shared/coming-soon-screen";
 import { isDatabaseEnvReady } from "@/config/public-env";
 import { DEFAULT_SITE_CONFIG, isVisibilityEnabled } from "@/config/site";
@@ -121,8 +122,11 @@ export default async function CertificateVerificationPage({
         </div>
       ) : (
         <div className="space-y-5 rounded-3xl border border-[var(--border-gold)] bg-[var(--bg-elevated)] p-8 shadow-sm">
+          <div className="flex justify-center">
+            <BrandLogo siteConfig={siteConfig} size="lg" />
+          </div>
           <Award
-            className="mx-auto h-12 w-12 text-[var(--accent-gold)]"
+            className="mx-auto h-10 w-10 text-[var(--accent-gold)]"
             aria-hidden="true"
           />
 

@@ -18,6 +18,13 @@ next-env.d.ts
 
 # Backups & Logs
 .backups/
+backups/
+*.sql
+*.sql.gz
+*.sql.gz.enc
+!supabase/migrations/*.sql
+!supabase/seed.sql
+!supabase/tests/*.sql
 playwright-report/
 test-results/
 *.log

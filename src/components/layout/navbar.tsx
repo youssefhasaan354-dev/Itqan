@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { Bell, User } from "lucide-react";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { BrandLogo } from "@/components/shared/brand-logo";
 import { PwaInstallButton } from "@/components/pwa/pwa-manager";
 import { getVisibleSectionGroups } from "@/config/sections-nav";
 import { isVisibilityEnabled, type SiteConfig } from "@/config/site";
+import { pickLocalized } from "@/i18n/config";
 import { formatDigits } from "@/lib/numerals";
 import { DesktopNavMenu } from "./desktop-nav-menu";
+import { LanguageSwitcher } from "./language-switcher";
 import {
   MobileNavDrawer,
   type MobileNavGroup,
@@ -29,8 +31,15 @@ export async function Navbar({
   unreadNotificationsCount = 0,
   envReady = true,
 }: NavbarProps) {
+  const locale = await getLocale();
   const t = await getTranslations("nav");
   const adminT = await getTranslations("admin");
+  const displayName = pickLocalized(
+    locale,
+    siteConfig.platformNameAr,
+    siteConfig.platformNameEn
+  );
+  const customNavLinks = (siteConfig.navConfig ?? []).filter((n) => !n.hidden);
 
   const showHome = envReady && isVisibilityEnabled(siteConfig, "page_home");
   const showCourses =
@@ -48,10 +57,52 @@ export async function Navbar({
     ? getVisibleSectionGroups(siteConfig, isAuthenticated)
     : [];
 
+  const GROUP_LABELS_EN: Record<string, string> = {
+    academy: "Academy",
+    mushaf: "Mushaf & Activities",
+    community: "Community",
+    workspace: "Workspace",
+  };
+  const LINK_LABELS_EN: Record<string, string> = {
+    "/courses": "Courses & Tracks",
+    "/admissions": "Admissions",
+    "/placement": "Placement Test",
+    "/teachers": "Teachers",
+    "/library": "Library",
+    "/ijazah": "Ijazah",
+    "/pricing": "Pricing",
+    "/mushaf": "Mushaf",
+    "/mushaf/downloads": "Offline Downloads",
+    "/events": "Events",
+    "/competitions": "Competitions",
+    "/kids": "Kids Corner",
+    "/prayer-times": "Prayer Times",
+    "/blog": "Blog",
+    "/faq": "FAQ",
+    "/about": "About",
+    "/contact": "Contact",
+    "/join-teacher": "Join as Teacher",
+    "/parent": "Parent Portal",
+    "/plan": "Memorisation Plan",
+    "/schedule": "Schedule",
+    "/assignments": "Assignments",
+    "/support": "Support",
+    "/surveys": "Surveys",
+    "/hifz": "Hifz & Review",
+    "/quran-sources": "Sources & Attribution",
+  };
+  const pickNavLabel = (href: string, ar: string) =>
+    locale === "en" ? (LINK_LABELS_EN[href] ?? ar) : ar;
+  const pickGroupLabel = (id: string, ar: string) =>
+    locale === "en" ? (GROUP_LABELS_EN[id] ?? ar) : ar;
+
   const mobileGroups: MobileNavGroup[] = sectionGroups.map((g) => ({
     id: g.id,
-    labelAr: g.labelAr,
-    links: g.links.map((l) => ({ href: l.href, label: l.labelAr })),
+    labelAr: pickGroupLabel(g.id, g.labelAr),
+    links: g.links.map((l) => ({
+      href: l.href,
+      label: pickNavLabel(l.href, l.labelAr),
+    })),
   }));
 
   const flatLinks: NavLinkItem[] = [];
@@ -67,19 +118,19 @@ export async function Navbar({
   }
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[var(--bg-primary)]/92 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[var(--bg-primary)]/95 shadow-[0_1px_12px_-6px_rgba(0,32,87,0.12)] backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6 lg:px-8">
         <Link
           href="/"
-          aria-label={`${siteConfig.platformNameAr} — ${t("home")}`}
-          className="flex items-center transition-opacity hover:opacity-85"
+          aria-label={`${displayName} — ${t("home")}`}
+          className="flex min-w-0 items-center transition-opacity hover:opacity-85"
         >
-          <BrandLogo siteConfig={siteConfig} />
+          <BrandLogo siteConfig={siteConfig} locale={locale} />
         </Link>
 
         {envReady && (
           <nav
-            aria-label="التنقل الرئيسي"
+            aria-label={t("home")}
             className="hidden items-center gap-1 lg:flex"
           >
             {showHome && (
@@ -90,13 +141,22 @@ export async function Navbar({
                 {t("home")}
               </Link>
             )}
+            {customNavLinks.map((item) => (
+              <Link
+                key={item.id}
+                href={item.href}
+                className="inline-flex min-h-[44px] items-center rounded-xl px-3 text-sm font-medium whitespace-nowrap text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-secondary)]/70 hover:text-[var(--accent-gold)]"
+              >
+                {pickLocalized(locale, item.labelAr, item.labelEn)}
+              </Link>
+            ))}
             <DesktopNavMenu
               groups={sectionGroups.map((g) => ({
                 id: g.id,
-                labelAr: g.labelAr,
+                labelAr: pickGroupLabel(g.id, g.labelAr),
                 links: g.links.map((l) => ({
                   href: l.href,
-                  labelAr: l.labelAr,
+                  labelAr: pickNavLabel(l.href, l.labelAr),
                   descriptionAr: l.descriptionAr,
                 })),
               }))}
@@ -109,8 +169,9 @@ export async function Navbar({
           </nav>
         )}
 
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
           {envReady && <PwaInstallButton compact />}
+          <LanguageSwitcher compact />
           <ThemeToggle />
           {envReady &&
             (isAuthenticated ? (
@@ -157,7 +218,7 @@ export async function Navbar({
               <>
                 <Link
                   href="/login"
-                  className="inline-flex h-11 items-center rounded-full border border-[var(--border-subtle)] px-3.5 text-sm font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-gold)]"
+                  className="hidden h-11 items-center rounded-full border border-[var(--border-subtle)] px-3.5 text-sm font-medium whitespace-nowrap text-[var(--text-primary)] transition-colors hover:border-[var(--border-gold)] sm:inline-flex"
                 >
                   {t("login")}
                 </Link>

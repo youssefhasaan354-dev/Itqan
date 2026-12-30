@@ -231,7 +231,10 @@ export default async function QuranSourcesPage() {
                 صفحة {formatDigits(1, siteConfig.numeralStyle)}
               </span>
             </div>
-            <p className="quran-text text-center text-2xl text-[var(--text-primary)] sm:text-3xl">
+            <p
+              translate="no"
+              className="quran-text text-center text-2xl text-[var(--text-primary)] sm:text-3xl"
+            >
               {fatihaAyahs.map((ayah) => (
                 <span key={ayah.verse_key} className="inline">
                   {ayah.text_uthmani}{" "}
@@ -260,7 +263,10 @@ export default async function QuranSourcesPage() {
                 صفحة {formatDigits(kursiAyah.page, siteConfig.numeralStyle)}
               </span>
             </div>
-            <p className="quran-text text-justify text-2xl text-[var(--text-primary)] sm:text-3xl">
+            <p
+              translate="no"
+              className="quran-text text-justify text-2xl text-[var(--text-primary)] sm:text-3xl"
+            >
               {kursiAyah.text_uthmani}{" "}
               <span
                 className="mx-1 inline-block text-[var(--accent-gold)]"

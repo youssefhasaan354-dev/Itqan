@@ -520,6 +520,7 @@ export function MushafPageSurface({
                           data-mushaf-line={slot.lineNumber}
                           data-mushaf-slot-kind="bismillah"
                           style={customFontStyle}
+                          translate="no"
                           className="quran-text py-0.5 text-center text-[22px] leading-[1.7] text-[var(--mushaf-page-text)]"
                         >
                           {slot.text}
@@ -540,6 +541,7 @@ export function MushafPageSurface({
                             ? { fontFamily: `'${perPageFontFamily}'` }
                             : customFontStyle
                         }
+                        translate="no"
                         className={`${
                           canUseV2Glyphs
                             ? "quran-v2-line text-[25px]"
@@ -821,6 +823,7 @@ export function MushafPageSurface({
                           {surahMeta.bismillahPre && bismillahText && (
                             <p
                               style={customFontStyle}
+                              translate="no"
                               className="quran-text text-center text-xl text-[var(--mushaf-page-text)]"
                             >
                               {bismillahText}
@@ -844,6 +847,7 @@ export function MushafPageSurface({
                       >
                         <p
                           style={customFontStyle}
+                          translate="no"
                           className={`quran-text leading-[2.25] text-[var(--mushaf-page-text)] ${fontStep.flowClass}`}
                         >
                           <span

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { BrandLogo } from "@/components/shared/brand-logo";
 import { ComingSoonScreen } from "@/components/shared/coming-soon-screen";
 import { GeometricPattern } from "@/components/shared/geometric-pattern";
 import { isSupabaseConfigured } from "@/config/env";
@@ -31,7 +32,8 @@ export default async function RegisterPage() {
   return (
     <section className="relative flex min-h-[72dvh] items-center justify-center overflow-hidden px-4 py-12">
       <GeometricPattern className="pointer-events-none absolute h-[460px] w-[460px] opacity-65" />
-      <div className="relative z-10 w-full">
+      <div className="relative z-10 flex w-full flex-col items-center gap-5">
+        <BrandLogo siteConfig={siteConfig} size="lg" />
         <RegisterForm supabaseReady={isSupabaseConfigured()} />
       </div>
     </section>
