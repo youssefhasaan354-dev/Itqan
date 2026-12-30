@@ -1,39 +1,23 @@
 import { describe, expect, it } from "vitest";
 import { resolveEffectiveMotion } from "@/lib/motion";
 
-describe("Prompt 2.5 — Motion Tier Resolution", () => {
-  it("prioritizes admin off and OS prefers-reduced-motion before reduced/full", () => {
+describe("Motion Tier Resolution — Always On Except OS prefers-reduced-motion", () => {
+  it("keeps motion full regardless of legacy admin/low-power flags and respects only OS prefers-reduced-motion", () => {
     expect(
       resolveEffectiveMotion({
         adminMotionLevel: "off",
         osReducedMotion: false,
-        lowPowerDevice: false,
+        lowPowerDevice: true,
       })
-    ).toBe("off");
-
-    expect(
-      resolveEffectiveMotion({
-        adminMotionLevel: "full",
-        osReducedMotion: true,
-        lowPowerDevice: false,
-      })
-    ).toBe("off");
+    ).toBe("full");
 
     expect(
       resolveEffectiveMotion({
         adminMotionLevel: "reduced",
         osReducedMotion: false,
-        lowPowerDevice: false,
-      })
-    ).toBe("reduced");
-
-    expect(
-      resolveEffectiveMotion({
-        adminMotionLevel: "full",
-        osReducedMotion: false,
         lowPowerDevice: true,
       })
-    ).toBe("reduced");
+    ).toBe("full");
 
     expect(
       resolveEffectiveMotion({
@@ -42,5 +26,13 @@ describe("Prompt 2.5 — Motion Tier Resolution", () => {
         lowPowerDevice: false,
       })
     ).toBe("full");
+
+    expect(
+      resolveEffectiveMotion({
+        adminMotionLevel: "full",
+        osReducedMotion: true,
+        lowPowerDevice: false,
+      })
+    ).toBe("reduced");
   });
 });

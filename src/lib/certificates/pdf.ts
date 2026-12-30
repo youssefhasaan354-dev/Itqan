@@ -88,15 +88,15 @@ export async function buildCertificateHtmlDocument(
   input: CertificatePdfInput
 ): Promise<string> {
   const regularFont = readLocalFileAsDataUri(
-    "public/fonts/ibm-plex-sans-arabic-400.woff2",
+    "public/fonts/tajawal-arabic-400.woff2",
     "font/woff2"
   );
   const boldFont = readLocalFileAsDataUri(
-    "public/fonts/ibm-plex-sans-arabic-700.woff2",
+    "public/fonts/tajawal-arabic-700.woff2",
     "font/woff2"
   );
   const kufiFont = readLocalFileAsDataUri(
-    "public/fonts/reem-kufi-700.woff2",
+    "public/fonts/amiri-arabic-700.woff2",
     "font/woff2"
   );
   const logoDataUri = readLocalFileAsDataUri(

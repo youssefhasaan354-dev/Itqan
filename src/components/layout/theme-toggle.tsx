@@ -30,7 +30,7 @@ export function ThemeToggle() {
       ) : (
         <Sun className="h-4 w-4 text-[var(--accent-gold)]" aria-hidden="true" />
       )}
-      <span>{label}</span>
+      <span className="hidden sm:inline">{label}</span>
     </button>
   );
 }

@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { ChevronDown, Menu, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { MotionToggle } from "./motion-toggle";
 
 export interface NavLinkItem {
   href: string;
@@ -75,7 +74,7 @@ export function MobileNavDrawer({
         <nav
           id="mobile-primary-nav"
           aria-label="التنقل على الجوال"
-          className="absolute inset-x-0 top-16 z-50 max-h-[calc(100dvh-5rem)] overflow-y-auto border-b border-[var(--border-gold)] bg-[var(--bg-elevated)]/98 px-4 py-4 shadow-lg backdrop-blur-md"
+          className="tab-fade-in absolute inset-x-0 top-16 z-50 max-h-[calc(100dvh-5rem)] overflow-y-auto border-b border-[var(--border-gold)] bg-[var(--bg-elevated)]/98 px-4 py-4 shadow-lg backdrop-blur-md"
         >
           <div className="space-y-2">
             {groups && groups.length > 0 ? (
@@ -158,10 +157,6 @@ export function MobileNavDrawer({
                   {item.label}
                 </Link>
               ))}
-
-            <div className="pt-1">
-              <MotionToggle />
-            </div>
 
             {registerHref && (
               <div className="pt-2">

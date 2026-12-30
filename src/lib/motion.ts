@@ -91,18 +91,17 @@ export function isLowPowerDevice(): boolean {
 }
 
 /**
- * Resolves effective client motion tier from admin site_settings override,
- * OS `prefers-reduced-motion`, and low-power/mobile hardware profile.
+ * Resolves effective client motion tier.
+ * Motion is ALWAYS full across desktop and touch devices; any legacy admin or
+ * localStorage "off/reduced" setting is ignored. Only the OS
+ * `prefers-reduced-motion: reduce` preference falls back to gentle fades.
  */
 export function resolveEffectiveMotion(params: {
-  adminMotionLevel: MotionLevel;
+  adminMotionLevel?: MotionLevel;
   osReducedMotion: boolean;
-  lowPowerDevice: boolean;
+  lowPowerDevice?: boolean;
 }): MotionLevel {
-  if (params.adminMotionLevel === "off" || params.osReducedMotion) {
-    return "off";
-  }
-  if (params.adminMotionLevel === "reduced" || params.lowPowerDevice) {
+  if (params.osReducedMotion) {
     return "reduced";
   }
   return "full";

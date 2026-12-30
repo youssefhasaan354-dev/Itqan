@@ -55,8 +55,9 @@ function readCatalogRiwayat(): RiwayaCatalogMeta[] {
  * While this server gate blocks every application route (`?riwaya=`), index card,
  * dropdown, saved `localStorage` choice, and `/mushaf/downloads` entry for unapproved
  * riwayat in production, static files already uploaded under the public `study-chunks`
- * bucket (`riwayat/<slug>/full.json`) and `public/fonts/riwayat/*` remain directly
- * downloadable by URL unless excluded from production storage or moved to a private bucket.
+ * bucket (`riwayat/<slug>/full.json`), `public/data/riwayat-layout/*.json`, and
+ * `public/fonts/riwayat/*` (including `kfgqpc/*`) remain directly downloadable by URL
+ * unless excluded from production storage or moved to a private bucket.
  */
 export async function getServerRiwayaAccess(): Promise<ServerRiwayaAccessResult> {
   const admin = createSupabaseAdminClient();

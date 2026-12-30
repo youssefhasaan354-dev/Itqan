@@ -13,7 +13,6 @@ import {
 import { MotionConfig } from "framer-motion";
 import type { MotionLevel } from "@/config/site";
 import {
-  isLowPowerDevice,
   isTouchDevice,
   prefersReducedMotion,
   resolveEffectiveMotion,
@@ -23,18 +22,14 @@ interface MotionContextValue {
   adminMotionLevel: MotionLevel;
   effectiveMotion: MotionLevel;
   isReaderOrAdmin: boolean;
-  userReducedMotion: boolean;
-  toggleUserReducedMotion: () => void;
 }
 
-const USER_REDUCED_MOTION_KEY = "athar-reduce-motion-v1";
+const LEGACY_REDUCED_MOTION_KEY = "athar-reduce-motion-v1";
 
 const MotionContext = createContext<MotionContextValue>({
   adminMotionLevel: "full",
-  effectiveMotion: "reduced",
+  effectiveMotion: "full",
   isReaderOrAdmin: false,
-  userReducedMotion: false,
-  toggleUserReducedMotion: () => {},
 });
 
 export function useMotionSettings() {
@@ -127,51 +122,23 @@ export function MotionProvider({
     pathname.startsWith("/admin");
 
   const [osReduced, setOsReduced] = useState(false);
-  const [lowPower, setLowPower] = useState(false);
   const [isTouch, setIsTouch] = useState(false);
-  const [userReducedMotion, setUserReducedMotion] = useState(false);
 
   useEffect(() => {
+    // Ignore and clear any legacy saved "off/reduced" motion preference.
     try {
-      const saved = localStorage.getItem(USER_REDUCED_MOTION_KEY);
-      if (saved === "1") {
-        setUserReducedMotion(true);
-      }
+      localStorage.removeItem(LEGACY_REDUCED_MOTION_KEY);
     } catch {
       // Ignore storage access restrictions cleanly
     }
 
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let batteryLow = false;
 
     const syncEnv = () => {
       setOsReduced(prefersReducedMotion());
-      setLowPower(isLowPowerDevice() || batteryLow);
       setIsTouch(isTouchDevice());
     };
     syncEnv();
-
-    const navWithBattery = navigator as Navigator & {
-      getBattery?: () => Promise<{
-        level: number;
-        charging: boolean;
-        addEventListener?: (t: string, cb: () => void) => void;
-      }>;
-    };
-    navWithBattery
-      .getBattery?.()
-      .then((bat) => {
-        const updateBat = () => {
-          batteryLow = !bat.charging && bat.level <= 0.2;
-          syncEnv();
-        };
-        updateBat();
-        bat.addEventListener?.("levelchange", updateBat);
-        bat.addEventListener?.("chargingchange", updateBat);
-      })
-      .catch(() => {
-        // Battery API unavailable or blocked
-      });
 
     mq.addEventListener("change", syncEnv);
     window.addEventListener("resize", syncEnv, { passive: true });
@@ -183,27 +150,12 @@ export function MotionProvider({
 
   const effectiveMotion = useMemo(
     () =>
-      userReducedMotion
-        ? ("off" as MotionLevel)
-        : resolveEffectiveMotion({
-            adminMotionLevel: motionLevel,
-            osReducedMotion: osReduced,
-            lowPowerDevice: lowPower,
-          }),
-    [motionLevel, osReduced, lowPower, userReducedMotion]
+      resolveEffectiveMotion({
+        adminMotionLevel: motionLevel,
+        osReducedMotion: osReduced,
+      }),
+    [motionLevel, osReduced]
   );
-
-  const toggleUserReducedMotion = () => {
-    setUserReducedMotion((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem(USER_REDUCED_MOTION_KEY, next ? "1" : "0");
-      } catch {
-        // Ignore storage errors cleanly
-      }
-      return next;
-    });
-  };
 
   // Mirror resolved motion level onto <html> so CSS utilities & tests stay consistent
   useEffect(() => {
@@ -276,20 +228,16 @@ export function MotionProvider({
 
   const contextValue = useMemo(
     () => ({
-      adminMotionLevel: motionLevel,
+      adminMotionLevel: "full" as MotionLevel,
       effectiveMotion,
       isReaderOrAdmin,
-      userReducedMotion,
-      toggleUserReducedMotion,
     }),
-    [motionLevel, effectiveMotion, isReaderOrAdmin, userReducedMotion]
+    [effectiveMotion, isReaderOrAdmin]
   );
 
   return (
     <MotionContext.Provider value={contextValue}>
-      <MotionConfig
-        reducedMotion={effectiveMotion === "off" ? "always" : "user"}
-      >
+      <MotionConfig reducedMotion="user">
         <GoldCursorGlow
           enabled={effectiveMotion === "full" && !isReaderOrAdmin && !isTouch}
         />

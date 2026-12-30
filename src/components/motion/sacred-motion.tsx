@@ -71,18 +71,27 @@ export function SacredReveal({
  */
 export function RouteTransitionShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const { effectiveMotion } = useMotionSettings();
+  const { effectiveMotion, isReaderOrAdmin } = useMotionSettings();
+  const hasMountedRef = useRef(false);
 
-  if (effectiveMotion === "off") {
+  useEffect(() => {
+    hasMountedRef.current = true;
+  }, []);
+
+  if (effectiveMotion === "off" || isReaderOrAdmin) {
     return <>{children}</>;
   }
 
   return (
     <motion.div
       key={pathname}
-      initial={false}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.22, ease: SACRED_EASE }}
+      initial={
+        hasMountedRef.current
+          ? { opacity: 0.72, y: effectiveMotion === "full" ? 6 : 0 }
+          : false
+      }
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.24, ease: SACRED_EASE }}
     >
       {children}
     </motion.div>

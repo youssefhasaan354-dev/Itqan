@@ -374,7 +374,7 @@ export function MushafPageSurface({
         }
       }}
       style={{ WebkitTouchCallout: "none", touchAction: "pan-y" }}
-      className={`group relative flex flex-col justify-between overflow-x-clip rounded-3xl border-2 border-[var(--border-gold)] p-3 shadow-md select-none sm:p-5 ${readerArticleThemeClass} ${turnAnimClass}`}
+      className={`group relative flex flex-col justify-between overflow-x-clip rounded-3xl border-2 p-3 shadow-md select-none sm:p-5 ${readerArticleThemeClass} ${turnAnimClass}`}
     >
       {/* RTL Edge Tap Zones (active on touch phones AND desktop): right = previous, left = next */}
       {readingMode === "page" && (
@@ -389,7 +389,7 @@ export function MushafPageSurface({
               if (isClickSuppressed()) return;
               onPrevPage();
             }}
-            className="absolute inset-y-11 right-0 z-20 flex w-[18%] max-w-[92px] min-w-[54px] items-center justify-start rounded-l-2xl pr-1 text-[var(--accent-gold)] opacity-0 transition-opacity group-hover:opacity-70 hover:bg-[var(--accent-gold)]/10 focus-visible:opacity-100 disabled:pointer-events-none"
+            className="absolute inset-y-11 right-0 z-20 flex w-[18%] max-w-[92px] min-w-[54px] items-center justify-start rounded-l-2xl pr-1 text-[var(--mushaf-page-marker)] opacity-0 transition-opacity group-hover:opacity-70 hover:bg-[var(--mushaf-page-highlight)] focus-visible:opacity-100 disabled:pointer-events-none"
           >
             <ChevronRight className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -404,7 +404,7 @@ export function MushafPageSurface({
               if (isClickSuppressed()) return;
               onNextPage();
             }}
-            className="absolute inset-y-11 left-0 z-20 flex w-[18%] max-w-[92px] min-w-[54px] items-center justify-end rounded-r-2xl pl-1 text-[var(--accent-gold)] opacity-0 transition-opacity group-hover:opacity-70 hover:bg-[var(--accent-gold)]/10 focus-visible:opacity-100 disabled:pointer-events-none"
+            className="absolute inset-y-11 left-0 z-20 flex w-[18%] max-w-[92px] min-w-[54px] items-center justify-end rounded-r-2xl pl-1 text-[var(--mushaf-page-marker)] opacity-0 transition-opacity group-hover:opacity-70 hover:bg-[var(--mushaf-page-highlight)] focus-visible:opacity-100 disabled:pointer-events-none"
           >
             <ChevronLeft className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -412,11 +412,11 @@ export function MushafPageSurface({
       )}
 
       {/* Top Running Header: Surah(s) & Juz */}
-      <div className="mb-2 flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-1.5 text-[11px] font-semibold text-[var(--text-muted)]">
-        <span className="truncate text-[var(--text-primary)]">
+      <div className="mb-2 flex items-center justify-between gap-2 border-b border-[var(--mushaf-page-line-rule)] pb-1.5 text-[11px] font-semibold text-[var(--mushaf-page-muted)]">
+        <span className="truncate text-[var(--mushaf-page-text)]">
           {pageSurahNames || "المصحف الشريف"}
         </span>
-        <span className="shrink-0 text-[var(--accent-gold)]">
+        <span className="shrink-0 text-[var(--mushaf-page-marker)]">
           الجزء {formatDigits(pageJuz, numeralStyle)}
         </span>
       </div>
@@ -476,15 +476,15 @@ export function MushafPageSurface({
                           key={`hdr-${pageNumber}-${slot.lineNumber}-${slot.surah.number}`}
                           data-mushaf-line={slot.lineNumber}
                           data-mushaf-slot-kind="surah_header"
-                          className="my-0.5 flex h-[38px] items-center justify-between rounded-xl border-2 border-[var(--border-gold)] bg-[var(--bg-secondary)] px-4"
+                          className="my-0.5 flex h-[38px] items-center justify-between rounded-xl border-2 border-[var(--mushaf-page-border)] bg-[var(--mushaf-page-surface-alt)] px-4"
                         >
-                          <span className="text-[11px] font-semibold text-[var(--accent-gold)]">
+                          <span className="text-[11px] font-semibold text-[var(--mushaf-page-marker)]">
                             {slot.surah.revelationPlace === "makkah"
                               ? "مكية"
                               : "مدنية"}
                           </span>
                           <div className="flex items-center gap-1.5">
-                            <h2 className="font-display text-lg leading-normal font-semibold text-[var(--text-primary)]">
+                            <h2 className="font-display text-lg leading-normal font-semibold text-[var(--mushaf-page-text)]">
                               سورة {slot.surah.nameAr}
                             </h2>
                             {studyToolsEnabled && onOpenSurahInfo && (
@@ -496,7 +496,7 @@ export function MushafPageSurface({
                                   e.stopPropagation();
                                   onOpenSurahInfo(slot.surah.number);
                                 }}
-                                className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-[var(--border-gold)] bg-[var(--bg-elevated)] text-[var(--accent-gold)] hover:bg-[var(--bg-primary)]"
+                                className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-[var(--mushaf-page-border)] bg-[var(--mushaf-page-bg)] text-[var(--mushaf-page-marker)] hover:bg-[var(--mushaf-page-highlight)]"
                               >
                                 <Info
                                   className="h-3.5 w-3.5"
@@ -505,7 +505,7 @@ export function MushafPageSurface({
                               </button>
                             )}
                           </div>
-                          <span className="text-[11px] font-semibold text-[var(--accent-gold)]">
+                          <span className="text-[11px] font-semibold text-[var(--mushaf-page-marker)]">
                             {formatDigits(slot.surah.ayahCount, numeralStyle)}{" "}
                             آيات
                           </span>
@@ -520,7 +520,7 @@ export function MushafPageSurface({
                           data-mushaf-line={slot.lineNumber}
                           data-mushaf-slot-kind="bismillah"
                           style={customFontStyle}
-                          className="quran-text py-0.5 text-center text-[22px] leading-[1.7] text-[var(--text-primary)]"
+                          className="quran-text py-0.5 text-center text-[22px] leading-[1.7] text-[var(--mushaf-page-text)]"
                         >
                           {slot.text}
                         </p>
@@ -544,7 +544,7 @@ export function MushafPageSurface({
                           canUseV2Glyphs
                             ? "quran-v2-line text-[25px]"
                             : "quran-text text-[20px] leading-[1.95]"
-                        } flex flex-nowrap items-center border-b border-[var(--border-subtle)]/20 px-0.5 whitespace-nowrap ${
+                        } flex flex-nowrap items-center border-b border-[var(--mushaf-page-line-rule)] px-0.5 whitespace-nowrap text-[var(--mushaf-page-text)] ${
                           lineIsCentered
                             ? "justify-center gap-x-1.5"
                             : "justify-between"
@@ -593,8 +593,8 @@ export function MushafPageSurface({
                                   }}
                                   className={`cursor-pointer rounded-md px-0.5 transition-colors ${
                                     isAyahActive || isAyahSelected
-                                      ? "bg-[var(--gold)]/25 text-[var(--accent-gold)]"
-                                      : "text-[var(--accent-gold)] hover:bg-[var(--bg-secondary)]/60"
+                                      ? "bg-[var(--mushaf-page-highlight)] text-[var(--mushaf-page-marker)]"
+                                      : "text-[var(--mushaf-page-marker)] hover:bg-[var(--mushaf-page-highlight)]"
                                   }`}
                                 >
                                   {item.token.codeV2}
@@ -623,8 +623,8 @@ export function MushafPageSurface({
                                 aria-label={`خيارات وتفسير آية ${item.ayahNumber}`}
                                 className={`mx-0.5 inline-flex h-6 min-w-6 items-center justify-center rounded-full border px-1.5 font-sans text-[11px] font-bold transition-colors ${
                                   isAyahActive || isAyahSelected
-                                    ? "border-[var(--accent-gold)] bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]"
-                                    : "border-[var(--border-gold)] bg-[var(--bg-secondary)] text-[var(--accent-gold)]"
+                                    ? "border-[var(--mushaf-page-marker)] bg-[var(--mushaf-page-text)] text-[var(--mushaf-page-bg)]"
+                                    : "border-[var(--mushaf-page-border)] bg-[var(--mushaf-page-surface-alt)] text-[var(--mushaf-page-marker)]"
                                 }`}
                               >
                                 {formatDigits(item.ayahNumber, numeralStyle)}
@@ -741,14 +741,12 @@ export function MushafPageSurface({
                               }}
                               className={`cursor-pointer rounded-sm px-0.5 transition-colors ${
                                 isWordMasked
-                                  ? "bg-[var(--border-subtle)]/35 opacity-0 select-none"
+                                  ? "bg-[var(--mushaf-page-surface-alt)] opacity-0 select-none"
                                   : isWordHighlighted || isSearchWordMatch
-                                    ? "bg-[var(--gold)]/35 text-[var(--text-primary)] ring-1 ring-[var(--accent-gold)]"
-                                    : isAyahActive
-                                      ? "bg-[var(--status-success-bg)] text-[var(--text-primary)]"
-                                      : isAyahSelected
-                                        ? "bg-[var(--gold)]/12"
-                                        : "hover:bg-[var(--bg-secondary)]/50"
+                                    ? "bg-[var(--mushaf-page-highlight)] text-[var(--mushaf-page-text)] ring-1 ring-[var(--mushaf-page-marker)]"
+                                    : isAyahActive || isAyahSelected
+                                      ? "bg-[var(--mushaf-page-highlight)] text-[var(--mushaf-page-text)]"
+                                      : "hover:bg-[var(--mushaf-page-surface-alt)]"
                               }`}
                             >
                               <span aria-hidden="true">
@@ -787,14 +785,14 @@ export function MushafPageSurface({
                     >
                       {isNewSurah && ayah.ayahNumber === 1 && surahMeta && (
                         <div className="space-y-2 pt-1.5">
-                          <div className="flex items-center justify-between rounded-2xl border border-[var(--border-gold)] bg-[var(--bg-secondary)] px-4 py-2">
-                            <span className="text-[11px] text-[var(--accent-gold)]">
+                          <div className="flex items-center justify-between rounded-2xl border border-[var(--mushaf-page-border)] bg-[var(--mushaf-page-surface-alt)] px-4 py-2">
+                            <span className="text-[11px] text-[var(--mushaf-page-marker)]">
                               {surahMeta.revelationPlace === "makkah"
                                 ? "مكية"
                                 : "مدنية"}
                             </span>
                             <div className="flex items-center gap-1.5">
-                              <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
+                              <h2 className="font-display text-base font-bold text-[var(--mushaf-page-text)]">
                                 سورة {surahMeta.nameAr}
                               </h2>
                               {studyToolsEnabled && onOpenSurahInfo && (
@@ -806,7 +804,7 @@ export function MushafPageSurface({
                                     e.stopPropagation();
                                     onOpenSurahInfo(surahMeta.number);
                                   }}
-                                  className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[var(--border-gold)] bg-[var(--bg-elevated)] text-[var(--accent-gold)] hover:bg-[var(--bg-primary)]"
+                                  className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[var(--mushaf-page-border)] bg-[var(--mushaf-page-bg)] text-[var(--mushaf-page-marker)] hover:bg-[var(--mushaf-page-highlight)]"
                                 >
                                   <Info
                                     className="h-3.5 w-3.5"
@@ -815,7 +813,7 @@ export function MushafPageSurface({
                                 </button>
                               )}
                             </div>
-                            <span className="text-[11px] text-[var(--accent-gold)]">
+                            <span className="text-[11px] text-[var(--mushaf-page-marker)]">
                               {formatDigits(surahMeta.ayahCount, numeralStyle)}{" "}
                               آيات
                             </span>
@@ -823,7 +821,7 @@ export function MushafPageSurface({
                           {surahMeta.bismillahPre && bismillahText && (
                             <p
                               style={customFontStyle}
-                              className="quran-text text-center text-xl text-[var(--text-primary)]"
+                              className="quran-text text-center text-xl text-[var(--mushaf-page-text)]"
                             >
                               {bismillahText}
                             </p>
@@ -839,16 +837,14 @@ export function MushafPageSurface({
                           onSelectAyah(ayah.id);
                         }}
                         className={`cursor-pointer rounded-2xl border px-3.5 py-2 transition-colors ${
-                          isAyahActive
-                            ? "border-[var(--accent-gold)] bg-[var(--status-success-bg)]"
-                            : isAyahSelected
-                              ? "border-[var(--border-gold)] bg-[var(--bg-secondary)]/70"
-                              : "border-transparent hover:border-[var(--border-subtle)]"
+                          isAyahActive || isAyahSelected
+                            ? "border-[var(--mushaf-page-marker)] bg-[var(--mushaf-page-highlight)]"
+                            : "border-transparent hover:border-[var(--mushaf-page-line-rule)]"
                         }`}
                       >
                         <p
                           style={customFontStyle}
-                          className={`quran-text leading-[2.25] text-[var(--text-primary)] ${fontStep.flowClass}`}
+                          className={`quran-text leading-[2.25] text-[var(--mushaf-page-text)] ${fontStep.flowClass}`}
                         >
                           <span
                             className={
@@ -960,7 +956,7 @@ export function MushafPageSurface({
                                 onLongPressAyah(ayah.id);
                               }
                             }}
-                            className="inline-flex min-h-[28px] min-w-7 items-center justify-center rounded-full border border-[var(--border-gold)] bg-[var(--bg-secondary)] px-2 py-0.5 font-sans text-xs font-bold text-[var(--accent-gold)] hover:bg-[var(--bg-primary)]"
+                            className="inline-flex min-h-[28px] min-w-7 items-center justify-center rounded-full border border-[var(--mushaf-page-border)] bg-[var(--mushaf-page-surface-alt)] px-2 py-0.5 font-sans text-xs font-bold text-[var(--mushaf-page-marker)] hover:bg-[var(--mushaf-page-highlight)]"
                           >
                             {formatDigits(ayah.ayahNumber, numeralStyle)}
                           </button>
@@ -982,7 +978,7 @@ export function MushafPageSurface({
                           e.stopPropagation();
                           onLoadNextContinuousPage();
                         }}
-                        className="min-h-[44px] rounded-xl border border-[var(--border-gold)] bg-[var(--bg-secondary)] px-5 py-2 text-xs font-semibold text-[var(--accent-gold)] disabled:opacity-50"
+                        className="min-h-[44px] rounded-xl border border-[var(--mushaf-page-border)] bg-[var(--mushaf-page-surface-alt)] px-5 py-2 text-xs font-semibold text-[var(--mushaf-page-marker)] disabled:opacity-50"
                       >
                         {isLoadingMorePages
                           ? "جارٍ تحميل الصفحة التالية..."
@@ -997,9 +993,9 @@ export function MushafPageSurface({
       </div>
 
       {/* Bottom Running Footer */}
-      <div className="mt-2.5 flex items-center justify-between border-t border-[var(--border-subtle)] pt-2 text-xs text-[var(--text-muted)]">
+      <div className="mt-2.5 flex items-center justify-between border-t border-[var(--mushaf-page-line-rule)] pt-2 text-xs text-[var(--mushaf-page-muted)]">
         <span>الحزب {formatDigits(pageHizb, numeralStyle)}</span>
-        <span className="font-semibold text-[var(--accent-gold)]">
+        <span className="font-semibold text-[var(--mushaf-page-marker)]">
           — {formatDigits(pageNumber, numeralStyle)} —
         </span>
         <span>الجزء {formatDigits(pageJuz, numeralStyle)}</span>

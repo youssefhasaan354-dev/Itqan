@@ -68,11 +68,94 @@
   --status-success-text: #e6bf73;
 }
 
-/* Optional Mushaf Reading Theme: Sepia (reading-pane only) */
+/* Mushaf Reading Page Themes (applied ONLY to the page surface & riwaya reader) */
+.mushaf-theme-default {
+  --mushaf-page-bg: var(--bg-elevated);
+  --mushaf-page-text: var(--text-primary);
+  --mushaf-page-muted: var(--text-muted);
+  --mushaf-page-border: var(--border-gold);
+  --mushaf-page-surface-alt: var(--bg-secondary);
+  --mushaf-page-marker: var(--accent-gold);
+  --mushaf-page-highlight: rgba(202, 142, 43, 0.2);
+  --mushaf-page-line-rule: rgba(0, 32, 87, 0.1);
+  --mushaf-page-back-bg: linear-gradient(
+    to right,
+    rgba(0, 32, 87, 0.08),
+    rgba(255, 255, 255, 0.96) 22%,
+    rgba(244, 247, 251, 0.98) 85%,
+    rgba(0, 32, 87, 0.14)
+  );
+}
+
+.dark .mushaf-theme-default {
+  --mushaf-page-line-rule: rgba(230, 191, 115, 0.14);
+  --mushaf-page-back-bg: linear-gradient(
+    to right,
+    rgba(0, 0, 0, 0.45),
+    rgba(11, 27, 54, 0.98) 25%,
+    rgba(7, 19, 39, 0.98) 85%,
+    rgba(0, 0, 0, 0.55)
+  );
+}
+
+.mushaf-theme-white {
+  --mushaf-page-bg: #ffffff;
+  --mushaf-page-text: #002057;
+  --mushaf-page-muted: #3b5275;
+  --mushaf-page-border: rgba(202, 142, 43, 0.58);
+  --mushaf-page-surface-alt: #f4f7fb;
+  --mushaf-page-marker: #8a5c12;
+  --mushaf-page-highlight: rgba(202, 142, 43, 0.2);
+  --mushaf-page-line-rule: rgba(0, 32, 87, 0.12);
+  --mushaf-page-back-bg: linear-gradient(
+    to right,
+    rgba(0, 32, 87, 0.08),
+    rgba(255, 255, 255, 0.96) 22%,
+    rgba(244, 247, 251, 0.98) 85%,
+    rgba(0, 32, 87, 0.14)
+  );
+}
+
 .mushaf-theme-sepia {
   --mushaf-page-bg: #f6eedc;
   --mushaf-page-text: #2a1f10;
-  --mushaf-page-border: rgba(138, 92, 18, 0.42);
+  --mushaf-page-muted: #5c4627;
+  --mushaf-page-border: rgba(138, 92, 18, 0.52);
+  --mushaf-page-surface-alt: #ede1c6;
+  --mushaf-page-marker: #7a4c0e;
+  --mushaf-page-highlight: rgba(181, 130, 42, 0.24);
+  --mushaf-page-line-rule: rgba(92, 70, 39, 0.18);
+  --mushaf-page-back-bg: linear-gradient(
+    to right,
+    rgba(92, 70, 39, 0.14),
+    rgba(246, 238, 220, 0.98) 22%,
+    rgba(237, 225, 198, 0.98) 85%,
+    rgba(92, 70, 39, 0.2)
+  );
+}
+
+.mushaf-theme-dark {
+  --mushaf-page-bg: #061329;
+  --mushaf-page-text: #f3f6fb;
+  --mushaf-page-muted: #b2c3de;
+  --mushaf-page-border: rgba(230, 191, 115, 0.48);
+  --mushaf-page-surface-alt: #0d2144;
+  --mushaf-page-marker: #e6bf73;
+  --mushaf-page-highlight: rgba(230, 191, 115, 0.22);
+  --mushaf-page-line-rule: rgba(230, 191, 115, 0.14);
+  --mushaf-page-back-bg: linear-gradient(
+    to right,
+    rgba(0, 0, 0, 0.48),
+    rgba(11, 27, 54, 0.98) 25%,
+    rgba(6, 19, 41, 0.98) 85%,
+    rgba(0, 0, 0, 0.58)
+  );
+}
+
+.mushaf-surface {
+  background-color: var(--mushaf-page-bg);
+  color: var(--mushaf-page-text);
+  border-color: var(--mushaf-page-border);
 }
 
 @theme inline {
@@ -93,9 +176,8 @@
   --color-border-subtle: var(--border-subtle);
   --color-border-gold: var(--border-gold);
 
-  --font-sans:
-    var(--font-ibm-plex-arabic), system-ui, -apple-system, sans-serif;
-  --font-display: var(--font-reem-kufi), var(--font-ibm-plex-arabic), serif;
+  --font-sans: var(--font-tajawal), system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-amiri), var(--font-tajawal), Georgia, serif;
   --font-quran: var(--font-uthmani-hafs);
 }
 
@@ -199,14 +281,105 @@ body {
   transform: translate3d(340%, 0, 0);
 }
 
-html[data-motion="reduced"] .card-light-sweep::after,
-html[data-motion="off"] .card-light-sweep::after,
-html[data-motion="reduced"] .sacred-rotate,
-html[data-motion="off"] .sacred-rotate,
-html[data-motion="reduced"] .sacred-word-rise,
-html[data-motion="off"] .sacred-word-rise {
-  display: none;
-  animation: none !important;
+/* Tasteful GPU-only Motion Utilities (always active except OS prefers-reduced-motion) */
+@keyframes hero-ambient-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.72;
+  }
+  50% {
+    transform: translate3d(0, -10px, 0) scale(1.03);
+    opacity: 0.92;
+  }
+}
+
+@keyframes skeleton-shimmer {
+  from {
+    transform: translate3d(-100%, 0, 0);
+  }
+  to {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
+@keyframes success-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.92) translate3d(0, 4px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+}
+
+@keyframes tab-fade-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 4px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.hero-ambient-drift {
+  animation: hero-ambient-drift 18s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.motion-paused {
+  animation-play-state: paused !important;
+}
+
+.skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--bg-muted);
+}
+
+.skeleton-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.35),
+    transparent
+  );
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+}
+
+.dark .skeleton-shimmer::after {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(230, 191, 115, 0.12),
+    transparent
+  );
+}
+
+.success-pop {
+  animation: success-pop 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.tab-fade-in {
+  animation: tab-fade-in 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.btn-press {
+  transition:
+    transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    opacity 0.2s ease;
+}
+
+.btn-press:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
 @keyframes sacred-word-rise {
@@ -226,20 +399,19 @@ html[data-motion="off"] .sacred-word-rise {
   }
 }
 
-html[data-motion="reduced"] .sacred-word-rise,
-html[data-motion="off"] .sacred-word-rise {
-  display: inline-block;
-  animation: none !important;
-  transform: none !important;
-}
-
-html[data-motion="off"] *,
-html[data-motion="off"] *::before,
-html[data-motion="off"] *::after {
-  animation-duration: 0.01ms !important;
-  animation-iteration-count: 1 !important;
-  transition-duration: 0.01ms !important;
-  scroll-behavior: auto !important;
+@media (prefers-reduced-motion: reduce) {
+  .card-light-sweep::after,
+  .sacred-rotate,
+  .hero-ambient-drift,
+  .skeleton-shimmer::after {
+    animation: none !important;
+  }
+  .sacred-word-rise,
+  .success-pop,
+  .tab-fade-in {
+    animation: mushaf-fade-turn 0.18s ease-out both !important;
+    transform: none !important;
+  }
 }
 
 /*
@@ -302,22 +474,28 @@ html[data-motion="off"] *::after {
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   transform: rotateY(180deg);
-  background: linear-gradient(
-    to right,
-    rgba(0, 32, 87, 0.08),
-    rgba(255, 255, 255, 0.96) 22%,
-    rgba(244, 247, 251, 0.98) 85%,
-    rgba(0, 32, 87, 0.14)
+  background: var(
+    --mushaf-page-back-bg,
+    linear-gradient(
+      to right,
+      rgba(0, 32, 87, 0.08),
+      rgba(255, 255, 255, 0.96) 22%,
+      rgba(244, 247, 251, 0.98) 85%,
+      rgba(0, 32, 87, 0.14)
+    )
   );
 }
 
 .dark .mushaf-book-back {
-  background: linear-gradient(
-    to right,
-    rgba(0, 0, 0, 0.45),
-    rgba(11, 27, 54, 0.98) 25%,
-    rgba(7, 19, 39, 0.98) 85%,
-    rgba(0, 0, 0, 0.55)
+  background: var(
+    --mushaf-page-back-bg,
+    linear-gradient(
+      to right,
+      rgba(0, 0, 0, 0.45),
+      rgba(11, 27, 54, 0.98) 25%,
+      rgba(7, 19, 39, 0.98) 85%,
+      rgba(0, 0, 0, 0.55)
+    )
   );
 }
 
@@ -375,14 +553,6 @@ html[data-motion="off"] *::after {
   }
 }
 
-html[data-motion="reduced"] .mushaf-turn-next,
-html[data-motion="reduced"] .mushaf-turn-prev,
-html[data-motion="off"] .mushaf-turn-next,
-html[data-motion="off"] .mushaf-turn-prev {
-  animation: mushaf-fade-turn 0.18s ease-out both !important;
-  transform: none !important;
-}
-
 /* Book-like page curl edge shadow during real-time drag / turn */
 .mushaf-curl-shadow-right {
   background: linear-gradient(
@@ -420,19 +590,33 @@ html[data-motion="off"] .mushaf-turn-prev {
   );
 }
 
-/* Tajweed Color Classes (WCAG AA checked against #ffffff light & #061329 dark) */
+/* Tajweed Color Classes (WCAG AA checked against white, sepia, and dark surfaces) */
 .tajweed-ghunnah {
   color: #11693a;
 }
-.dark .tajweed-ghunnah {
+.dark .mushaf-theme-default .tajweed-ghunnah,
+.mushaf-theme-dark .tajweed-ghunnah {
   color: #5ce096;
+}
+.mushaf-theme-white .tajweed-ghunnah {
+  color: #11693a;
+}
+.mushaf-theme-sepia .tajweed-ghunnah {
+  color: #105e32;
 }
 
 .tajweed-qalqalah {
   color: #0b5b91;
 }
-.dark .tajweed-qalqalah {
+.dark .mushaf-theme-default .tajweed-qalqalah,
+.mushaf-theme-dark .tajweed-qalqalah {
   color: #6bc4ff;
+}
+.mushaf-theme-white .tajweed-qalqalah {
+  color: #0b5b91;
+}
+.mushaf-theme-sepia .tajweed-qalqalah {
+  color: #0a4e7d;
 }
 
 .tajweed-madda_normal,
@@ -441,11 +625,27 @@ html[data-motion="off"] .mushaf-turn-prev {
 .tajweed-madda_necessary {
   color: #9e2020;
 }
-.dark .tajweed-madda_normal,
-.dark .tajweed-madda_permissible,
-.dark .tajweed-madda_obligatory,
-.dark .tajweed-madda_necessary {
+.dark .mushaf-theme-default .tajweed-madda_normal,
+.dark .mushaf-theme-default .tajweed-madda_permissible,
+.dark .mushaf-theme-default .tajweed-madda_obligatory,
+.dark .mushaf-theme-default .tajweed-madda_necessary,
+.mushaf-theme-dark .tajweed-madda_normal,
+.mushaf-theme-dark .tajweed-madda_permissible,
+.mushaf-theme-dark .tajweed-madda_obligatory,
+.mushaf-theme-dark .tajweed-madda_necessary {
   color: #ff8a8a;
+}
+.mushaf-theme-white .tajweed-madda_normal,
+.mushaf-theme-white .tajweed-madda_permissible,
+.mushaf-theme-white .tajweed-madda_obligatory,
+.mushaf-theme-white .tajweed-madda_necessary {
+  color: #9e2020;
+}
+.mushaf-theme-sepia .tajweed-madda_normal,
+.mushaf-theme-sepia .tajweed-madda_permissible,
+.mushaf-theme-sepia .tajweed-madda_obligatory,
+.mushaf-theme-sepia .tajweed-madda_necessary {
+  color: #8c1a1a;
 }
 
 .tajweed-ikhafa,
@@ -453,10 +653,23 @@ html[data-motion="off"] .mushaf-turn-prev {
 .tajweed-iqlab {
   color: #8a5c12;
 }
-.dark .tajweed-ikhafa,
-.dark .tajweed-ikhafa_shafawi,
-.dark .tajweed-iqlab {
+.dark .mushaf-theme-default .tajweed-ikhafa,
+.dark .mushaf-theme-default .tajweed-ikhafa_shafawi,
+.dark .mushaf-theme-default .tajweed-iqlab,
+.mushaf-theme-dark .tajweed-ikhafa,
+.mushaf-theme-dark .tajweed-ikhafa_shafawi,
+.mushaf-theme-dark .tajweed-iqlab {
   color: #f3bd63;
+}
+.mushaf-theme-white .tajweed-ikhafa,
+.mushaf-theme-white .tajweed-ikhafa_shafawi,
+.mushaf-theme-white .tajweed-iqlab {
+  color: #8a5c12;
+}
+.mushaf-theme-sepia .tajweed-ikhafa,
+.mushaf-theme-sepia .tajweed-ikhafa_shafawi,
+.mushaf-theme-sepia .tajweed-iqlab {
+  color: #704809;
 }
 
 .tajweed-idgham_ghunnah,
@@ -466,12 +679,31 @@ html[data-motion="off"] .mushaf-turn-prev {
 .tajweed-idgham_mutaqaribayn {
   color: #64328a;
 }
-.dark .tajweed-idgham_ghunnah,
-.dark .tajweed-idgham_wo_ghunnah,
-.dark .tajweed-idgham_shafawi,
-.dark .tajweed-idgham_mutajanisayn,
-.dark .tajweed-idgham_mutaqaribayn {
+.dark .mushaf-theme-default .tajweed-idgham_ghunnah,
+.dark .mushaf-theme-default .tajweed-idgham_wo_ghunnah,
+.dark .mushaf-theme-default .tajweed-idgham_shafawi,
+.dark .mushaf-theme-default .tajweed-idgham_mutajanisayn,
+.dark .mushaf-theme-default .tajweed-idgham_mutaqaribayn,
+.mushaf-theme-dark .tajweed-idgham_ghunnah,
+.mushaf-theme-dark .tajweed-idgham_wo_ghunnah,
+.mushaf-theme-dark .tajweed-idgham_shafawi,
+.mushaf-theme-dark .tajweed-idgham_mutajanisayn,
+.mushaf-theme-dark .tajweed-idgham_mutaqaribayn {
   color: #cfa3f7;
+}
+.mushaf-theme-white .tajweed-idgham_ghunnah,
+.mushaf-theme-white .tajweed-idgham_wo_ghunnah,
+.mushaf-theme-white .tajweed-idgham_shafawi,
+.mushaf-theme-white .tajweed-idgham_mutajanisayn,
+.mushaf-theme-white .tajweed-idgham_mutaqaribayn {
+  color: #64328a;
+}
+.mushaf-theme-sepia .tajweed-idgham_ghunnah,
+.mushaf-theme-sepia .tajweed-idgham_wo_ghunnah,
+.mushaf-theme-sepia .tajweed-idgham_shafawi,
+.mushaf-theme-sepia .tajweed-idgham_mutajanisayn,
+.mushaf-theme-sepia .tajweed-idgham_mutaqaribayn {
+  color: #552876;
 }
 
 .tajweed-ham_wasl,
@@ -479,10 +711,23 @@ html[data-motion="off"] .mushaf-turn-prev {
 .tajweed-slnt {
   color: #4b596e;
 }
-.dark .tajweed-ham_wasl,
-.dark .tajweed-laam_shamsiyah,
-.dark .tajweed-slnt {
+.dark .mushaf-theme-default .tajweed-ham_wasl,
+.dark .mushaf-theme-default .tajweed-laam_shamsiyah,
+.dark .mushaf-theme-default .tajweed-slnt,
+.mushaf-theme-dark .tajweed-ham_wasl,
+.mushaf-theme-dark .tajweed-laam_shamsiyah,
+.mushaf-theme-dark .tajweed-slnt {
   color: #b0bcc9;
+}
+.mushaf-theme-white .tajweed-ham_wasl,
+.mushaf-theme-white .tajweed-laam_shamsiyah,
+.mushaf-theme-white .tajweed-slnt {
+  color: #4b596e;
+}
+.mushaf-theme-sepia .tajweed-ham_wasl,
+.mushaf-theme-sepia .tajweed-laam_shamsiyah,
+.mushaf-theme-sepia .tajweed-slnt {
+  color: #5a4b37;
 }
 
 @media (prefers-reduced-motion: reduce) {

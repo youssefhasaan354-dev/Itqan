@@ -89,13 +89,16 @@ test.describe("Prompt 2.5 — Design, Motion, Accessibility & Performance Gates"
     expect(cls).toBeLessThan(0.05);
   });
 
-  test("reduced-motion mode disables transforms cleanly and sets data-motion=off", async ({
+  test("reduced-motion mode disables transforms cleanly and sets data-motion=reduced", async ({
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/", { waitUntil: "networkidle" });
 
-    await expect(page.locator("html")).toHaveAttribute("data-motion", "off");
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-motion",
+      "reduced"
+    );
 
     const headline = page.getByRole("heading", { level: 1 });
     await expect(headline).toBeVisible();

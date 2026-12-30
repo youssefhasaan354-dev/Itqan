@@ -37,8 +37,8 @@ export function GeometricPattern({ className = "" }: { className?: string }) {
     >
       <svg
         viewBox="0 0 400 400"
-        className={`h-full w-full text-[var(--gold)] opacity-[0.14] ${
-          inView ? "sacred-rotate animate-[spin_90s_linear_infinite]" : ""
+        className={`sacred-rotate hero-ambient-drift h-full w-full animate-[spin_90s_linear_infinite] text-[var(--gold)] opacity-[0.14] ${
+          inView ? "" : "motion-paused"
         }`}
         fill="none"
       >

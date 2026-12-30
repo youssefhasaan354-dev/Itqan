@@ -18,45 +18,72 @@ const STAGE4_VIEWPORTS = [
 
 const PUBLIC_ROUTES = ["/", "/courses", "/mushaf?page=1", "/login"] as const;
 
-test.describe("Stage 4 Motion, In-App Reduce Motion, & Multi-Viewport RTL Parity", () => {
-  test("in-app Reduce Motion switch toggles data-motion=off and persists cleanly across reloads", async ({
-    page,
+test.describe("Stage 4 Motion (Always On Except OS Pref) & Multi-Viewport RTL Parity", () => {
+  test("motion toggle is removed, legacy off preference is ignored, mobile animations run, and OS reduced-motion is respected", async ({
+    browser,
     isMobile,
   }) => {
-    test.skip(isMobile, "Desktop/mobile toggle checked cleanly per project");
-    await page.setViewportSize({ width: 1280, height: 860 });
-    await page.goto("/", { waitUntil: "networkidle" });
+    test.skip(isMobile, "Sweeps both desktop and mobile contexts explicitly");
 
-    const btn = page.getByRole("button", { name: /تقليل الحركة/ }).first();
-    await expect(btn).toBeVisible();
-    await expect(btn).toHaveAttribute("aria-pressed", "false");
-
-    await btn.click();
-    await expect(page.locator("html")).toHaveAttribute("data-motion", "off");
-    await expect(btn).toHaveAttribute("aria-pressed", "true");
-
-    // Verify persistence across navigation/reload
-    await page.reload({ waitUntil: "networkidle" });
-    await expect(page.locator("html")).toHaveAttribute("data-motion", "off");
-
-    // Also verify Quran text remains un-animated (no CSS keyframe animation on .quran-text)
-    const quranAnimatedCount = await page.evaluate(() => {
-      const nodes = Array.from(
-        document.querySelectorAll<HTMLElement>(".quran-text")
-      );
-      return nodes.filter((n) => {
-        const anim = window.getComputedStyle(n).animationName;
-        return anim && anim !== "none";
-      }).length;
+    // 1) Mobile 390px with legacy saved 'off' preference in localStorage -> ignored, motion stays 'full'
+    const mobCtx = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      reducedMotion: "no-preference",
     });
-    expect(quranAnimatedCount).toBe(0);
+    const mobPage = await mobCtx.newPage();
+    await mobPage.addInitScript(() => {
+      try {
+        localStorage.setItem("athar-reduce-motion-v1", "1");
+      } catch {
+        // ignore
+      }
+    });
+    await mobPage.goto("/", { waitUntil: "networkidle" });
 
-    // Toggle back to restore normal state
-    await page
-      .getByRole("button", { name: /تقليل الحركة/ })
-      .first()
-      .click();
-    await expect(btn).toHaveAttribute("aria-pressed", "false");
+    // No user-facing motion toggle button anywhere
+    await expect(
+      mobPage.getByRole("button", { name: /تقليل الحركة/ })
+    ).toHaveCount(0);
+    // Legacy preference is ignored and cleared
+    await expect(mobPage.locator("html")).toHaveAttribute(
+      "data-motion",
+      "full"
+    );
+    // Hero ambient motion runs and content is visible
+    const animInfo = await mobPage.evaluate(() => {
+      const h1 = document.querySelector("h1");
+      const h1Opacity = h1
+        ? Number.parseFloat(window.getComputedStyle(h1).opacity)
+        : 0;
+      const ambient = document.querySelector(".hero-ambient-drift");
+      const animName = ambient
+        ? window.getComputedStyle(ambient).animationName
+        : "";
+      const quranAnimatedCount = Array.from(
+        document.querySelectorAll<HTMLElement>(".quran-text")
+      ).filter((n) => {
+        const a = window.getComputedStyle(n).animationName;
+        return a && a !== "none";
+      }).length;
+      return { h1Opacity, animName, quranAnimatedCount };
+    });
+    expect(animInfo.h1Opacity).toBeGreaterThan(0.8);
+    expect(animInfo.animName).not.toBe("none");
+    expect(animInfo.quranAnimatedCount).toBe(0);
+    await mobCtx.close();
+
+    // 2) OS prefers-reduced-motion: reduce -> simple fades (data-motion="reduced")
+    const redCtx = await browser.newContext({
+      viewport: { width: 1280, height: 860 },
+      reducedMotion: "reduce",
+    });
+    const redPage = await redCtx.newPage();
+    await redPage.goto("/", { waitUntil: "networkidle" });
+    await expect(redPage.locator("html")).toHaveAttribute(
+      "data-motion",
+      "reduced"
+    );
+    await redCtx.close();
   });
 
   test("portrait and landscape RTL viewports (360..1920) have zero horizontal overflow, >=44px header controls, and clean Axe pass", async ({

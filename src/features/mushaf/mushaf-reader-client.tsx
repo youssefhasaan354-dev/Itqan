@@ -265,6 +265,7 @@ export function MushafReaderClient({
       seedMushafPageCache(activeEdition.slug, initialCompanionPage);
     }
     setPage(initialPage);
+    setRiwayaInitialPage(initialPage > 0 ? initialPage : 1);
     setAyahs(initialAyahs);
     setMadaniLines(initialMadaniLines);
     setCompanionPage(initialCompanionPage);
@@ -366,7 +367,9 @@ export function MushafReaderClient({
   const [studySheetOpen, setStudySheetOpen] = useState(false);
   const [studyRequestedTabNonce, setStudyRequestedTabNonce] = useState(0);
   const [showMushafIndex, setShowMushafIndex] = useState(!hasExplicitQuery);
-  const [riwayaInitialPage, setRiwayaInitialPage] = useState(1);
+  const [riwayaInitialPage, setRiwayaInitialPage] = useState(
+    initialPage > 0 ? initialPage : 1
+  );
   const [surahInfoTarget, setSurahInfoTarget] = useState<number | null>(null);
   const [wordPopoverTarget, setWordPopoverTarget] = useState<{
     surahNumber: number;
@@ -1067,12 +1070,12 @@ export function MushafReaderClient({
 
   const readerArticleThemeClass =
     readerTheme === "sepia"
-      ? "mushaf-theme-sepia"
+      ? "mushaf-theme-sepia mushaf-surface"
       : readerTheme === "dark"
-        ? "!bg-[#061329] !text-[#F3F6FB]"
+        ? "mushaf-theme-dark mushaf-surface"
         : readerTheme === "white"
-          ? "!bg-[#FFFFFF] !text-[#002057]"
-          : "bg-[var(--bg-elevated)]";
+          ? "mushaf-theme-white mushaf-surface"
+          : "mushaf-theme-default mushaf-surface";
 
   const currentSurahMeta = surahsMap.get(currentSurahNum) ?? null;
   const currentHizb = ayahs[0]?.hizb ?? 1;
@@ -1486,7 +1489,7 @@ export function MushafReaderClient({
                       رواية {r.nameAr}
                       {r.layoutMode === "page-15-line"
                         ? " (١٥ سطراً)"
-                        : " (عرض انسيابي)"}
+                        : " (١٥ سطراً — تقريبي)"}
                     </option>
                   ))}
                 </select>
@@ -2213,13 +2216,15 @@ export function MushafReaderClient({
         />
       )}
 
-      {/* Non-Hafs Flowing Reader (7 verified full-text riwayat, audio hidden, mapped to Hafs study books) */}
+      {/* Non-Hafs 15-Line KFGQPC Mushaf Reader (7 riwayat, audio hidden, mapped to Hafs study books) */}
       {activeQpRiwaya ? (
         <RiwayaFlowingReader
           riwaya={activeQpRiwaya}
           initialPage={riwayaInitialPage}
           numeralStyle={numeralStyle}
           studyToolsEnabled={studyToolsEnabled}
+          readerArticleThemeClass={readerArticleThemeClass}
+          spreadEnabled={isWideDesktop && spreadEnabled}
         />
       ) : (
         /* Main Content: 2-Page Spread (or Single Page) + Selected Ayah Tools */
@@ -2937,7 +2942,7 @@ export function MushafReaderClient({
       )}
 
       {/* Fixed Bottom Navigation Bar on Phones (inline on desktop) */}
-      {!isImmersive && (
+      {!isImmersive && !activeQpRiwaya && (
         <nav
           aria-label="شريط التنقل السفلي بين صفحات المصحف"
           className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--border-gold)] bg-[var(--bg-elevated)]/95 p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-4px_20px_rgba(0,32,87,0.1)] backdrop-blur-md lg:static lg:rounded-2xl lg:border lg:p-2.5 lg:shadow-sm"

@@ -28,47 +28,67 @@ import "./globals.css";
 
 export const dynamic = "force-dynamic";
 
-const ibmPlexArabic = localFont({
+const tajawal = localFont({
   src: [
     {
-      path: "../../public/fonts/ibm-plex-sans-arabic-400.woff2",
+      path: "../../public/fonts/tajawal-arabic-400.woff2",
       weight: "400",
       style: "normal",
     },
     {
-      path: "../../public/fonts/ibm-plex-sans-arabic-latin-400.woff2",
+      path: "../../public/fonts/tajawal-latin-400.woff2",
       weight: "400",
       style: "normal",
     },
     {
-      path: "../../public/fonts/ibm-plex-sans-arabic-500.woff2",
+      path: "../../public/fonts/tajawal-arabic-500.woff2",
       weight: "500",
       style: "normal",
     },
     {
-      path: "../../public/fonts/ibm-plex-sans-arabic-700.woff2",
+      path: "../../public/fonts/tajawal-latin-500.woff2",
+      weight: "500",
+      style: "normal",
+    },
+    {
+      path: "../../public/fonts/tajawal-arabic-700.woff2",
       weight: "700",
       style: "normal",
     },
     {
-      path: "../../public/fonts/ibm-plex-sans-arabic-latin-700.woff2",
+      path: "../../public/fonts/tajawal-latin-700.woff2",
       weight: "700",
       style: "normal",
     },
   ],
-  variable: "--font-ibm-plex-arabic",
+  variable: "--font-tajawal",
   display: "swap",
 });
 
-const reemKufi = localFont({
+const amiri = localFont({
   src: [
     {
-      path: "../../public/fonts/reem-kufi-700.woff2",
+      path: "../../public/fonts/amiri-arabic-400.woff2",
+      weight: "400",
+      style: "normal",
+    },
+    {
+      path: "../../public/fonts/amiri-latin-400.woff2",
+      weight: "400",
+      style: "normal",
+    },
+    {
+      path: "../../public/fonts/amiri-arabic-700.woff2",
+      weight: "700",
+      style: "normal",
+    },
+    {
+      path: "../../public/fonts/amiri-latin-700.woff2",
       weight: "700",
       style: "normal",
     },
   ],
-  variable: "--font-reem-kufi",
+  variable: "--font-amiri",
   display: "swap",
 });
 
@@ -215,7 +235,7 @@ export default async function RootLayout({
       lang={locale}
       dir={locale === "ar" ? "rtl" : "ltr"}
       suppressHydrationWarning
-      className={`${ibmPlexArabic.variable} ${reemKufi.variable} ${uthmaniHafs.variable}`}
+      className={`${tajawal.variable} ${amiri.variable} ${uthmaniHafs.variable}`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: ANTI_FOUC_THEME_SCRIPT }} />

@@ -74,7 +74,7 @@ export function DesktopNavMenu({
               <div
                 role="menu"
                 aria-label={group.labelAr}
-                className="absolute start-0 top-full z-50 mt-2 w-72 rounded-2xl border border-[var(--border-gold)] bg-[var(--bg-elevated)] p-2 shadow-xl"
+                className="tab-fade-in absolute start-0 top-full z-50 mt-2 w-72 rounded-2xl border border-[var(--border-gold)] bg-[var(--bg-elevated)] p-2 shadow-xl"
               >
                 <ul className="space-y-0.5">
                   {group.links.map((item) => (
