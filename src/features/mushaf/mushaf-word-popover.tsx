@@ -1,7 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { BookOpen, ExternalLink, Loader2, Sparkles, X } from "lucide-react";
+import {
+  BookOpen,
+  ExternalLink,
+  GitCompareArrows,
+  Loader2,
+  Sparkles,
+  X,
+} from "lucide-react";
 import { formatDigits } from "@/lib/numerals";
 import type { NumeralStyle } from "@/config/site";
 import { normalizeArabicQuranForSearch } from "@/lib/quran/search-normalize";
@@ -65,6 +72,7 @@ interface MushafWordPopoverProps {
   numeralStyle: NumeralStyle;
   onClose: () => void;
   onOpenAyahTafsir?: (surahNumber: number, ayahNumber: number) => void;
+  onCompareQiraat?: (surahNumber: number, ayahNumber: number) => void;
   onJumpToWord: (page: number, verseKey: string, wordIndex: number) => void;
 }
 
@@ -73,6 +81,7 @@ export function MushafWordPopover({
   numeralStyle,
   onClose,
   onOpenAyahTafsir,
+  onCompareQiraat,
   onJumpToWord,
 }: MushafWordPopoverProps) {
   const [loading, setLoading] = useState(false);
@@ -218,7 +227,7 @@ export function MushafWordPopover({
               {target.wordText}
             </h2>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
             {onOpenAyahTafsir && (
               <button
                 type="button"
@@ -232,6 +241,21 @@ export function MushafWordPopover({
               >
                 <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>تفسير الآية</span>
+              </button>
+            )}
+            {onCompareQiraat && (
+              <button
+                type="button"
+                onClick={() => {
+                  const s = target.surahNumber;
+                  const a = target.ayahNumber;
+                  onClose();
+                  onCompareQiraat(s, a);
+                }}
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[var(--border-gold)] bg-[var(--bg-secondary)] px-3 text-xs font-semibold text-[var(--accent-gold)] transition-colors hover:bg-[var(--bg-primary)]"
+              >
+                <GitCompareArrows className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>قارن القراءات</span>
               </button>
             )}
             <button

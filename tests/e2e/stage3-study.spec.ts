@@ -199,7 +199,9 @@ test.describe("Stage 3 Mushaf Study Tools & Search", () => {
           await studyDialog.getByRole("tab", { name: "معاني الكلمات" }).click();
           await expect(studyDialog).toContainText("السراج");
 
-          await studyDialog.getByRole("tab", { name: "القراءات" }).click();
+          await studyDialog
+            .getByRole("tab", { name: "القراءات", exact: true })
+            .click();
           await expect(studyDialog).toContainText(/مَالِكِ|ملك/);
 
           await studyDialog.getByRole("tab", { name: "أسباب النزول" }).click();

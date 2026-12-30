@@ -8,11 +8,21 @@ import {
   useRef,
   useState,
 } from "react";
-import { ChevronLeft, ChevronRight, Info, Loader2 } from "lucide-react";
+import {
+  BookOpen,
+  ChevronLeft,
+  ChevronRight,
+  GitCompareArrows,
+  Info,
+  Loader2,
+} from "lucide-react";
 import { useMotionSettings } from "@/components/providers/motion-provider";
 import type { NumeralStyle } from "@/config/site";
 import { formatDigits } from "@/lib/numerals";
-import type { MushafAyahRecord } from "@/lib/quran/mushaf-helpers";
+import type {
+  MushafAyahRecord,
+  MushafSurahMeta,
+} from "@/lib/quran/mushaf-helpers";
 import {
   buildKfgqpcPageLines,
   createCanvasFontMeasurer,
@@ -21,12 +31,16 @@ import {
   type RiwayaPageLineSlot,
 } from "@/lib/quran/riwaya-line-layout";
 import type { RiwayaCatalogMeta } from "@/lib/quran/study-chunks";
-import { MushafStudySheet } from "@/features/mushaf/mushaf-study-sheet";
+import {
+  MushafStudySheet,
+  type StudyTabId,
+} from "@/features/mushaf/mushaf-study-sheet";
 import { MushafWordPopover } from "@/features/mushaf/mushaf-word-popover";
 
-const VIRTUAL_PAGE_WIDTH = 440;
-const BASE_LINE_FONT_PX = 26;
-const MIN_LINE_FONT_PX = 13;
+// Exact Hafs virtual page dimensions & uniform font range
+const VIRTUAL_PAGE_WIDTH = 520;
+const UNIFORM_FONT_MAX_PX = 25;
+const UNIFORM_FONT_MIN_PX = 16;
 
 const layoutMemCache = new Map<string, KfgqpcLayoutBundle>();
 const loadedFontPromises = new Map<string, Promise<boolean>>();
@@ -85,6 +99,8 @@ interface RiwayaPageCardProps {
   selectedAyahKey: string | null;
   studyToolsEnabled: boolean;
   isPrimaryPage: boolean;
+  surahsMap?: ReadonlyMap<number, MushafSurahMeta>;
+  onOpenSurahInfo?: (surahNumber: number) => void;
   onSelectAyah: (ayahKey: string) => void;
   onOpenWord: (payload: {
     surahNumber: number;
@@ -107,6 +123,8 @@ function RiwayaPageCard({
   selectedAyahKey,
   studyToolsEnabled,
   isPrimaryPage,
+  surahsMap,
+  onOpenSurahInfo,
   onSelectAyah,
   onOpenWord,
   onOpenTafsir,
@@ -122,7 +140,7 @@ function RiwayaPageCard({
 
   const slots = useMemo<RiwayaPageLineSlot[]>(() => {
     const measurer = fontReady
-      ? createCanvasFontMeasurer(bundle.fontFamily, BASE_LINE_FONT_PX)
+      ? createCanvasFontMeasurer(bundle.fontFamily, 22)
       : estimateArabicTokenWidth;
     return buildKfgqpcPageLines(bundle, pageNumber, measurer);
   }, [bundle, fontReady, pageNumber]);
@@ -148,7 +166,10 @@ function RiwayaPageCard({
     return first?.j ?? 1;
   }, [bundle, pageNumber]);
 
-  // Fit virtual 520px canvas smoothly inside any viewport (including 360px phone)
+  // Compute ONE UNIFORM font size across ALL word lines on this page using each
+  // line's TRUE natural content width (ignoring justify-between stretching!) so
+  // every line fills the 520px Hafs frame at full, lush, legible size without
+  // giant word gaps, overflow, or letter distortion.
   useLayoutEffect(() => {
     const outer = outerBoxRef.current;
     const inner = innerCanvasRef.current;
@@ -158,24 +179,66 @@ function RiwayaPageCard({
       const availW = outer.clientWidth;
       if (availW <= 0) return;
 
-      // Shrink any individual word line slightly ONLY if it overflows 432px
-      const lineEls = inner.querySelectorAll<HTMLElement>(
-        '[data-mushaf-slot-kind="words"]'
+      const lineEls = Array.from(
+        inner.querySelectorAll<HTMLElement>('[data-mushaf-slot-kind="words"]')
       );
-      for (const el of lineEls) {
-        el.style.fontSize = `${BASE_LINE_FONT_PX}px`;
-        const maxW = VIRTUAL_PAGE_WIDTH - 14;
-        let safety = 0;
-        while (el.scrollWidth > maxW && safety < 22) {
-          const cur = Number.parseFloat(el.style.fontSize) || BASE_LINE_FONT_PX;
-          if (cur <= MIN_LINE_FONT_PX) break;
-          el.style.fontSize = `${Math.max(MIN_LINE_FONT_PX, cur - 0.8)}px`;
-          safety += 1;
+      const maxW = VIRTUAL_PAGE_WIDTH - 6;
+
+      const measureLineNaturalWidth = (el: HTMLElement): number => {
+        const children = Array.from(el.children) as HTMLElement[];
+        if (children.length === 0) return 0;
+        let sum = 0;
+        for (const c of children) {
+          sum += c.getBoundingClientRect().width;
+        }
+        return sum + Math.max(0, children.length - 1) * 2;
+      };
+
+      const maxAllowedPx = pageNumber <= 2 ? 27 : UNIFORM_FONT_MAX_PX;
+      const curScale = Math.min(1, availW / VIRTUAL_PAGE_WIDTH) || 1;
+      let chosenPx = maxAllowedPx;
+
+      if (lineEls.length > 0) {
+        for (const el of lineEls) {
+          el.style.fontSize = `${maxAllowedPx}px`;
+        }
+        const widestAtMax =
+          lineEls.reduce(
+            (mx, el) => Math.max(mx, measureLineNaturalWidth(el)),
+            0
+          ) / curScale;
+
+        if (widestAtMax > maxW) {
+          chosenPx = Math.max(
+            UNIFORM_FONT_MIN_PX,
+            Math.floor(maxAllowedPx * (maxW / widestAtMax) * 2) / 2
+          );
+        }
+
+        for (let guard = 0; guard < 18; guard += 1) {
+          for (const el of lineEls) {
+            el.style.fontSize = `${chosenPx}px`;
+          }
+          const widest =
+            lineEls.reduce(
+              (mx, el) => Math.max(mx, measureLineNaturalWidth(el)),
+              0
+            ) / curScale;
+          const anyLineOverflow = lineEls.some(
+            (el) => el.scrollWidth > el.clientWidth + 1
+          );
+          if (
+            (widest <= maxW && !anyLineOverflow) ||
+            chosenPx <= UNIFORM_FONT_MIN_PX
+          ) {
+            break;
+          }
+          chosenPx = Math.max(UNIFORM_FONT_MIN_PX, chosenPx - 0.5);
         }
       }
 
       const nextScale = Math.min(1, availW / VIRTUAL_PAGE_WIDTH);
-      const naturalH = inner.offsetHeight || 640;
+      const naturalH = inner.offsetHeight || 660;
       setScaleMetrics({
         scale: nextScale,
         scaledHeight: Math.ceil(naturalH * nextScale),
@@ -201,9 +264,9 @@ function RiwayaPageCard({
       data-riwaya-slug={bundle.slug}
       aria-label={`رواية ${bundle.slug} — صفحة ${pageNumber}`}
       style={{ WebkitTouchCallout: "none", touchAction: "pan-y" }}
-      className={`group relative flex flex-col justify-between overflow-x-clip rounded-3xl border-2 p-2.5 shadow-md select-none sm:p-4 ${readerArticleThemeClass}`}
+      className={`group relative flex flex-col justify-between overflow-x-clip rounded-3xl border-2 p-3 shadow-md select-none sm:p-5 ${readerArticleThemeClass}`}
     >
-      {/* RTL Edge Tap Zones: right = prev, left = next */}
+      {/* RTL Edge Tap Zones: right = prev, left = next (exact Hafs match) */}
       {isPrimaryPage && (
         <>
           <button
@@ -236,7 +299,7 @@ function RiwayaPageCard({
         </>
       )}
 
-      {/* Top Running Header */}
+      {/* Top Running Header: exact Hafs match */}
       <div className="mb-2 flex items-center justify-between gap-2 border-b border-[var(--mushaf-page-line-rule)] pb-1.5 text-[11px] font-semibold text-[var(--mushaf-page-muted)]">
         <span className="truncate text-[var(--mushaf-page-text)]">
           {pageSurahNames || "المصحف الشريف"}
@@ -246,7 +309,7 @@ function RiwayaPageCard({
         </span>
       </div>
 
-      {/* 15-Line Scaled KFGQPC Frame */}
+      {/* 15-Line Scaled KFGQPC Frame (exact 520px Hafs virtual canvas) */}
       <div
         ref={outerBoxRef}
         data-mushaf-frame="madani"
@@ -273,16 +336,50 @@ function RiwayaPageCard({
         >
           {slots.map((slot) => {
             if (slot.kind === "surah_header") {
+              const sMeta = surahsMap?.get(slot.surahNumber);
+              const surahDisplay = slot.surahNameAr.startsWith("سورة ")
+                ? slot.surahNameAr
+                : `سورة ${slot.surahNameAr}`;
+              const riwayaAyahCount = bundle.ayahs.filter(
+                (x) => x.s === slot.surahNumber
+              ).length;
+
               return (
                 <div
                   key={`rh-${pageNumber}-${slot.lineNumber}-${slot.surahNumber}`}
                   data-mushaf-line={slot.lineNumber}
                   data-mushaf-slot-kind="surah_header"
-                  className="my-0.5 flex h-[38px] items-center justify-center rounded-xl border-2 border-[var(--mushaf-page-border)] bg-[var(--mushaf-page-surface-alt)] px-4"
+                  className="my-0.5 flex h-[38px] items-center justify-between rounded-xl border-2 border-[var(--mushaf-page-border)] bg-[var(--mushaf-page-surface-alt)] px-4"
                 >
-                  <h2 className="font-display text-lg leading-normal font-semibold text-[var(--mushaf-page-text)]">
-                    سورة {slot.surahNameAr}
-                  </h2>
+                  <span className="text-[11px] font-semibold text-[var(--mushaf-page-marker)]">
+                    {sMeta
+                      ? sMeta.revelationPlace === "makkah"
+                        ? "مكية"
+                        : "مدنية"
+                      : ""}
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <h2 className="font-display text-lg leading-normal font-semibold text-[var(--mushaf-page-text)]">
+                      {surahDisplay}
+                    </h2>
+                    {studyToolsEnabled && onOpenSurahInfo && (
+                      <button
+                        type="button"
+                        data-mushaf-interactive="true"
+                        aria-label={`معلومات ${surahDisplay}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onOpenSurahInfo(slot.surahNumber);
+                        }}
+                        className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-[var(--mushaf-page-border)] bg-[var(--mushaf-page-bg)] text-[var(--mushaf-page-marker)] hover:bg-[var(--mushaf-page-highlight)]"
+                      >
+                        <Info className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
+                  <span className="text-[11px] font-semibold text-[var(--mushaf-page-marker)]">
+                    {formatDigits(riwayaAyahCount, numeralStyle)} آيات
+                  </span>
                 </div>
               );
             }
@@ -301,6 +398,8 @@ function RiwayaPageCard({
               );
             }
 
+            const isCenteredLine = slot.isCentered || slot.tokens.length <= 4;
+
             return (
               <div
                 key={`rl-${pageNumber}-${slot.lineNumber}`}
@@ -308,12 +407,11 @@ function RiwayaPageCard({
                 data-mushaf-slot-kind="words"
                 style={{
                   fontFamily: `'${bundle.fontFamily}', serif`,
-                  fontSize: `${BASE_LINE_FONT_PX}px`,
+                  fontSize: `${UNIFORM_FONT_MAX_PX}px`,
+                  letterSpacing: 0,
                 }}
-                className={`flex flex-nowrap items-center border-b border-[var(--mushaf-page-line-rule)] px-1.5 leading-[1.95] whitespace-nowrap text-[var(--mushaf-page-text)] ${
-                  slot.isCentered || slot.tokens.length <= 5
-                    ? "justify-center gap-x-2.5"
-                    : "justify-between"
+                className={`flex flex-nowrap items-center border-b border-[var(--mushaf-page-line-rule)] px-1 leading-[1.95] whitespace-nowrap text-[var(--mushaf-page-text)] ${
+                  isCenteredLine ? "justify-center gap-x-2" : "justify-between"
                 }`}
               >
                 {slot.tokens.map((tok, idx) => {
@@ -330,7 +428,7 @@ function RiwayaPageCard({
                           onSelectAyah(tok.ayahKey);
                           if (studyToolsEnabled) onOpenTafsir(tok.ayahKey);
                         }}
-                        className={`mx-0.5 inline-flex h-[22px] min-w-[22px] shrink-0 cursor-pointer items-center justify-center rounded-full border px-1 font-sans text-[10px] font-bold transition-colors ${
+                        className={`mx-0.5 inline-flex h-6 min-w-6 shrink-0 cursor-pointer items-center justify-center rounded-full border px-1.5 font-sans text-[11px] font-bold transition-colors ${
                           isSelected
                             ? "border-[var(--mushaf-page-marker)] bg-[var(--mushaf-page-text)] text-[var(--mushaf-page-bg)]"
                             : "border-[var(--mushaf-page-border)] bg-[var(--mushaf-page-surface-alt)] text-[var(--mushaf-page-marker)]"
@@ -390,13 +488,13 @@ function RiwayaPageCard({
         </div>
       </div>
 
-      {/* Bottom Running Footer */}
+      {/* Bottom Running Footer: exact Hafs match */}
       <div className="mt-2.5 flex items-center justify-between border-t border-[var(--mushaf-page-line-rule)] pt-2 text-xs text-[var(--mushaf-page-muted)]">
-        <span>الجزء {formatDigits(pageJuz, numeralStyle)}</span>
+        <span>ص {formatDigits(pageNumber, numeralStyle)}</span>
         <span className="font-semibold text-[var(--mushaf-page-marker)]">
           — {formatDigits(pageNumber, numeralStyle)} —
         </span>
-        <span>{formatDigits(bundle.pagesCount, numeralStyle)} ص</span>
+        <span>الجزء {formatDigits(pageJuz, numeralStyle)}</span>
       </div>
     </article>
   );
@@ -409,13 +507,16 @@ interface RiwayaFlowingReaderProps {
   studyToolsEnabled: boolean;
   readerArticleThemeClass?: string;
   spreadEnabled?: boolean;
+  allowedRiwayaSlugs?: string[];
+  surahsMap?: ReadonlyMap<number, MushafSurahMeta>;
+  onOpenSurahInfo?: (surahNumber: number) => void;
 }
 
 /**
- * Full 15-line KFGQPC Mushaf page renderer for all 7 non-Hafs riwayat
- * (`shubah`, `warsh`, `qalun`, `duri`, `susi`, `bazzi`, `qunbul`), sharing the
- * same page frame, surah header, 15 lines, ayah markers, word tap, ayah tafsir,
- * all 4 reading themes, 3D RTL paper turn, and desktop 2-page spread as Hafs.
+ * Full 15-line KFGQPC Mushaf page renderer for all 7 non-Hafs riwayat, visually
+ * unified with Hafs (520px virtual canvas, identical surah header band with
+ * revelation place / info / ayah count, ONE uniform font size per page, exact
+ * gold medallions, persistent desktop study panel, Compare Qiraat, and 3D RTL turn).
  */
 export function RiwayaFlowingReader({
   riwaya,
@@ -424,6 +525,9 @@ export function RiwayaFlowingReader({
   studyToolsEnabled,
   readerArticleThemeClass = "mushaf-theme-default mushaf-surface",
   spreadEnabled = false,
+  allowedRiwayaSlugs = ["hafs", riwaya.slug],
+  surahsMap,
+  onOpenSurahInfo,
 }: RiwayaFlowingReaderProps) {
   const { effectiveMotion } = useMotionSettings();
   const isReducedMotion = effectiveMotion !== "full";
@@ -446,6 +550,7 @@ export function RiwayaFlowingReader({
 
   const [selectedAyahKey, setSelectedAyahKey] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [requestedTab, setRequestedTab] = useState<StudyTabId>("tafsir");
   const [requestedTabNonce, setRequestedTabNonce] = useState(0);
   const [wordTarget, setWordTarget] = useState<{
     surahNumber: number;
@@ -541,33 +646,39 @@ export function RiwayaFlowingReader({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [goToPage, page]);
 
-  const selectedAyahObj = useMemo(() => {
-    if (!bundle || !selectedAyahKey) return null;
-    const [sStr, aStr] = selectedAyahKey.split(":");
-    const s = Number(sStr);
-    const a = Number(aStr);
-    return bundle.ayahs.find((x) => x.s === s && x.a === a) ?? null;
-  }, [bundle, selectedAyahKey]);
+  // Active ayah for desktop persistent side panel (defaults to first ayah on current page)
+  const panelAyahObj = useMemo(() => {
+    if (!bundle) return null;
+    if (selectedAyahKey) {
+      const [sStr, aStr] = selectedAyahKey.split(":");
+      const found = bundle.ayahs.find(
+        (x) => x.s === Number(sStr) && x.a === Number(aStr)
+      );
+      if (found) return found;
+    }
+    const firstIdx = bundle.pages[String(page)]?.[0];
+    return firstIdx !== undefined ? (bundle.ayahs[firstIdx] ?? null) : null;
+  }, [bundle, page, selectedAyahKey]);
 
-  const mappedHafsAyah = selectedAyahObj?.h?.[0];
+  const mappedHafsAyah = panelAyahObj?.h?.[0];
 
-  const selectedAsMushafAyah: MushafAyahRecord | null = useMemo(() => {
-    if (!bundle || !selectedAyahObj) return null;
+  const panelAsMushafAyah: MushafAyahRecord | null = useMemo(() => {
+    if (!bundle || !panelAyahObj) return null;
     return {
-      id: selectedAyahObj.s * 1000 + selectedAyahObj.a,
-      surahNumber: selectedAyahObj.s,
-      surahNameAr: bundle.surahs[String(selectedAyahObj.s)]?.ar ?? "",
-      ayahNumber: selectedAyahObj.a,
-      verseKey: `${selectedAyahObj.s}:${selectedAyahObj.a}`,
+      id: panelAyahObj.s * 1000 + panelAyahObj.a,
+      surahNumber: panelAyahObj.s,
+      surahNameAr: bundle.surahs[String(panelAyahObj.s)]?.ar ?? "",
+      ayahNumber: panelAyahObj.a,
+      verseKey: `${panelAyahObj.s}:${panelAyahObj.a}`,
       page,
-      juz: selectedAyahObj.j,
+      juz: panelAyahObj.j,
       hizb: 1,
       sajdah: "",
-      textUthmani: selectedAyahObj.t,
-      textUthmaniTajweed: selectedAyahObj.t,
+      textUthmani: panelAyahObj.t,
+      textUthmaniTajweed: panelAyahObj.t,
       words: [],
     };
-  }, [bundle, page, selectedAyahObj]);
+  }, [bundle, page, panelAyahObj]);
 
   const handleOpenWord = useCallback(
     (payload: {
@@ -592,12 +703,16 @@ export function RiwayaFlowingReader({
     [bundle]
   );
 
-  const handleOpenTafsir = useCallback((ayahKey: string) => {
-    setSelectedAyahKey(ayahKey);
-    setWordTarget(null);
-    setRequestedTabNonce((n) => n + 1);
-    setSheetOpen(true);
-  }, []);
+  const handleOpenStudyTab = useCallback(
+    (ayahKey: string, nextTab: StudyTabId) => {
+      setSelectedAyahKey(ayahKey);
+      setWordTarget(null);
+      setRequestedTab(nextTab);
+      setRequestedTabNonce((n) => n + 1);
+      setSheetOpen(true);
+    },
+    []
+  );
 
   const dragProgress = Math.max(
     0,
@@ -623,7 +738,7 @@ export function RiwayaFlowingReader({
         <style>{`@font-face { font-family: '${bundle.fontFamily}'; src: url('${bundle.fontFile}') format('woff2'); font-display: swap; }`}</style>
       )}
 
-      {/* Honest status & approximate line-break notice */}
+      {/* Status + Study / Compare Actions Strip */}
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--border-gold)] bg-[var(--bg-secondary)] px-4 py-2.5 text-xs">
         <div className="flex flex-wrap items-center gap-2 text-[var(--text-primary)]">
           <Info
@@ -642,9 +757,38 @@ export function RiwayaFlowingReader({
             (مقيد بأرقام الأسطر الرسمية من KFGQPC).
           </span>
         </div>
-        <span className="text-[11px] text-[var(--text-muted)]">
-          التلاوة الصوتية مخفية لعدم توفر قارئ موثّق لهذه الرواية بعد
-        </span>
+        {studyToolsEnabled && panelAyahObj && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              data-riwaya-study-btn="true"
+              onClick={() =>
+                handleOpenStudyTab(
+                  `${panelAyahObj.s}:${panelAyahObj.a}`,
+                  "tafsir"
+                )
+              }
+              className="btn-press inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[var(--border-gold)] bg-[var(--accent-primary)] px-3 text-xs font-semibold text-[var(--accent-primary-fg)]"
+            >
+              <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>دراسة الآية</span>
+            </button>
+            <button
+              type="button"
+              data-riwaya-compare-btn="true"
+              onClick={() =>
+                handleOpenStudyTab(
+                  `${panelAyahObj.s}:${panelAyahObj.a}`,
+                  "compare"
+                )
+              }
+              className="btn-press inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[var(--border-gold)] bg-[var(--bg-elevated)] px-3 text-xs font-semibold text-[var(--accent-gold)]"
+            >
+              <GitCompareArrows className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>قارن القراءات</span>
+            </button>
+          </div>
+        )}
       </div>
 
       {loading ? (
@@ -660,8 +804,8 @@ export function RiwayaFlowingReader({
         <div
           className={
             companionPage !== null
-              ? "space-y-5"
-              : "grid gap-5 lg:grid-cols-[1.55fr_1fr]"
+              ? "space-y-6"
+              : "grid gap-6 lg:grid-cols-[1.65fr_1fr]"
           }
         >
           <div
@@ -671,7 +815,6 @@ export function RiwayaFlowingReader({
                 : "mushaf-book-stage relative overflow-x-clip"
             }
           >
-            {/* Revealed underlying page sheet during drag */}
             {companionPage === null &&
               peekPageNum !== null &&
               peekPageNum >= 1 &&
@@ -690,6 +833,7 @@ export function RiwayaFlowingReader({
                     selectedAyahKey={null}
                     studyToolsEnabled={false}
                     isPrimaryPage={false}
+                    surahsMap={surahsMap}
                     onSelectAyah={() => {}}
                     onOpenWord={() => {}}
                     onOpenTafsir={() => {}}
@@ -767,9 +911,11 @@ export function RiwayaFlowingReader({
                 selectedAyahKey={selectedAyahKey}
                 studyToolsEnabled={studyToolsEnabled}
                 isPrimaryPage
+                surahsMap={surahsMap}
+                onOpenSurahInfo={onOpenSurahInfo}
                 onSelectAyah={setSelectedAyahKey}
                 onOpenWord={handleOpenWord}
-                onOpenTafsir={handleOpenTafsir}
+                onOpenTafsir={(k) => handleOpenStudyTab(k, "tafsir")}
                 onPrevPage={() => goToPage(page - 1)}
                 onNextPage={() => goToPage(page + 1)}
               />
@@ -796,9 +942,11 @@ export function RiwayaFlowingReader({
                   selectedAyahKey={selectedAyahKey}
                   studyToolsEnabled={studyToolsEnabled}
                   isPrimaryPage={false}
+                  surahsMap={surahsMap}
+                  onOpenSurahInfo={onOpenSurahInfo}
                   onSelectAyah={setSelectedAyahKey}
                   onOpenWord={handleOpenWord}
-                  onOpenTafsir={handleOpenTafsir}
+                  onOpenTafsir={(k) => handleOpenStudyTab(k, "tafsir")}
                   onPrevPage={() => goToPage(page - 1)}
                   onNextPage={() => goToPage(page + 1)}
                 />
@@ -806,17 +954,19 @@ export function RiwayaFlowingReader({
             )}
           </div>
 
-          {/* Persistent Desktop Study Panel */}
+          {/* Persistent Desktop Study Panel (exact Hafs behavior!) */}
           {studyToolsEnabled && companionPage === null && (
             <div className="hidden lg:block">
               <MushafStudySheet
                 open
                 variant="panel"
-                ayah={selectedAsMushafAyah}
+                ayah={panelAsMushafAyah}
                 hafsAyahNumber={mappedHafsAyah}
                 ayahFontFamily={bundle.fontFamily}
-                requestedTab="tafsir"
+                requestedTab={requestedTab}
                 requestedTabNonce={requestedTabNonce}
+                allowedRiwayaSlugs={allowedRiwayaSlugs}
+                currentRiwayaSlug={riwaya.slug}
                 numeralStyle={numeralStyle}
               />
             </div>
@@ -850,7 +1000,7 @@ export function RiwayaFlowingReader({
         </div>
       )}
 
-      {/* Word Info Popover with Tafsir jump */}
+      {/* Word Info Popover with Tafsir + Compare Qiraat buttons */}
       {studyToolsEnabled && (
         <MushafWordPopover
           target={wordTarget}
@@ -858,6 +1008,13 @@ export function RiwayaFlowingReader({
           onClose={() => setWordTarget(null)}
           onOpenAyahTafsir={() => {
             setWordTarget(null);
+            setRequestedTab("tafsir");
+            setRequestedTabNonce((n) => n + 1);
+            setSheetOpen(true);
+          }}
+          onCompareQiraat={() => {
+            setWordTarget(null);
+            setRequestedTab("compare");
             setRequestedTabNonce((n) => n + 1);
             setSheetOpen(true);
           }}
@@ -867,16 +1024,18 @@ export function RiwayaFlowingReader({
         />
       )}
 
-      {/* Ayah Study Sheet (Mobile + Desktop on marker tap / word popover button) */}
+      {/* Ayah Study Sheet (Mobile + Desktop on marker tap / study button / Compare Qiraat) */}
       {studyToolsEnabled && (
         <MushafStudySheet
           open={sheetOpen}
           variant="sheet"
-          ayah={selectedAsMushafAyah}
+          ayah={panelAsMushafAyah}
           hafsAyahNumber={mappedHafsAyah}
           ayahFontFamily={bundle?.fontFamily}
-          requestedTab="tafsir"
+          requestedTab={requestedTab}
           requestedTabNonce={requestedTabNonce}
+          allowedRiwayaSlugs={allowedRiwayaSlugs}
+          currentRiwayaSlug={riwaya.slug}
           numeralStyle={numeralStyle}
           onClose={() => setSheetOpen(false)}
         />

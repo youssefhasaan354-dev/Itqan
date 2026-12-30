@@ -242,9 +242,11 @@ test.describe("Mushaf Study Upgrade + Addendum A-F", () => {
         });
         await dPage.keyboard.press("Escape");
 
-        // Switch to Warsh -> flowing view, audio bar hidden, wait for actual loaded Warsh text!
+        // Switch to Warsh -> 15-line KFGQPC view, study button shown, audio bar hidden!
         await switcher.selectOption("warsh");
-        await expect(dPage.getByText(/التلاوة الصوتية مخفية/)).toBeVisible({
+        await expect(
+          dPage.getByText(/توزيع الكلمات على الأسطر تقريبي/)
+        ).toBeVisible({
           timeout: 15000,
         });
         await expect(dPage.getByText(/جارٍ تحميل مصحف رواية ورش/)).toHaveCount(

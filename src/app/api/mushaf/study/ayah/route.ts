@@ -66,37 +66,45 @@ export async function GET(req: Request) {
 
   const { surah, ayah } = parsed.data;
 
-  const [sourcesRes, entriesRes, morphRes, qiraatRes] = await Promise.all([
-    supabase
-      .from("tafsir_sources")
-      .select(
-        "id, kind, title_ar, author_ar, era_ar, attribution_ar, source_url, sort_order"
-      )
-      .eq("is_published", true)
-      .order("sort_order", { ascending: true }),
-    supabase
-      .from("ayah_study_entries")
-      .select("source_id, body_text")
-      .eq("surah_number", surah)
-      .eq("ayah_number", ayah),
-    supabase
-      .from("ayah_morphology_words")
-      .select(
-        "word_number, db_word_index, word_text, translation_en, phonetic, root_ar, lemma_ar, pos_summary_ar, segments_json"
-      )
-      .eq("surah_number", surah)
-      .eq("ayah_number", ayah)
-      .order("word_number", { ascending: true }),
-    supabase
-      .from("ayah_qiraat_differences")
-      .select("id, ayah_word, qiraa_text, readers_json, sort_order")
-      .eq("surah_number", surah)
-      .eq("ayah_number", ayah)
-      .order("sort_order", { ascending: true }),
-  ]);
+  const [sourcesRes, entriesRes, morphRes, qiraatRes, hafsRes] =
+    await Promise.all([
+      supabase
+        .from("tafsir_sources")
+        .select(
+          "id, kind, title_ar, author_ar, era_ar, attribution_ar, source_url, sort_order"
+        )
+        .eq("is_published", true)
+        .order("sort_order", { ascending: true }),
+      supabase
+        .from("ayah_study_entries")
+        .select("source_id, body_text")
+        .eq("surah_number", surah)
+        .eq("ayah_number", ayah),
+      supabase
+        .from("ayah_morphology_words")
+        .select(
+          "word_number, db_word_index, word_text, translation_en, phonetic, root_ar, lemma_ar, pos_summary_ar, segments_json"
+        )
+        .eq("surah_number", surah)
+        .eq("ayah_number", ayah)
+        .order("word_number", { ascending: true }),
+      supabase
+        .from("ayah_qiraat_differences")
+        .select("id, ayah_word, qiraa_text, readers_json, sort_order")
+        .eq("surah_number", surah)
+        .eq("ayah_number", ayah)
+        .order("sort_order", { ascending: true }),
+      supabase
+        .from("ayahs")
+        .select("text_uthmani")
+        .eq("surah_number", surah)
+        .eq("ayah_number", ayah)
+        .maybeSingle(),
+    ]);
 
   return NextResponse.json({
     verseKey: `${surah}:${ayah}`,
+    hafsText: hafsRes.data?.text_uthmani ?? null,
     sources: (sourcesRes.data ?? []).map((s) => ({
       id: s.id,
       kind: s.kind,

@@ -8,6 +8,7 @@ import {
   Copy,
   ExternalLink,
   FileText,
+  GitCompareArrows,
   Lightbulb,
   Play,
   Share2,
@@ -17,6 +18,7 @@ import {
 } from "lucide-react";
 import { useMotionSettings } from "@/components/providers/motion-provider";
 import { SacredSkeleton } from "@/components/motion/sacred-motion";
+import { CompareQiraatPanel } from "@/features/mushaf/compare-qiraat-panel";
 import { SACRED_TRANSITION } from "@/lib/motion";
 import { formatDigits } from "@/lib/numerals";
 import type { NumeralStyle } from "@/config/site";
@@ -32,7 +34,7 @@ import {
 } from "@/lib/quran/study-chunks";
 
 export type StudyTabId =
-  "tafsir" | "asbab" | "irab" | "meanings" | "benefits" | "qiraat";
+  "tafsir" | "asbab" | "irab" | "meanings" | "benefits" | "qiraat" | "compare";
 
 export interface EnabledStudyBook {
   id: string;
@@ -85,6 +87,10 @@ interface MushafStudySheetProps {
   /** Forces switching to this tab when `requestedTabNonce` changes */
   requestedTab?: StudyTabId | null;
   requestedTabNonce?: number;
+  /** Server-allowed catalog riwaya slugs for Compare Qiraat (approved only in production) */
+  allowedRiwayaSlugs?: string[];
+  /** Currently active catalog riwaya slug */
+  currentRiwayaSlug?: string;
   numeralStyle: NumeralStyle;
   onClose?: () => void;
   onPlayAyah?: (ayahId: number) => void;
@@ -104,6 +110,8 @@ export function MushafStudySheet({
   ayahFontFamily,
   requestedTab = null,
   requestedTabNonce = 0,
+  allowedRiwayaSlugs = ["hafs"],
+  currentRiwayaSlug = "hafs",
   numeralStyle,
   onClose,
   onPlayAyah,
@@ -143,6 +151,7 @@ export function MushafStudySheet({
 
   const [morphologyWords, setMorphologyWords] = useState<StudyMorphWord[]>([]);
   const [qiraat, setQiraat] = useState<StudyQiraatItem[]>([]);
+  const [hafsText, setHafsText] = useState<string | null>(null);
   const [metaError, setMetaError] = useState<string | null>(null);
   const [copyStatus, setCopyStatus] = useState<string | null>(null);
 
@@ -254,12 +263,14 @@ export function MushafStudySheet({
       .then(async (res) => {
         if (!res.ok) throw new Error("تعذر تحميل القراءات والصرف.");
         return (await res.json()) as {
+          hafsText?: string | null;
           morphologyWords?: StudyMorphWord[];
           qiraat?: StudyQiraatItem[];
         };
       })
       .then((json) => {
         if (!active) return;
+        setHafsText(json.hafsText ?? null);
         setMorphologyWords(json.morphologyWords ?? []);
         setQiraat(json.qiraat ?? []);
       })
@@ -367,6 +378,7 @@ export function MushafStudySheet({
       meanings: hasMeanings,
       benefits: hasBenefits,
       qiraat: hasQiraat,
+      compare: true,
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
@@ -385,6 +397,7 @@ export function MushafStudySheet({
       Icon: typeof BookOpen;
     }> = [
       { id: "tafsir", label: "التفسير", Icon: BookOpen },
+      { id: "compare", label: "قارن القراءات", Icon: GitCompareArrows },
       { id: "asbab", label: "أسباب النزول", Icon: BookOpen },
       { id: "irab", label: "الإعراب", Icon: FileText },
       { id: "meanings", label: "معاني الكلمات", Icon: Sparkles },
@@ -394,13 +407,14 @@ export function MushafStudySheet({
     return all.filter((t) => tabAvailability[t.id]);
   }, [tabAvailability]);
 
-  // If the current tab became empty on a new ayah, switch cleanly to the first non-empty tab
+  // If the current tab became empty on a new ayah, switch cleanly to the first non-empty tab.
+  // Wait for `booksLoaded` so the initial "tafsir" tab is never hijacked by "compare" before books load.
   useEffect(() => {
-    if (visibleTabs.length === 0) return;
+    if (!booksLoaded || visibleTabs.length === 0) return;
     if (!visibleTabs.some((t) => t.id === tab)) {
       setTab(visibleTabs[0]!.id);
     }
-  }, [tab, visibleTabs]);
+  }, [booksLoaded, tab, visibleTabs]);
 
   useEffect(() => {
     if (variant !== "sheet" || !open || !onClose) return;
@@ -866,6 +880,21 @@ export function MushafStudySheet({
                   );
                 })}
               </div>
+            )}
+
+            {tab === "compare" && (
+              <CompareQiraatPanel
+                surahNumber={lookupSurah}
+                hafsAyahNumber={lookupAyah}
+                hafsText={
+                  hafsText ??
+                  (currentRiwayaSlug === "hafs" ? ayah.textUthmani : null)
+                }
+                allowedRiwayaSlugs={allowedRiwayaSlugs}
+                currentRiwayaSlug={currentRiwayaSlug}
+                numeralStyle={numeralStyle}
+                qiraatItems={qiraat}
+              />
             )}
 
             {tab === "qiraat" && (

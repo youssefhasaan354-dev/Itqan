@@ -58,7 +58,10 @@ import {
 import { MushafKhatmaPanel } from "@/features/mushaf/mushaf-khatma-panel";
 import { LiveSearchPanel } from "@/features/mushaf/live-search-panel";
 import { MushafPageSurface } from "@/features/mushaf/mushaf-page-surface";
-import { MushafStudySheet } from "@/features/mushaf/mushaf-study-sheet";
+import {
+  MushafStudySheet,
+  type StudyTabId,
+} from "@/features/mushaf/mushaf-study-sheet";
 import { MushafSurahInfoModal } from "@/features/mushaf/mushaf-surah-info-modal";
 import { MushafWordPopover } from "@/features/mushaf/mushaf-word-popover";
 import { RiwayaFlowingReader } from "@/features/mushaf/riwaya-flowing-reader";
@@ -365,6 +368,8 @@ export function MushafReaderClient({
   const [pageInput, setPageInput] = useState(String(page));
 
   const [studySheetOpen, setStudySheetOpen] = useState(false);
+  const [studyRequestedTab, setStudyRequestedTab] =
+    useState<StudyTabId>("tafsir");
   const [studyRequestedTabNonce, setStudyRequestedTabNonce] = useState(0);
   const [showMushafIndex, setShowMushafIndex] = useState(!hasExplicitQuery);
   const [riwayaInitialPage, setRiwayaInitialPage] = useState(
@@ -437,6 +442,16 @@ export function MushafReaderClient({
 
   const openAyahTafsir = (ayahId: number) => {
     setSelectedAyahId(ayahId);
+    setStudyRequestedTab("tafsir");
+    setStudyRequestedTabNonce((n) => n + 1);
+    if (studyToolsEnabled) {
+      setStudySheetOpen(true);
+    }
+  };
+
+  const openAyahCompareQiraat = (ayahId: number) => {
+    setSelectedAyahId(ayahId);
+    setStudyRequestedTab("compare");
     setStudyRequestedTabNonce((n) => n + 1);
     if (studyToolsEnabled) {
       setStudySheetOpen(true);
@@ -540,6 +555,7 @@ export function MushafReaderClient({
   }, [activeHighlightVerseKey, ayahs, page]);
 
   // Load persisted Mushaf preferences & optional offline fallback if live query fails
+  const hasLoadedPrefsRef = useRef(false);
   useEffect(() => {
     try {
       const raw = localStorage.getItem(MUSHAF_PREFS_KEY);
@@ -575,10 +591,13 @@ export function MushafReaderClient({
       }
     } catch {
       // Ignore storage failure
+    } finally {
+      hasLoadedPrefsRef.current = true;
     }
   }, [activeEdition.slug, editions, hasExplicitQuery, router]);
 
   useEffect(() => {
+    if (!hasLoadedPrefsRef.current) return;
     try {
       localStorage.setItem(
         MUSHAF_PREFS_KEY,
@@ -2216,7 +2235,7 @@ export function MushafReaderClient({
         />
       )}
 
-      {/* Non-Hafs 15-Line KFGQPC Mushaf Reader (7 riwayat, audio hidden, mapped to Hafs study books) */}
+      {/* Non-Hafs 15-Line KFGQPC Mushaf Reader (visually unified with Hafs) */}
       {activeQpRiwaya ? (
         <RiwayaFlowingReader
           riwaya={activeQpRiwaya}
@@ -2225,6 +2244,9 @@ export function MushafReaderClient({
           studyToolsEnabled={studyToolsEnabled}
           readerArticleThemeClass={readerArticleThemeClass}
           spreadEnabled={isWideDesktop && spreadEnabled}
+          allowedRiwayaSlugs={serverAllowedRiwayat.map((r) => r.slug)}
+          surahsMap={surahsMap}
+          onOpenSurahInfo={(sNum) => setSurahInfoTarget(sNum)}
         />
       ) : (
         /* Main Content: 2-Page Spread (or Single Page) + Selected Ayah Tools */
@@ -2875,8 +2897,10 @@ export function MushafReaderClient({
                   open
                   variant="panel"
                   ayah={selectedAyah}
-                  requestedTab="tafsir"
+                  requestedTab={studyRequestedTab}
                   requestedTabNonce={studyRequestedTabNonce}
+                  allowedRiwayaSlugs={serverAllowedRiwayat.map((r) => r.slug)}
+                  currentRiwayaSlug="hafs"
                   numeralStyle={numeralStyle}
                   onPlayAyah={(ayahId) =>
                     setPlayTrigger({ ayahId, nonce: Date.now() })
@@ -3058,8 +3082,10 @@ export function MushafReaderClient({
       <MushafStudySheet
         open={studySheetOpen}
         ayah={selectedAyah}
-        requestedTab="tafsir"
+        requestedTab={studyRequestedTab}
         requestedTabNonce={studyRequestedTabNonce}
+        allowedRiwayaSlugs={serverAllowedRiwayat.map((r) => r.slug)}
+        currentRiwayaSlug="hafs"
         numeralStyle={numeralStyle}
         onClose={() => setStudySheetOpen(false)}
         onPlayAyah={(ayahId) => setPlayTrigger({ ayahId, nonce: Date.now() })}
@@ -3083,7 +3109,22 @@ export function MushafReaderClient({
             (a) => a.surahNumber === sNum && a.ayahNumber === aNum
           );
           if (found) openAyahTafsir(found.id);
-          else setStudySheetOpen(true);
+          else {
+            setStudyRequestedTab("tafsir");
+            setStudyRequestedTabNonce((n) => n + 1);
+            setStudySheetOpen(true);
+          }
+        }}
+        onCompareQiraat={(sNum, aNum) => {
+          const found = ayahs.find(
+            (a) => a.surahNumber === sNum && a.ayahNumber === aNum
+          );
+          if (found) openAyahCompareQiraat(found.id);
+          else {
+            setStudyRequestedTab("compare");
+            setStudyRequestedTabNonce((n) => n + 1);
+            setStudySheetOpen(true);
+          }
         }}
         onJumpToWord={(targetP, verseKey, wordIdx) =>
           navigateToPage(targetP, verseKey, undefined, undefined, wordIdx)
