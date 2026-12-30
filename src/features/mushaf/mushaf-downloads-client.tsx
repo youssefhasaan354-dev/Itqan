@@ -105,7 +105,10 @@ export function MushafDownloadsClient({
               className="h-5 w-5 text-[var(--accent-gold)]"
               aria-hidden="true"
             />
-            <span>الحفظ داخل التطبيق دون إنترنت (٨ روايات كاملة)</span>
+            <span>
+              الحفظ داخل التطبيق دون إنترنت ({riwayat.length}{" "}
+              {riwayat.length === 1 ? "رواية متاحة" : "روايات متاحة"})
+            </span>
           </h2>
           <p className="text-xs text-[var(--text-muted)]">
             حجم كل رواية مضغوطاً حوالي ٣٢٠ كيلوبايت فقط، وتُحفظ في ذاكرة جهازك
@@ -201,15 +204,12 @@ export function MushafDownloadsClient({
             onChange={(e) => setFilterSlug(e.target.value)}
             className="min-h-[42px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-xs font-semibold"
           >
-            <option value="all">جميع الروايات</option>
-            <option value="hafs">حفص عن عاصم</option>
-            <option value="shubah">شعبة عن عاصم</option>
-            <option value="warsh">ورش عن نافع</option>
-            <option value="qalun">قالون عن نافع</option>
-            <option value="duri">الدوري عن أبي عمرو</option>
-            <option value="susi">السوسي عن أبي عمرو</option>
-            <option value="bazzi">البزي عن ابن كثير</option>
-            <option value="qunbul">قنبل عن ابن كثير</option>
+            <option value="all">جميع الروايات المتاحة</option>
+            {riwayat.map((r) => (
+              <option key={`opt-${r.slug}`} value={r.slug}>
+                {r.nameAr}
+              </option>
+            ))}
           </select>
         </div>
 

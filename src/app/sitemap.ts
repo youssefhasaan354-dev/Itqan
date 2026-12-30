@@ -40,6 +40,33 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (isVisibilityEnabled(siteConfig, "page_contact")) {
     staticPaths.push("/contact");
   }
+  if (isVisibilityEnabled(siteConfig, "page_events")) {
+    staticPaths.push("/events");
+  }
+  if (isVisibilityEnabled(siteConfig, "page_competitions")) {
+    staticPaths.push("/competitions");
+  }
+  if (isVisibilityEnabled(siteConfig, "page_kids_corner")) {
+    staticPaths.push("/kids");
+  }
+  if (isVisibilityEnabled(siteConfig, "page_prayer_times")) {
+    staticPaths.push("/prayer-times");
+  }
+  if (isVisibilityEnabled(siteConfig, "page_placement_test")) {
+    staticPaths.push("/placement");
+  }
+  if (isVisibilityEnabled(siteConfig, "page_join_teacher")) {
+    staticPaths.push("/join-teacher");
+  }
+  if (isVisibilityEnabled(siteConfig, "page_admissions")) {
+    staticPaths.push("/admissions");
+  }
+  if (isVisibilityEnabled(siteConfig, "page_library")) {
+    staticPaths.push("/library");
+  }
+  if (isVisibilityEnabled(siteConfig, "page_ijazah")) {
+    staticPaths.push("/ijazah");
+  }
   if (isVisibilityEnabled(siteConfig, "page_quran_sources")) {
     staticPaths.push("/quran-sources");
   }

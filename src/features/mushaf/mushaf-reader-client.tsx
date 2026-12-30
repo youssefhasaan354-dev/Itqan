@@ -62,10 +62,9 @@ import { MushafStudySheet } from "@/features/mushaf/mushaf-study-sheet";
 import { MushafSurahInfoModal } from "@/features/mushaf/mushaf-surah-info-modal";
 import { MushafWordPopover } from "@/features/mushaf/mushaf-word-popover";
 import { RiwayaFlowingReader } from "@/features/mushaf/riwaya-flowing-reader";
-import {
-  loadStudyCatalog,
-  type RiwayaCatalogMeta,
-} from "@/lib/quran/study-chunks";
+import type { LockedRiwayaCardMeta } from "@/lib/quran/riwaya-access.server";
+import { toCatalogRiwayaSlug } from "@/lib/quran/riwaya-slugs";
+import type { RiwayaCatalogMeta } from "@/lib/quran/study-chunks";
 import {
   MushafAudioBar,
   type ActiveWordHighlight,
@@ -160,6 +159,9 @@ interface MushafReaderClientProps {
   loadError?: string | null;
   isProductionEnv?: boolean;
   approvedRiwayaSlugs?: string[];
+  serverAllowedRiwayat?: RiwayaCatalogMeta[];
+  lockedRiwayatCards?: LockedRiwayaCardMeta[];
+  initialRequestedCatalogSlug?: string | null;
 }
 
 const GUEST_LAST_READ_KEY = "athar-mushaf-last-read-v1";
@@ -223,6 +225,9 @@ export function MushafReaderClient({
   loadError = null,
   isProductionEnv = false,
   approvedRiwayaSlugs = ["hafs"],
+  serverAllowedRiwayat = [],
+  lockedRiwayatCards = [],
+  initialRequestedCatalogSlug = null,
 }: MushafReaderClientProps) {
   const router = useRouter();
   const [isNavPending, startNavTransition] = useTransition();
@@ -369,15 +374,23 @@ export function MushafReaderClient({
     wordIndex: number;
     wordText: string;
   } | null>(null);
-  const [qpRiwayat, setQpRiwayat] = useState<RiwayaCatalogMeta[]>([]);
+  // STRICT SERVER ALLOWLIST: Only server-approved riwayat are ever passed to client.
+  const qpRiwayat = serverAllowedRiwayat;
+  const allowedCatalogSet = useMemo(
+    () => new Set(serverAllowedRiwayat.map((r) => r.slug)),
+    [serverAllowedRiwayat]
+  );
+
   const [activeQpRiwayaSlug, setActiveQpRiwayaSlug] = useState<string>(() => {
     if (
-      activeRiwayaSlug &&
-      ["shubah", "warsh", "qalun", "duri", "susi", "bazzi", "qunbul"].includes(
-        activeRiwayaSlug
-      )
+      initialRequestedCatalogSlug &&
+      serverAllowedRiwayat.some((r) => r.slug === initialRequestedCatalogSlug)
     ) {
-      return activeRiwayaSlug;
+      return initialRequestedCatalogSlug;
+    }
+    const mapped = toCatalogRiwayaSlug(activeRiwayaSlug);
+    if (mapped && serverAllowedRiwayat.some((r) => r.slug === mapped)) {
+      return mapped;
     }
     return "hafs";
   });
@@ -385,29 +398,39 @@ export function MushafReaderClient({
   useEffect(() => {
     if (typeof window === "undefined") return;
     const sp = new URLSearchParams(window.location.search);
-    const qRiwaya = sp.get("riwaya")?.trim();
-    if (
-      qRiwaya &&
-      [
-        "hafs",
-        "shubah",
-        "warsh",
-        "qalun",
-        "duri",
-        "susi",
-        "bazzi",
-        "qunbul",
-      ].includes(qRiwaya)
-    ) {
-      setActiveQpRiwayaSlug(qRiwaya);
-      setShowMushafIndex(false);
-      try {
-        localStorage.setItem(MUSHAF_LAST_RIWAYA_KEY, qRiwaya);
-      } catch {
-        // ignore
+    const rawQ = sp.get("riwaya")?.trim();
+    if (rawQ) {
+      const normalized = toCatalogRiwayaSlug(rawQ);
+      if (normalized && allowedCatalogSet.has(normalized)) {
+        setActiveQpRiwayaSlug(normalized);
+        setShowMushafIndex(false);
+        try {
+          localStorage.setItem(MUSHAF_LAST_RIWAYA_KEY, normalized);
+        } catch {
+          // ignore
+        }
+      } else {
+        // Disallowed slug — force safe Hafs fallback and clear stale storage
+        setActiveQpRiwayaSlug("hafs");
+        try {
+          localStorage.removeItem(MUSHAF_LAST_RIWAYA_KEY);
+        } catch {
+          // ignore
+        }
       }
+      return;
     }
-  }, []);
+
+    // If localStorage points to a riwaya that is now locked in production, purge it immediately
+    try {
+      const stored = localStorage.getItem(MUSHAF_LAST_RIWAYA_KEY);
+      if (stored && !allowedCatalogSet.has(stored)) {
+        localStorage.removeItem(MUSHAF_LAST_RIWAYA_KEY);
+      }
+    } catch {
+      // ignore
+    }
+  }, [allowedCatalogSet]);
 
   const openAyahTafsir = (ayahId: number) => {
     setSelectedAyahId(ayahId);
@@ -418,6 +441,7 @@ export function MushafReaderClient({
   };
 
   const handleOpenRiwayaFromIndex = (slug: string, savedPage?: number) => {
+    if (!allowedCatalogSet.has(slug)) return;
     setActiveQpRiwayaSlug(slug);
     setShowMushafIndex(false);
     try {
@@ -443,18 +467,6 @@ export function MushafReaderClient({
       setRiwayaInitialPage(savedPage && savedPage > 1 ? savedPage : 1);
     }
   };
-
-  useEffect(() => {
-    let active = true;
-    void loadStudyCatalog().then((cat) => {
-      if (active && cat?.riwayat) {
-        setQpRiwayat(cat.riwayat);
-      }
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
 
   const activeQpRiwaya = useMemo(
     () =>
@@ -1144,6 +1156,7 @@ export function MushafReaderClient({
         {qpRiwayat.length > 0 ? (
           <MushafIndexGrid
             riwayat={qpRiwayat}
+            lockedCards={lockedRiwayatCards}
             isProductionEnv={isProductionEnv}
             approvedRiwayaSlugs={approvedRiwayaSlugs}
             numeralStyle={numeralStyle}
@@ -1452,10 +1465,20 @@ export function MushafReaderClient({
             <div className="flex flex-wrap items-center gap-2">
               {showRiwayaSelectors && qpRiwayat.length > 1 && (
                 <select
-                  aria-label="اختر الرواية (٨ روايات كاملة)"
+                  aria-label={`تبديل الرواية السريع (${qpRiwayat.length})`}
                   data-mushaf-riwaya-switcher="true"
                   value={activeQpRiwayaSlug}
-                  onChange={(e) => setActiveQpRiwayaSlug(e.target.value)}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    if (allowedCatalogSet.has(next)) {
+                      setActiveQpRiwayaSlug(next);
+                      try {
+                        localStorage.setItem(MUSHAF_LAST_RIWAYA_KEY, next);
+                      } catch {
+                        // ignore
+                      }
+                    }
+                  }}
                   className="min-h-[34px] rounded-xl border border-[var(--border-gold)] bg-[var(--bg-primary)] px-2.5 text-[11px] font-semibold text-[var(--text-primary)]"
                 >
                   {qpRiwayat.map((r) => (

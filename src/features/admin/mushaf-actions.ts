@@ -30,7 +30,78 @@ type ActionResult<T = undefined> =
 function revalidateMushafRoutes() {
   revalidatePath("/admin/mushaf");
   revalidatePath("/mushaf");
+  revalidatePath("/mushaf/downloads");
   revalidatePath("/quran-sources");
+}
+
+/**
+ * Explicit admin approve / unapprove action per riwaya (`status`: `'published'` <-> `'draft'`).
+ * Unlocks or locks ONLY that single riwaya in production. Audited in `audit_log`.
+ */
+export async function setRiwayaApprovalAction(rawInput: {
+  id: string;
+  approved: boolean;
+}): Promise<ActionResult<{ id: string; status: "published" | "draft" }>> {
+  const auth = await assertActionPermission("mushaf.write");
+  if (!auth.ok) return { ok: false, error: auth.error };
+
+  const parsed = z
+    .object({
+      id: z.string().uuid("معرّف الرواية غير صالح."),
+      approved: z.boolean(),
+    })
+    .safeParse(rawInput);
+
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message ?? "بيانات الاعتماد غير صالحة.",
+    };
+  }
+
+  const admin = createSupabaseAdminClient();
+  const { data: beforeRow } = await admin
+    .from("riwayat")
+    .select("id, slug, name_ar, status")
+    .eq("id", parsed.data.id)
+    .is("deleted_at", null)
+    .maybeSingle();
+
+  if (!beforeRow) {
+    return { ok: false, error: "الرواية غير موجودة." };
+  }
+
+  const nextStatus: "published" | "draft" = parsed.data.approved
+    ? "published"
+    : "draft";
+
+  const { error } = await admin
+    .from("riwayat")
+    .update({ status: nextStatus })
+    .eq("id", parsed.data.id);
+
+  if (error) {
+    return { ok: false, error: "تعذر تحديث حالة اعتماد الرواية." };
+  }
+
+  await writeAuditLog({
+    actorId: auth.ctx.realUser.userId,
+    impersonatorId: auth.ctx.isImpersonating ? auth.ctx.realUser.userId : null,
+    action: parsed.data.approved ? "approve_riwaya" : "unapprove_riwaya",
+    entityType: "riwayat",
+    entityId: parsed.data.id,
+    beforeData: { slug: beforeRow.slug, status: beforeRow.status },
+    afterData: { slug: beforeRow.slug, status: nextStatus },
+  });
+
+  revalidateMushafRoutes();
+  return {
+    ok: true,
+    data: { id: parsed.data.id, status: nextStatus },
+    message: parsed.data.approved
+      ? `تم اعتماد ونشر رواية «${beforeRow.name_ar}» في الإنتاج.`
+      : `تم إلغاء اعتماد رواية «${beforeRow.name_ar}» وإغلاقها في الإنتاج.`,
+  };
 }
 
 export async function upsertRiwayaAction(

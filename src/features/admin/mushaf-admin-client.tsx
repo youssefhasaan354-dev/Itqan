@@ -20,6 +20,7 @@ import {
   dryRunImportEditionAction,
   rollbackEditionImportAction,
   setPublishUnclearedBooksInProdAction,
+  setRiwayaApprovalAction,
   toggleDeleteEditionAction,
   toggleDeleteRiwayaAction,
   toggleStudyBookPublishedAction,
@@ -28,6 +29,7 @@ import {
   verifyAndPublishEditionAction,
 } from "@/features/admin/mushaf-actions";
 import { PROD_UNCLEARED_CONFIRM_PHRASE } from "@/lib/quran/rights-gate";
+import { toCatalogRiwayaSlug } from "@/lib/quran/riwaya-slugs";
 import {
   generateEditionCsvTemplate,
   generateEditionJsonTemplate,
@@ -545,7 +547,42 @@ export function MushafAdminClient({
                   </p>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  {!r.deletedAt && (
+                    <button
+                      type="button"
+                      disabled={isPending}
+                      data-approve-riwaya={
+                        toCatalogRiwayaSlug(r.slug) ?? r.slug
+                      }
+                      onClick={() =>
+                        startTransition(async () => {
+                          const nextApproved = r.status !== "published";
+                          const res = await setRiwayaApprovalAction({
+                            id: r.id,
+                            approved: nextApproved,
+                          });
+                          setFeedback({
+                            type: res.ok ? "ok" : "err",
+                            text: res.ok ? res.message : res.error,
+                          });
+                          if (res.ok) router.refresh();
+                        })
+                      }
+                      className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-semibold ${
+                        r.status === "published"
+                          ? "border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300"
+                          : "border-emerald-500/40 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300"
+                      }`}
+                    >
+                      <CheckCircle2 className="h-3 w-3" />
+                      <span>
+                        {r.status === "published"
+                          ? "إلغاء الاعتماد"
+                          : "اعتماد ونشر"}
+                      </span>
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => loadRiwayaForEdit(r)}

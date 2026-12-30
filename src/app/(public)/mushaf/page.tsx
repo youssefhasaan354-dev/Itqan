@@ -15,8 +15,8 @@ import {
   resolveSurahAyahPage,
   type MushafUserState,
 } from "@/lib/quran/mushaf";
-import { isProductionBookGateActive } from "@/lib/quran/rights-gate";
-import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { getServerRiwayaAccess } from "@/lib/quran/riwaya-access.server";
+import { toCatalogRiwayaSlug } from "@/lib/quran/riwaya-slugs";
 import { getSiteConfig } from "@/lib/supabase/site-settings";
 
 export const metadata: Metadata = {
@@ -43,13 +43,15 @@ export default async function MushafPage({
     mode?: string;
   }>;
 }) {
-  const [params, siteConfig, ctx, catalog, multiCatalog] = await Promise.all([
-    searchParams,
-    getSiteConfig(),
-    getAuthSessionContext(),
-    getMushafCatalogData(),
-    getPublishedMultiRiwayaCatalog(),
-  ]);
+  const [params, siteConfig, ctx, catalog, multiCatalog, riwayaAccess] =
+    await Promise.all([
+      searchParams,
+      getSiteConfig(),
+      getAuthSessionContext(),
+      getMushafCatalogData(),
+      getPublishedMultiRiwayaCatalog(),
+      getServerRiwayaAccess(),
+    ]);
 
   if (!isVisibilityEnabled(siteConfig, "page_mushaf")) {
     notFound();
@@ -63,6 +65,26 @@ export default async function MushafPage({
     multiCatalog.editions.find((e) => e.isDefault) ?? BUILTIN_HAFS_EDITION;
   const requestedEdition = params.edition?.trim() || "";
   const requestedRiwaya = params.riwaya?.trim() || "";
+
+  // STRICT SERVER LOCK: In production, reject unapproved non-Hafs ?riwaya= URLs with 404.
+  const requestedCatalogSlug = requestedRiwaya
+    ? toCatalogRiwayaSlug(requestedRiwaya)
+    : null;
+  if (
+    requestedRiwaya &&
+    requestedCatalogSlug &&
+    !riwayaAccess.allowedCatalogSlugs.includes(requestedCatalogSlug)
+  ) {
+    notFound();
+  }
+  if (
+    riwayaAccess.isProductionEnv &&
+    requestedRiwaya &&
+    !requestedCatalogSlug &&
+    !multiCatalog.riwayat.some((r) => r.slug === requestedRiwaya)
+  ) {
+    notFound();
+  }
 
   let activeEdition =
     (requestedEdition
@@ -210,21 +232,13 @@ export default async function MushafPage({
     multiCatalog.riwayat.length > 1 ||
     multiCatalog.editions.length > 1;
 
-  const adminClient = createSupabaseAdminClient();
-  const { data: envRow } = await adminClient
-    .from("site_settings")
-    .select("project_environment")
-    .limit(1)
-    .maybeSingle();
-  const isProdGate = isProductionBookGateActive(
-    envRow?.project_environment ?? null
-  );
-  const approvedRiwayaSlugs = multiCatalog.riwayat.map((r) => r.slug);
-
   return (
     <MushafReaderClient
-      isProductionEnv={isProdGate}
-      approvedRiwayaSlugs={approvedRiwayaSlugs}
+      isProductionEnv={riwayaAccess.isProductionEnv}
+      approvedRiwayaSlugs={riwayaAccess.approvedCatalogSlugs}
+      serverAllowedRiwayat={riwayaAccess.allowedRiwayat}
+      lockedRiwayatCards={riwayaAccess.lockedRiwayatCards}
+      initialRequestedCatalogSlug={requestedCatalogSlug}
       page={pageData.page}
       ayahs={pageData.ayahs}
       madaniLines={pageData.madaniLines}

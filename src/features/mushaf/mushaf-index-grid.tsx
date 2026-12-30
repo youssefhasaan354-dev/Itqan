@@ -11,15 +11,19 @@ import {
 } from "lucide-react";
 import type { NumeralStyle } from "@/config/site";
 import { formatDigits } from "@/lib/numerals";
+import type { LockedRiwayaCardMeta } from "@/lib/quran/riwaya-access.server";
 import type { RiwayaCatalogMeta } from "@/lib/quran/study-chunks";
 
 export const MUSHAF_LAST_RIWAYA_KEY = "athar-mushaf-last-riwaya-v1";
 const GUEST_LAST_READ_KEY = "athar-mushaf-last-read-v1";
 
 interface MushafIndexGridProps {
+  /** Strictly server-allowed riwayat that the user may open & download */
   riwayat: RiwayaCatalogMeta[];
+  /** Minimal display-only metadata for locked cards in production (no open/download) */
+  lockedCards?: LockedRiwayaCardMeta[];
   isProductionEnv: boolean;
-  /** Slugs explicitly published/approved in DB mushaf_editions/riwayat for production unlock */
+  /** Catalog slugs explicitly approved (`status = 'published'`) in DB `riwayat` */
   approvedRiwayaSlugs: string[];
   numeralStyle: NumeralStyle;
   onOpenRiwaya: (slug: string, page?: number) => void;
@@ -27,6 +31,7 @@ interface MushafIndexGridProps {
 
 export function MushafIndexGrid({
   riwayat,
+  lockedCards = [],
   isProductionEnv,
   approvedRiwayaSlugs,
   numeralStyle,
@@ -36,6 +41,7 @@ export function MushafIndexGrid({
   const [lastRiwayaSlug, setLastRiwayaSlug] = useState<string | null>(null);
 
   useEffect(() => {
+    const allowedSet = new Set(riwayat.map((r) => r.slug));
     try {
       const nextPages: Record<string, number> = {};
       const hafsRaw = localStorage.getItem(GUEST_LAST_READ_KEY);
@@ -54,7 +60,14 @@ export function MushafIndexGrid({
         }
       }
       setSavedPages(nextPages);
-      setLastRiwayaSlug(localStorage.getItem(MUSHAF_LAST_RIWAYA_KEY));
+      const rawLast = localStorage.getItem(MUSHAF_LAST_RIWAYA_KEY);
+      if (rawLast && allowedSet.has(rawLast)) {
+        setLastRiwayaSlug(rawLast);
+      } else if (rawLast) {
+        // Clear stale locked choice in production
+        localStorage.removeItem(MUSHAF_LAST_RIWAYA_KEY);
+        setLastRiwayaSlug(null);
+      }
     } catch {
       // ignore storage errors
     }
@@ -86,9 +99,6 @@ export function MushafIndexGrid({
         {riwayat.map((r) => {
           const isHafs = r.slug === "hafs";
           const isApproved = isHafs || approvedSet.has(r.slug);
-          // On preview/dev, non-Hafs riwayat are readable with a clear "قيد المراجعة" label.
-          // In production, they stay locked until approved by an admin in /admin/mushaf.
-          const isLocked = isProductionEnv && !isApproved;
           const savedPage = savedPages[r.slug];
           const isLast = lastRiwayaSlug === r.slug;
 
@@ -96,6 +106,7 @@ export function MushafIndexGrid({
             <article
               key={r.slug}
               data-mushaf-card={r.slug}
+              data-mushaf-locked="false"
               className={`flex h-full flex-col justify-between gap-4 rounded-3xl border-2 bg-[var(--bg-elevated)] p-5 shadow-xs transition-colors ${
                 isHafs || isLast
                   ? "border-[var(--border-gold)]"
@@ -110,16 +121,16 @@ export function MushafIndexGrid({
                         <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
                         <span>معتمد · المدينة ١٤٢١هـ</span>
                       </>
-                    ) : isLocked ? (
+                    ) : isApproved ? (
                       <>
-                        <Lock className="h-3 w-3" aria-hidden="true" />
-                        <span>قيد المراجعة (مقفل)</span>
+                        <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                        <span>معتمد</span>
                       </>
                     ) : (
                       <span>قيد المراجعة</span>
                     )}
                   </span>
-                  {isLast && !isLocked && (
+                  {isLast && (
                     <span className="text-[10px] font-semibold text-[var(--text-muted)]">
                       آخر قراءة
                     </span>
@@ -141,30 +152,19 @@ export function MushafIndexGrid({
               </div>
 
               <div className="flex flex-wrap items-center gap-2 border-t border-[var(--border-subtle)] pt-3">
-                {isLocked ? (
-                  <button
-                    type="button"
-                    disabled
-                    className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 text-xs font-semibold text-[var(--text-muted)] opacity-75"
-                  >
-                    <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>بانتظار اعتماد الإدارة</span>
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    data-open-riwaya={r.slug}
-                    onClick={() => onOpenRiwaya(r.slug, savedPage)}
-                    className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[var(--accent-primary)] px-3 text-xs font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90"
-                  >
-                    <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>
-                      {savedPage && savedPage > 1
-                        ? `متابعة القراءة (ص ${formatDigits(savedPage, numeralStyle)})`
-                        : "فتح المصحف"}
-                    </span>
-                  </button>
-                )}
+                <button
+                  type="button"
+                  data-open-riwaya={r.slug}
+                  onClick={() => onOpenRiwaya(r.slug, savedPage)}
+                  className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[var(--accent-primary)] px-3 text-xs font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90"
+                >
+                  <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>
+                    {savedPage && savedPage > 1
+                      ? `متابعة القراءة (ص ${formatDigits(savedPage, numeralStyle)})`
+                      : "فتح المصحف"}
+                  </span>
+                </button>
 
                 <Link
                   href="/mushaf/downloads"
@@ -178,6 +178,43 @@ export function MushafIndexGrid({
             </article>
           );
         })}
+
+        {isProductionEnv &&
+          lockedCards.map((r) => (
+            <article
+              key={`locked-${r.slug}`}
+              data-mushaf-card={r.slug}
+              data-mushaf-locked="true"
+              className="flex h-full flex-col justify-between gap-4 rounded-3xl border-2 border-[var(--border-subtle)] bg-[var(--bg-elevated)]/80 p-5 opacity-85"
+            >
+              <div className="space-y-2.5">
+                <span className="inline-flex items-center gap-1 rounded-full bg-[var(--bg-secondary)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--text-muted)]">
+                  <Lock className="h-3 w-3" aria-hidden="true" />
+                  <span>قيد المراجعة (مقفل)</span>
+                </span>
+                <h2 className="font-display text-xl font-bold text-[var(--text-primary)]">
+                  رواية {r.nameAr}
+                </h2>
+                <p className="text-xs leading-relaxed text-[var(--text-muted)]">
+                  نظام العد: {r.ayahCountSystem} · {r.layoutNoteAr}
+                </p>
+                <p className="text-[11px] font-semibold text-[var(--text-secondary)]">
+                  {formatDigits(r.pagesCount, numeralStyle)} صفحة ·{" "}
+                  {formatDigits(r.totalAyahs, numeralStyle)} آية
+                </p>
+              </div>
+              <div className="border-t border-[var(--border-subtle)] pt-3">
+                <button
+                  type="button"
+                  disabled
+                  className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 text-xs font-semibold text-[var(--text-muted)]"
+                >
+                  <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>بانتظار اعتماد الإدارة</span>
+                </button>
+              </div>
+            </article>
+          ))}
       </div>
     </section>
   );
